@@ -9,6 +9,7 @@ on:
       - "scripts/check_theorem_map.py"
       - "scripts/check_lean_source.py"
       - "scripts/check_lake_log.py"
+      - "scripts/lakefile_names.py"
       - ".github/workflows/lean.yml"
   pull_request:
     paths:
@@ -18,6 +19,7 @@ on:
       - "scripts/check_theorem_map.py"
       - "scripts/check_lean_source.py"
       - "scripts/check_lake_log.py"
+      - "scripts/lakefile_names.py"
       - ".github/workflows/lean.yml"
 concurrency:
   group: lean-${{ github.ref }}
