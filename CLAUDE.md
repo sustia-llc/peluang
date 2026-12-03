@@ -23,12 +23,22 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
   wasm32-wasip1-threads`, `cargo check --lib --target
   wasm32-unknown-unknown`. The targets are installed with `rustup target
   add wasm32-wasip1 wasm32-wasip1-threads wasm32-unknown-unknown`.
-- Bridge gate: `python3 -I scripts/test_check_theorem_map.py`,
+- Bridge gate: `python3 -I scripts/check_copies.py`,
+  `sha256sum --check --strict scripts/lean-bridge.sha256`,
+  `python3 -I scripts/test_lakefile_names.py`,
+  `python3 -I scripts/test_check_copies.py`,
+  `python3 -I scripts/test_check_theorem_map.py`,
   `python3 -I scripts/test_print_axioms.py`,
   `python3 -I scripts/test_check_lean_source.py`,
   `python3 -I scripts/test_probe_selftest.py`,
   `python3 -I scripts/test_check_lake_log.py`, then
   `python3 -I scripts/check_theorem_map.py`.
+  The files `scripts/*.py` are copies of the plugin `lean-bridge`.
+  `scripts/lean-bridge.sha256` lists each one with its sha256 hash, and its
+  first line holds the plugin version. The first two commands compare the
+  files with that list. No file of `scripts/` is edited in this repo.
+  `lean-bridge.toml` gives `check_theorem_map.py` the forbidden witness text
+  `f64-prob`.
 - Lean gates, in order, each to a log file:
   1. `env -C lean lake exe cache get`, then `env -C lean lake build
      --no-build Mathlib` (fail closed: a non-zero exit from either stops the
@@ -39,8 +49,10 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
      a line with `warning:`, and when the log does not hold exactly one
      audit line. An audit line starts with `info: PeluangTest/Audit.lean:`,
      a position, and `peluangTest audit: <n> files, <n> imported`. The
-     script takes the name `PeluangTest` from the `lean_lib` line of
-     `lean/lakefile.lean` whose name ends in `Test`.
+     script takes the names `Peluang`, `PeluangLint` and `PeluangTest` from
+     the `lean_lib` lines of `lean/lakefile.lean`. `PeluangTest` is the one
+     name that ends in `Test`. The script fails on a lakefile that does not
+     hold the three names.
      The build runs Mathlib's style linters (`weak.linter.mathlibStandardSet`
      in `lean/lakefile.lean`, header linter off) and, through
      `lean/PeluangTest/Lint.lean`, `#lint in Peluang`, whose findings are
@@ -61,9 +73,10 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
      build errors. `Audit.lean` holds only its header, its module
      docstring and one `#peluang_test_audit`.
   3. `python3 -I scripts/check_lean_source.py`: no `sorry`/`admit`/
-     `native_decide` term, no standalone `native` word and no `axiom`
-     declaration under `lean/` outside `lean/.lake`, with comments,
-     docstrings, string and char literals excluded.
+     `native_decide`/`sorryAx` term, no standalone `native` word and no
+     `axiom` declaration under `lean/` outside `lean/.lake`, with comments,
+     docstrings, string and char literals excluded. `sorryAx` is allowed
+     under `lean/PeluangTest/Plant/`.
   4. `python3 -I scripts/print_axioms.py` (needs step 2): every constant
      of the `Peluang` / `Peluang.*` modules depends only on the axioms of
      `Peluang.Linter.allowedAxioms` (`{propext, Classical.choice,
@@ -71,7 +84,8 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
      under `lean/Peluang/` is imported from `lean/Peluang.lean`; the
      theorems `check_theorem_map.py` scans equal the library's source
      theorems; the Lean id of each `THEOREM_MAP.md` row without the
-     `mathlib:` prefix is a constant of those modules.
+     `mathlib:` prefix is a constant of those modules; the Lean id of each
+     row with the `mathlib:` prefix is a constant of the probe environment.
   5. `python3 -I scripts/probe_selftest.py` (after step 4): the probe
      reports exactly the constants of a planted `sorry`/`native_decide`
      module (the tree is restored afterwards).

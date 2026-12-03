@@ -24,7 +24,8 @@ Comparison rule: a theorem stated up to almost-sure equality is witnessed with
 `as_equal`; an equality theorem with `==` on the exact carrier. Witness tests
 use `Exact` weights and run in every feature lane.
 If a `.rs` file under `tests/formalization_lean/` contains `f64-prob` or a word
-that starts with `cfg`, `scripts/check_theorem_map.py` fails. Rows for Mathlib-owned theorems are
+that starts with `cfg`, `scripts/check_theorem_map.py` fails. It reads the text
+`f64-prob` from `lean-bridge.toml`. Rows for Mathlib-owned theorems are
 prefixed `mathlib:` and are optional.
 
 Anchor format: `Fritz 2020 Def./Prop./Thm./Lemma/Remark/Notation/Example N.M`
@@ -35,6 +36,8 @@ sentence after it", `Cho–Jacobs Example N.M`
 Café post's `D`/`T` id. A row can name an
 instance. `scripts/print_axioms.py` fails when the Lean id of a row that is
 not prefixed `mathlib:` is not a constant of a `Peluang` / `Peluang.*` module.
+It also fails when the Lean id of a row prefixed `mathlib:` is not a constant
+of the environment of its probe, which imports `Peluang` and `PeluangLint`.
 
 | Lean id | Rust test | anchor |
 |---|---|---|

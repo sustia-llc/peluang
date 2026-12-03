@@ -5,19 +5,25 @@ from __future__ import annotations
 
 import contextlib
 import io
+import re
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_lake_log as cll  # noqa: E402
+from test_lakefile_names import linked_lean  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 
 OK = "check_lake_log: ok (1 audit line, 0 warning lines)\n"
-NO_NAME = "check_lake_log: failed (test library name not read)\n"
+NO_NAMES = "check_lake_log: failed (library names not read)\n"
 NO_LOG = "check_lake_log: failed (log not read)\n"
+LIBS = "lean_lib «Demo»\nlean_lib «DemoLint»\n"
+OTHER_LAKEFILE = "lean_lib «Other»\nlean_lib «OtherLint»\nlean_lib «OtherTest»\n"
 
 LAKEFILE = """\
 import Lake
@@ -90,7 +96,11 @@ def no_audit(audits: int = 0) -> str:
 
 
 def no_library(count: int = 0) -> str:
-    return f"LAKEFILE: {count} lean_lib line(s) with a name that ends in `Test`, expected exactly 1\n" + NO_NAME
+    return f"LAKEFILE: {count} lean_lib line(s) with a name that ends in `Test`, expected exactly 1\n" + NO_NAMES
+
+
+def no_named(count: int, name: str) -> str:
+    return f"LAKEFILE: {count} lean_lib line(s) with the name `{name}`, expected exactly 1\n" + NO_NAMES
 
 
 def run(
@@ -157,6 +167,15 @@ class Main(unittest.TestCase):
             prefix + "demoTest audit: x files, 37 imported DemoTest modules",
             prefix + "demoTest audit:  38 files, 37 imported DemoTest modules",
             prefix + "demoTest audit: files, 37 imported DemoTest modules",
+            prefix + "demoTest audit:  files, 37 imported DemoTest modules",
+            prefix + "demoTest audit: 38 files,  imported DemoTest modules",
+            prefix + "demoTest audit: 38 files, x imported DemoTest modules",
+            prefix + "demoTest audit: 38 files, imported DemoTest modules",
+            "info: DemoTest/Audit.lean::0: demoTest audit: 38 files, 37 imported DemoTest modules",
+            "info: DemoTest/Audit.lean:19:: demoTest audit: 38 files, 37 imported DemoTest modules",
+            "info: DemoTest/Audit.lean:x:0: demoTest audit: 38 files, 37 imported DemoTest modules",
+            "info: DemoTest/Audit.lean:19:x: demoTest audit: 38 files, 37 imported DemoTest modules",
+            "info: DemoTest/Audit.lean:19: demoTest audit: 38 files, 37 imported DemoTest modules",
             prefix + "demoTest audit: 38 file, 37 imported DemoTest modules",
             prefix + "demotest audit: 38 files, 37 imported DemoTest modules",
             prefix + "DemoTest audit: 38 files, 37 imported DemoTest modules",
@@ -174,6 +193,14 @@ class Main(unittest.TestCase):
             with self.subTest(line=line):
                 self.assert_run(line + "\n", (1, no_audit() + failed(0, 0)))
                 self.assert_run(line + "\n" + AUDIT, (0, OK))
+
+    def test_audit_line_with_other_numbers_of_one_or_more_digits_is_counted(self) -> None:
+        for line in (
+            "info: DemoTest/Audit.lean:7:12: demoTest audit: 5 files, 1234 imported DemoTest modules",
+            "info: DemoTest/Audit.lean:1203:4: demoTest audit: 120 files, 0 imported DemoTest modules",
+        ):
+            with self.subTest(line=line):
+                self.assert_run(line + "\n", (0, OK))
 
     def test_empty_log_fails_with_zero_audit_lines(self) -> None:
         self.assert_run("", (1, no_audit() + failed(0, 0)))
@@ -266,17 +293,17 @@ class TestLibrary(unittest.TestCase):
         self.assertEqual(got, expected, f"expected {expected!r}, observed {got!r}")
 
     def test_bare_library_name_is_read(self) -> None:
-        self.assert_run(AUDIT, "import Lake\nlean_lib DemoTest where\n", (0, OK))
-        self.assert_run(AUDIT, "lean_lib DemoTest\n", (0, OK))
+        self.assert_run(AUDIT, "import Lake\nlean_lib Demo\nlean_lib DemoLint\nlean_lib DemoTest where\n", (0, OK))
+        self.assert_run(AUDIT, "lean_lib DemoTest\n" + LIBS, (0, OK))
 
     def test_package_name_is_not_read(self) -> None:
         for package in ("package «demo» where\n", "package «Other» where\n", "package «OtherTest» where\n", ""):
             with self.subTest(package=package):
-                self.assert_run(AUDIT, package + "lean_lib «DemoTest» where\n", (0, OK))
+                self.assert_run(AUDIT, package + LIBS + "lean_lib «DemoTest» where\n", (0, OK))
 
     def test_only_the_first_letter_goes_to_lower_case(self) -> None:
         audit = "info: DemoLibTest/Audit.lean:19:0: demoLibTest audit: 6 files, 5 imported DemoLibTest modules\n"
-        lakefile = "lean_lib «DemoLibTest» where\n"
+        lakefile = "lean_lib «DemoLib»\nlean_lib «DemoLibLint»\nlean_lib «DemoLibTest» where\n"
         self.assert_run(audit, lakefile, (0, OK))
         wrong = "info: DemoLibTest/Audit.lean:19:0: demolibTest audit: 6 files, 5 imported DemoLibTest modules\n"
         self.assert_run(wrong, lakefile, (1, no_audit() + failed(0, 0)))
@@ -291,13 +318,14 @@ class TestLibrary(unittest.TestCase):
         ):
             with self.subTest(line=line):
                 expected = f"LAKEFILE:3: library name `{name}` is not a letter followed by letters, digits or `_`\n"
-                self.assert_run(AUDIT, "import Lake\n\n" + line + "\n", (1, expected + NO_NAME))
+                self.assert_run(AUDIT, "import Lake\n\n" + line + "\n", (1, expected + NO_NAMES))
 
     def test_lakefile_without_a_test_library_line_fails(self) -> None:
         for lakefile in (
             "",
             "import Lake\nlean_lib «Demo»\nlean_lib «DemoLint»\n",
             "-- lean_lib «DemoTest»\n",
+            '-- a "quote\n/-\nlean_lib «DemoTest»\n-/\n',
             "x lean_lib «DemoTest»\n",
             "@[default_target lean_lib «DemoTest»\n",
             "lean_libs «DemoTest»\n",
@@ -326,7 +354,7 @@ class TestLibrary(unittest.TestCase):
             "/- tests -/ lean_lib «DemoTest»\n",
         ):
             with self.subTest(lakefile=lakefile):
-                self.assert_run(AUDIT, lakefile, (0, OK))
+                self.assert_run(AUDIT, lakefile + LIBS, (0, OK))
 
     def test_quote_in_a_char_literal_starts_a_string_literal(self) -> None:
         lakefile = "def q := '\"'\n/-\nlean_lib «OldTest»\n-/\nlean_lib «DemoTest»\n"
@@ -336,16 +364,76 @@ class TestLibrary(unittest.TestCase):
         self.assert_run(AUDIT, "lean_lib «DemoTest» where\nlean_lib «OtherTest» where\n", (1, no_library(2)))
 
     def test_missing_lakefile_fails_before_the_log_is_read(self) -> None:
-        self.assert_run(AUDIT, None, (1, "LAKEFILE: missing\n" + NO_NAME))
+        self.assert_run(AUDIT, None, (1, "LAKEFILE: missing\n" + NO_NAMES))
         got = run(None, None)
-        expected = (1, "LAKEFILE: missing\n" + NO_NAME)
+        expected = (1, "LAKEFILE: missing\n" + NO_NAMES)
+        self.assertEqual(got, expected, f"expected {expected!r}, observed {got!r}")
+
+
+class ThreeNames(unittest.TestCase):
+    def assert_both(self, lakefile: str, expected: tuple[int, str]) -> None:
+        """Asserts that `run` gives `expected` with the lakefile text `lakefile`, on a log that holds the
+        audit line and on a log file that does not exist."""
+        for content in (AUDIT, None):
+            with self.subTest(lakefile=lakefile, content=content):
+                got = run(content, lakefile)
+                self.assertEqual(got, expected, f"expected {expected!r}, observed {got!r}")
+
+    def test_lakefile_without_a_linter_library_line_fails_before_the_log_is_read(self) -> None:
+        self.assert_both("lean_lib «Demo»\nlean_lib «DemoTest»\n", (1, no_named(0, "DemoLint")))
+
+    def test_lakefile_with_two_linter_library_lines_fails_before_the_log_is_read(self) -> None:
+        self.assert_both(LIBS + "lean_lib «DemoLint»\nlean_lib «DemoTest»\n", (1, no_named(2, "DemoLint")))
+
+    def test_lakefile_without_a_library_line_of_the_name_fails_before_the_log_is_read(self) -> None:
+        self.assert_both("lean_lib «DemoLint»\nlean_lib «DemoTest»\n", (1, no_named(0, "Demo")))
+
+    def test_lakefile_with_two_library_lines_of_the_name_fails_before_the_log_is_read(self) -> None:
+        self.assert_both("lean_lib «Demo»\n" + LIBS + "lean_lib «DemoTest»\n", (1, no_named(2, "Demo")))
+
+    def test_test_library_name_test_alone_fails_before_the_log_is_read(self) -> None:
+        expected = "LAKEFILE: the test library name `Test` leaves no library name without `Test`\n" + NO_NAMES
+        self.assert_both("lean_lib «Lint»\nlean_lib «Test»\n", (1, expected))
+
+
+class LinkedLean(unittest.TestCase):
+    def test_lean_that_is_a_symlink_to_a_folder_is_one_line_and_the_lakefile_and_the_log_are_not_read(self) -> None:
+        out = io.StringIO()
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as other:
+            root = Path(tmp)
+            line = linked_lean(root, Path(other))
+            log = root / "lake-build.log"
+            log.write_text(AUDIT, encoding="utf-8")
+            reading = mock.patch.object(cll.lakefile_names, "read", side_effect=AssertionError("a file was read"))
+            with reading, contextlib.redirect_stdout(out):
+                code = cll.main(["check_lake_log.py", str(log), str(root)])
+        got = (code, out.getvalue())
+        expected = (1, f"{line}\n{NO_NAMES}")
+        self.assertEqual(got, expected, f"expected {expected!r}, observed {got!r}")
+
+
+class GivenRoot(unittest.TestCase):
+    def test_given_root_is_used_as_written_with_its_symbolic_links_not_resolved(self) -> None:
+        out = io.StringIO()
+        with tempfile.TemporaryDirectory() as tmp:
+            real = Path(tmp).resolve() / "real"
+            (real / "lean").mkdir(parents=True)
+            link = Path(tmp).resolve() / "link"
+            link.symlink_to(real, target_is_directory=True)
+            log = Path(tmp) / "lake-build.log"
+            log.write_text(AUDIT, encoding="utf-8")
+            with contextlib.redirect_stdout(out):
+                code = cll.main(["check_lake_log.py", str(log), str(link)])
+            got = (code, out.getvalue())
+            expected = (1, f"{link / 'lean' / 'lakefile.lean'}: missing\n" + NO_NAMES)
         self.assertEqual(got, expected, f"expected {expected!r}, observed {got!r}")
 
 
 class ThisRepo(unittest.TestCase):
     def test_the_audit_line_of_this_repo_passes_with_the_default_root(self) -> None:
-        name, failure = cll.test_library(str(REPO / "lean" / "lakefile.lean"))
-        self.assertIsNotNone(name, f"expected a test library name, observed the failure {failure!r}")
+        names, failure = cll.lakefile_names.library_names(REPO)
+        self.assertIsNotNone(names, f"expected the library names, observed the failure {failure!r}")
+        name = names.test
         lower = name[0].lower() + name[1:]
         audit = f"info: {name}/Audit.lean:19:0: {lower} audit: 38 files, 37 imported {name} modules\n"
         out = io.StringIO()
@@ -358,14 +446,23 @@ class ThisRepo(unittest.TestCase):
         self.assertEqual(got, (0, OK), f"expected {(0, OK)!r}, observed {got!r}")
 
     def test_the_library_of_this_repo_writes_the_audit_line_that_the_pattern_reads(self) -> None:
-        name, failure = cll.test_library(str(REPO / "lean" / "lakefile.lean"))
-        self.assertIsNotNone(name, f"expected a test library name, observed the failure {failure!r}")
+        names, failure = cll.lakefile_names.library_names(REPO)
+        self.assertIsNotNone(names, f"expected the library names, observed the failure {failure!r}")
+        name = names.test
         lower = name[0].lower() + name[1:]
         audit_file = REPO / "lean" / name / "Audit.lean"
         self.assertTrue(audit_file.is_file(), f"expected the file {audit_file}, observed no such file")
         message = f'logInfoAt stx m!"{lower} audit: {{files.size}} files, {{audited}} imported '
-        holders = [p.name for p in sorted((REPO / "lean").glob("*.lean")) if message in p.read_text(encoding="utf-8")]
+        texts = {p.name: p.read_text(encoding="utf-8") for p in sorted((REPO / "lean").glob("*.lean"))}
+        holders = [file for file, text in texts.items() if message in text]
         self.assertEqual(len(holders), 1, f"expected one file of lean/ with {message!r}, observed {holders!r}")
+        line = next(line for line in texts[holders[0]].split("\n") if message in line)
+        template = line.split('m!"', 1)[1].rsplit('"', 1)[0]
+        values = {"{files.size}": "38", "{audited}": "37"}
+        written = f"info: {name}/Audit.lean:19:0: " + re.sub(r"\{[^}]*\}", lambda m: values.get(m[0], name), template)
+        pattern = cll.audit_re(name).pattern
+        matched = cll.audit_re(name).match(written) is not None
+        self.assertTrue(matched, f"expected a match of {pattern!r} at the start of {written!r}, observed none")
 
 
 class BuildLogs(unittest.TestCase):
@@ -387,6 +484,116 @@ class BuildLogs(unittest.TestCase):
 
     def test_build_without_the_audit_line_fails(self) -> None:
         self.assert_run(NO_AUDIT_BUILD, (1, no_audit() + failed(0, 0)))
+
+
+class StringLiteralName(unittest.TestCase):
+    def test_library_name_in_a_string_literal_is_read(self) -> None:
+        got = run(AUDIT, 'lean_lib "Demo"\nlean_lib "DemoLint"\nlean_lib "DemoTest" where\n')
+        self.assertEqual(got, (0, OK), f"expected {(0, OK)!r}, observed {got!r}")
+
+
+class SymbolicLink(unittest.TestCase):
+    OTHER_AUDIT = "info: OtherTest/Audit.lean:19:0: otherTest audit: 3 files, 2 imported OtherTest modules\n"
+
+    def run_link(self, content: str, folder: bool = False) -> tuple[int, str, str]:
+        """The exit code, stdout and stderr of `<this interpreter> -I -B <link> <log>` with no REPO_ROOT
+        argument, where the log holds `content` and `<link>` is `scripts/check_lake_log.py` of a temporary
+        repo whose `lean/lakefile.lean` holds `OTHER_LAKEFILE`. The file `scripts/check_lake_log.py` is
+        a symbolic link to the script under test; with `folder`, `scripts` is a symbolic link to the folder
+        of that script. The log is outside the repo, and its path is replaced by `LOG` in stdout."""
+        real = Path(cll.__file__).resolve()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            (root / "lean").mkdir(parents=True)
+            (root / "lean" / "lakefile.lean").write_text(OTHER_LAKEFILE, encoding="utf-8")
+            if folder:
+                (root / "scripts").symlink_to(real.parent, target_is_directory=True)
+            else:
+                (root / "scripts").mkdir()
+                (root / "scripts" / "check_lake_log.py").symlink_to(real)
+            log = Path(tmp) / "lake-build.log"
+            log.write_text(content, encoding="utf-8")
+            done = subprocess.run(
+                [sys.executable, "-I", "-B", str(root / "scripts" / "check_lake_log.py"), str(log)],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                encoding="utf-8",
+                check=False,
+            )
+        return done.returncode, done.stdout.replace(str(log), "LOG"), done.stderr
+
+    def test_script_behind_a_symbolic_link_reads_the_lakefile_of_the_repo_of_the_link(self) -> None:
+        got = self.run_link(self.OTHER_AUDIT)
+        self.assertEqual(got, (0, OK, ""), f"expected {(0, OK, '')!r}, observed {got!r}")
+
+    def test_script_in_a_folder_behind_a_symbolic_link_reads_the_lakefile_of_the_repo_of_the_link(self) -> None:
+        got = self.run_link(self.OTHER_AUDIT, folder=True)
+        self.assertEqual(got, (0, OK, ""), f"expected {(0, OK, '')!r}, observed {got!r}")
+
+    def test_script_behind_a_symbolic_link_does_not_count_the_audit_line_of_the_repo_of_its_target(self) -> None:
+        got = self.run_link(AUDIT)
+        expected = (1, no_audit() + failed(0, 0), "")
+        self.assertEqual(got, expected, f"expected {expected!r}, observed {got!r}")
+
+
+class ParentSegment(unittest.TestCase):
+    def test_script_path_with_a_parent_segment_reads_the_lakefile_of_the_repo_of_the_script(self) -> None:
+        scripts = Path(cll.__file__).resolve().parent
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            (root / "lean").mkdir(parents=True)
+            (root / "lean" / "lakefile.lean").write_text(OTHER_LAKEFILE, encoding="utf-8")
+            (root / "scripts" / "sub").mkdir(parents=True)
+            for name in ("check_lake_log.py", "lakefile_names.py"):
+                (root / "scripts" / name).write_bytes((scripts / name).read_bytes())
+            log = Path(tmp) / "lake-build.log"
+            log.write_text(SymbolicLink.OTHER_AUDIT, encoding="utf-8")
+            done = subprocess.run(
+                [sys.executable, "-I", "-B", "../check_lake_log.py", str(log)],
+                cwd=root / "scripts" / "sub",
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                encoding="utf-8",
+                check=False,
+            )
+        got = (done.returncode, done.stdout, done.stderr)
+        self.assertEqual(got, (0, OK, ""), f"expected {(0, OK, '')!r}, observed {got!r}")
+
+
+class BrokenFlush(io.TextIOWrapper):
+    """A text stream whose `flush` raises `BrokenPipeError` on its first call while the error handler is
+    `backslashreplace`, and on no other call."""
+
+    raised = False
+
+    def flush(self) -> None:
+        if self.errors == "backslashreplace" and not self.raised:
+            self.raised = True
+            raise BrokenPipeError(32, "Broken pipe")
+        super().flush()
+
+
+class FlushError(unittest.TestCase):
+    def test_error_handler_of_stdout_is_restored_when_the_flush_raises(self) -> None:
+        out = BrokenFlush(io.BytesIO(), encoding="ascii", errors="strict")
+        try:
+            run(AUDIT, stdout=out)
+            raised = None
+        except BrokenPipeError:
+            raised = "BrokenPipeError"
+        got = (raised, out.raised, out.errors)
+        expected = ("BrokenPipeError", True, "strict")
+        self.assertEqual(got, expected, f"expected {expected!r}, observed {got!r}")
+
+
+class CommentMarks(unittest.TestCase):
+    def test_library_line_after_a_line_comment_mark_in_an_attribute_is_not_read(self) -> None:
+        got = run(AUDIT, "@[x -- ] lean_lib «OldTest»\nlean_lib «DemoTest»\n" + LIBS)
+        self.assertEqual(got, (0, OK), f"expected {(0, OK)!r}, observed {got!r}")
+
+    def test_block_comment_between_lean_lib_and_the_name_is_not_read_as_the_name(self) -> None:
+        got = run(AUDIT, "lean_lib /- «OldTest» -/ «DemoTest»\n" + LIBS)
+        self.assertEqual(got, (0, OK), f"expected {(0, OK)!r}, observed {got!r}")
 
 
 if __name__ == "__main__":

@@ -185,19 +185,31 @@ The crate has 285 tests with all features on.
 - `tests/laws.rs`: law tests on `proptest` kernels and on each cardinality
   from 0 to 4.
 - `THEOREM_MAP.md`: Lean theorem → Rust test → anchor.
+- `scripts/*.py`: copies of the gate scripts of the plugin `lean-bridge`.
+  `scripts/lean-bridge.sha256` lists each one with its sha256 hash, and its
+  first line holds the plugin version.
+- `scripts/check_copies.py`: each file that `scripts/lean-bridge.sha256`
+  lists has the hash of its line.
+- `scripts/lakefile_names.py`: the module that reads the library names
+  `Peluang`, `PeluangLint` and `PeluangTest` from `lean/lakefile.lean` for
+  the other scripts.
 - `scripts/check_theorem_map.py`: every theorem of the library has a
   `THEOREM_MAP.md` row with an existing witness, or a `-- WITNESS: none`
   opt-out.
+- `lean-bridge.toml`: the forbidden witness text `f64-prob`, which
+  `scripts/check_theorem_map.py` reads.
 - `scripts/print_axioms.py`: the axioms of every constant defined in the
   `Peluang` library, allowlist `{propext, Classical.choice, Quot.sound}`,
   and the Lean id of each `THEOREM_MAP.md` row without the `mathlib:`
-  prefix, which must name a constant of the library.
+  prefix, which must name a constant of the library. The Lean id of a row
+  with the `mathlib:` prefix must name a constant of the environment of its
+  probe, which imports `Peluang` and `PeluangLint`.
 - `scripts/probe_selftest.py`: `print_axioms.py` against a planted module
   of `sorry` and `native_decide` constants.
 - `scripts/check_lean_source.py`: `sorry`/`admit` terms and `axiom`
   declarations in `lean/` sources, outside comments and literals.
 - `scripts/check_lake_log.py`: `warning:` lines and the count of audit lines
-  in a `lake build` log, with the name of the test library from
+  in a `lake build` log, with the library names from
   `lean/lakefile.lean`.
 - `lean/PeluangLint.lean`: build-time linter for `lean/PeluangTest`. In a
   `PeluangTest` module that imports it, an example with an axiom outside
@@ -252,6 +264,10 @@ cargo nextest run --features parallel
 cargo nextest run --features async
 cargo nextest run --all-features
 # scripts and bridge (no Lean needed)
+python3 -I scripts/check_copies.py
+sha256sum --check --strict scripts/lean-bridge.sha256
+python3 -I scripts/test_lakefile_names.py
+python3 -I scripts/test_check_copies.py
 python3 -I scripts/test_check_theorem_map.py
 python3 -I scripts/test_print_axioms.py
 python3 -I scripts/test_check_lean_source.py

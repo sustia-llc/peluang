@@ -12,15 +12,111 @@ git tag is the authoritative pin.
   that contains `warning:`, or with a count of audit lines other than 1.
   An audit line starts with
   `info: PeluangTest/Audit.lean:<n>:<n>: peluangTest audit: <n> files, <n> imported`.
-  The script takes the name `PeluangTest` from the `lean_lib` line of
-  `lean/lakefile.lean` whose name ends in `Test`.
-  `scripts/test_check_lake_log.py` has 33 tests.
+  The script takes the names `Peluang`, `PeluangLint` and `PeluangTest` from
+  the `lean_lib` lines of `lean/lakefile.lean`. `PeluangTest` is the one name
+  that ends in `Test`. `scripts/test_check_lake_log.py` has 49 tests.
+- `scripts/lean-bridge.sha256`: the list of the files `scripts/*.py`, each
+  with its sha256 hash. Its first line holds the version of the plugin
+  `lean-bridge` that the files are copies of.
+- `scripts/check_copies.py`: exits 1 when a file that
+  `scripts/lean-bridge.sha256` lists is missing, is a symlink or does not
+  have the hash of its line. `scripts/test_check_copies.py` has 43 tests.
+- `scripts/lakefile_names.py`: the module that reads the three library names
+  from `lean/lakefile.lean` for the other scripts.
+  `scripts/test_lakefile_names.py` has 34 tests.
+- `lean-bridge.toml`: the key `witness_forbidden_text` holds `f64-prob`.
+  `scripts/check_theorem_map.py` reads it.
+- `.gitattributes`: the `text` attribute is unset for `scripts/*.py` and for
+  `scripts/lean-bridge.sha256`.
 
 ### Changed
 
 - The `lean` workflow runs `scripts/check_lake_log.py` on the build log in
   place of two `grep` commands. The `theorem-map` workflow runs
   `scripts/test_check_lake_log.py`.
+- The `theorem-map` workflow runs `scripts/check_copies.py`,
+  `sha256sum --check --strict scripts/lean-bridge.sha256`,
+  `scripts/test_lakefile_names.py` and `scripts/test_check_copies.py`. The
+  `lean` workflow also starts on a change of `scripts/lakefile_names.py`.
+- The files `scripts/*.py` are copies of the gate scripts of the plugin
+  `lean-bridge` 0.4.1. `scripts/test_check_lean_source.py` has 78 tests,
+  `scripts/test_check_theorem_map.py` 187, `scripts/test_print_axioms.py` 78
+  and `scripts/test_probe_selftest.py` 38. The changes of the gates, per
+  script:
+- `scripts/check_lean_source.py`, `scripts/check_theorem_map.py`,
+  `scripts/print_axioms.py` and `scripts/probe_selftest.py`:
+  - Each exits 2 with its usage line on a wrong argument count.
+  - Each reads the library names from `lean/lakefile.lean`. It fails with
+    one line that names the lakefile when the file is missing, when the
+    count of `lean_lib` names that end in `Test` is not 1, and when the
+    count of `lean_lib` lines with the name `Peluang`, or with the name
+    `PeluangLint`, is not 1.
+- `scripts/check_lake_log.py`: it fails when the count of `lean_lib` lines
+  with the name `Peluang`, or with the name `PeluangLint`, is not 1.
+- These five scripts:
+  - The default root is the parent of the folder of the script, with
+    symbolic links not resolved.
+  - A `lean/` that is a symlink to a folder is one failure line.
+- `scripts/check_lean_source.py`:
+  - `sorryAx` is a hit, also written `«sorryAx»` or `_root_.sorryAx`. It is
+    no hit under `lean/PeluangTest/Plant/`.
+  - `axiom` is a hit wherever it starts a command, and so `meta axiom` is a
+    hit.
+  - A file that ends inside a block comment, a string literal, a `{…}` hole
+    or a raw string literal, or with a bracket open, is one failure line.
+  - A `lean/` that holds no `.lean` file fails.
+  - The `{…}` holes of a string are code only when the string directly
+    follows an identifier that ends in `!`.
+  - A symlink to a folder under `lean/`, a folder that cannot be listed and
+    a file that is not UTF-8 are each one failure line.
+  - The ok line holds the number of files.
+- `scripts/check_theorem_map.py`:
+  - It reads the layout from the root `Cargo.toml`. A `[package]` table with
+    no `[workspace]` table gives the witness folder
+    `tests/formalization_lean/`. A file with both tables, or with neither,
+    fails.
+  - It reads the forbidden text `f64-prob` from `lean-bridge.toml`. A
+    `lean-bridge.toml` that is not valid, or that holds another key, is one
+    failure.
+  - `theorem` and `lemma` are read wherever they start a command. A name can
+    start with a letter outside ASCII. A scan keyword as the name of a
+    declaration is one failure.
+  - `namespace A.B` opens one scope per component, and `end A.B` closes one
+    per component. `meta section` opens a scope.
+  - A library with no file fails. A library file that ends inside a block
+    comment or a string literal, or with a bracket open, is one failure
+    line.
+  - A tag in a `.rs` file outside `tests/formalization_lean/` fails. The
+    search reads each `.rs` file under the repo root outside `target/` and
+    outside each folder whose name starts with `.`.
+  - A tag with no row fails. A tag in a file that its row does not name
+    fails.
+  - A tag line that starts inside a block comment or a string literal is
+    not a tag.
+  - `#[ignore]` and `#[should_panic]` are also found above the tag, in an
+    attribute that spans lines, and as the second attribute of a line.
+  - In the scan of the module tree, a file with an inner `#![cfg(…)]`
+    attribute gives no `mod` line.
+  - In a `.rs` file, `c"…"` and `cr"…"` are string literals.
+  - The lines of `THEOREM_MAP.md` and of a `.rs` file are split at `"\n"`
+    only.
+  - A `.rs` file or a `Cargo.toml` that cannot be read or is not UTF-8, a
+    `THEOREM_MAP.md` that is not UTF-8, and a symlink to a folder under the
+    witness folder are each one failure line.
+  - The ok line holds the number of theorems and the number of rows.
+- `scripts/print_axioms.py`:
+  - The Lean id of a row with the `mathlib:` prefix must be a Lean name of a
+    constant that the probe environment holds.
+  - A library constant that the probe environment does not hold fails.
+  - An output row of the probe with a wrong field count fails.
+  - A missing `Peluang.Linter.allowedAxioms` gives one line that names
+    `lean/PeluangLint.lean` and the constant.
+- `scripts/probe_selftest.py`:
+  - It reports a flagged name that starts with `_`.
+  - It fails with one line when `lean/Peluang.lean` is missing, cannot be
+    read, or has no `public import` line and no `module` line.
+  - It writes `lean/Peluang.lean` through a temporary file, and it restores
+    the tree when the process receives SIGTERM.
 
 ## [0.5.8] - 2026-11-27
 
