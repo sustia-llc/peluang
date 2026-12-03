@@ -201,7 +201,9 @@ The crate has 285 tests with all features on.
 - `scripts/print_axioms.py`: the axioms of every constant defined in the
   `Peluang` library, allowlist `{propext, Classical.choice, Quot.sound}`,
   and the Lean id of each `THEOREM_MAP.md` row without the `mathlib:`
-  prefix, which must name a constant of the library.
+  prefix, which must name a constant of the library. The Lean id of a row
+  with the `mathlib:` prefix must name a constant of the environment of its
+  probe, which imports `Peluang` and `PeluangLint`.
 - `scripts/probe_selftest.py`: `print_axioms.py` against a planted module
   of `sorry` and `native_decide` constants.
 - `scripts/check_lean_source.py`: `sorry`/`admit` terms and `axiom`

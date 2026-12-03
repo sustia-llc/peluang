@@ -36,6 +36,8 @@ sentence after it", `Cho–Jacobs Example N.M`
 Café post's `D`/`T` id. A row can name an
 instance. `scripts/print_axioms.py` fails when the Lean id of a row that is
 not prefixed `mathlib:` is not a constant of a `Peluang` / `Peluang.*` module.
+It also fails when the Lean id of a row prefixed `mathlib:` is not a constant
+of the environment of its probe, which imports `Peluang` and `PeluangLint`.
 
 | Lean id | Rust test | anchor |
 |---|---|---|

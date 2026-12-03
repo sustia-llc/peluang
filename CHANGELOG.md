@@ -41,16 +41,21 @@ git tag is the authoritative pin.
 - The files `scripts/*.py` are copies of the gate scripts of the plugin
   `lean-bridge` 0.4.1. `scripts/test_check_lean_source.py` has 78 tests,
   `scripts/test_check_theorem_map.py` 187, `scripts/test_print_axioms.py` 78
-  and `scripts/test_probe_selftest.py` 38. The docstring of each script
-  states its full rule. The changes of the gates, per script:
-- Each script:
-  - It exits 2 with its usage line on a wrong argument count.
-  - Its default root is the parent of the folder of the script, with
+  and `scripts/test_probe_selftest.py` 38. The changes of the gates, per
+  script:
+- `scripts/check_lean_source.py`, `scripts/check_theorem_map.py`,
+  `scripts/print_axioms.py` and `scripts/probe_selftest.py`:
+  - Each exits 2 with its usage line on a wrong argument count.
+  - Each reads the library names from `lean/lakefile.lean`. It fails with
+    one line that names the lakefile when the file is missing, when the
+    count of `lean_lib` names that end in `Test` is not 1, and when the
+    count of `lean_lib` lines with the name `Peluang`, or with the name
+    `PeluangLint`, is not 1.
+- `scripts/check_lake_log.py`: it fails when the count of `lean_lib` lines
+  with the name `Peluang`, or with the name `PeluangLint`, is not 1.
+- These five scripts:
+  - The default root is the parent of the folder of the script, with
     symbolic links not resolved.
-  - It reads the library names from `lean/lakefile.lean`. It fails with one
-    line that names the lakefile when the file is missing, when the count of
-    `lean_lib` names that end in `Test` is not 1, and when no `lean_lib`
-    line names `Peluang` or `PeluangLint`.
   - A `lean/` that is a symlink to a folder is one failure line.
 - `scripts/check_lean_source.py`:
   - `sorryAx` is a hit, also written `«sorryAx»` or `_root_.sorryAx`. It is
