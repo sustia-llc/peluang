@@ -33,10 +33,15 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
   `python3 -I scripts/test_probe_selftest.py`,
   `python3 -I scripts/test_check_lake_log.py`, then
   `python3 -I scripts/check_theorem_map.py`.
-  The files `scripts/*.py` are copies of the plugin `lean-bridge`.
+  The plugin `lean-bridge` writes these files: the files `scripts/*.py`,
+  the linter `lean/PeluangLint.lean`, `Audit.lean`, `Lint.lean` and
+  `Plant/*.lean` under `lean/PeluangTest/`, and the workflow files
+  `.github/workflows/lean.yml` and `.github/workflows/theorem-map.yml`.
   `scripts/lean-bridge.sha256` lists each one with its sha256 hash, and its
   first line holds the plugin version. The first two commands compare the
-  files with that list. No file of `scripts/` is edited in this repo.
+  files with that list. No listed file is edited in this repo. A new module
+  of `PeluangTest` gets a `public import` line in the root file
+  `lean/PeluangTest.lean`.
   `lean-bridge.toml` gives `check_theorem_map.py` the forbidden witness text
   `f64-prob`.
 - Lean gates, in order, each to a log file:
@@ -44,15 +49,17 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
      --no-build Mathlib` (fail closed: a non-zero exit from either stops the
      gate; never fall through to a cold build).
   2. `rm -f lean/.lake/build/lib/lean/PeluangTest/Audit.trace`, then
-     `env -C lean lake build`.
+     `env -C lean lake build > <log> 2>&1`, which must exit 0. Then
      `python3 -I scripts/check_lake_log.py <log>` must exit 0. It fails on
      a line with `warning:`, and when the log does not hold exactly one
      audit line. An audit line starts with `info: PeluangTest/Audit.lean:`,
      a position, and `peluangTest audit: <n> files, <n> imported`. The
-     script takes the names `Peluang`, `PeluangLint` and `PeluangTest` from
-     the `lean_lib` lines of `lean/lakefile.lean`. `PeluangTest` is the one
-     name that ends in `Test`. The script fails on a lakefile that does not
-     hold the three names.
+     script reads the `lean_lib` lines of `lean/lakefile.lean`. The test
+     library is the one name that ends in `Test`, here `PeluangTest`. The
+     library is that name without `Test`, and the linter is the library
+     name with `Lint`. The script fails when the count of names that end in
+     `Test` is not 1, and when the count of lines for the library, or for
+     the linter, is not 1.
      The build runs Mathlib's style linters (`weak.linter.mathlibStandardSet`
      in `lean/lakefile.lean`, header linter off) and, through
      `lean/PeluangTest/Lint.lean`, `#lint in Peluang`, whose findings are
@@ -62,16 +69,20 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
      Classical.choice, Quot.sound}` is a build error. A hidden constant
      without an `_example` name component is a build error. A command that
      adds a constant to the module is a build error.
-     `lean/PeluangTest/Audit.lean` runs `#peluang_test_audit`. Each `.lean`
-     file of `PeluangTest` must be imported and must import `PeluangLint`
-     directly. Each test module holds no constant. Its only extension
+     `lean/PeluangTest/Audit.lean` runs `#peluang_test_audit`. Each other
+     `.lean` file of `PeluangTest` must be reached by an import chain from
+     `Audit.lean`, and each file must import `PeluangLint` directly. Each
+     test module holds no constant. Its only extension
      entries are in `moduleDocExt`, `modPkgExt`, `extraModUses` and
      `deprecatedModuleExt`. The modules of the plant list in
      `PeluangLint.lean` are the only exception. Each file under
      `lean/PeluangTest/Plant/` must be a listed plant. In a `PeluangTest`
      module outside the plant list, `#guard_msgs` and `#guard_panic` are
      build errors. `Audit.lean` holds only its header, its module
-     docstring and one `#peluang_test_audit`.
+     docstring and one `#peluang_test_audit`. It imports
+     `PeluangTest.Lint` directly. `lean/PeluangTest/Lint.lean` must exist.
+     After its header it holds only module docstrings and exactly one
+     `#lint in Peluang`. Another form of `#lint` there is a build error.
   3. `python3 -I scripts/check_lean_source.py`: no `sorry`/`admit`/
      `native_decide`/`sorryAx` term, no standalone `native` word and no
      `axiom` declaration under `lean/` outside `lean/.lake`, with comments,

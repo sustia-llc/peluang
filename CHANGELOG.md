@@ -15,9 +15,13 @@ git tag is the authoritative pin.
   The script takes the names `Peluang`, `PeluangLint` and `PeluangTest` from
   the `lean_lib` lines of `lean/lakefile.lean`. `PeluangTest` is the one name
   that ends in `Test`. `scripts/test_check_lake_log.py` has 49 tests.
-- `scripts/lean-bridge.sha256`: the list of the files `scripts/*.py`, each
-  with its sha256 hash. Its first line holds the version of the plugin
-  `lean-bridge` that the files are copies of.
+- `scripts/lean-bridge.sha256`: the list of the 22 files that the plugin
+  `lean-bridge` writes, each with its sha256 hash. They are the 14 files
+  `scripts/*.py`, `lean/PeluangLint.lean`, `Audit.lean`, `Lint.lean` and
+  the three files of `Plant/` under `lean/PeluangTest/`, and the workflow
+  files `.github/workflows/lean.yml` and
+  `.github/workflows/theorem-map.yml`. Its first line holds the plugin
+  version.
 - `scripts/check_copies.py`: exits 1 when a file that
   `scripts/lean-bridge.sha256` lists is missing, is a symlink or does not
   have the hash of its line. `scripts/test_check_copies.py` has 43 tests.
@@ -26,8 +30,8 @@ git tag is the authoritative pin.
   `scripts/test_lakefile_names.py` has 34 tests.
 - `lean-bridge.toml`: the key `witness_forbidden_text` holds `f64-prob`.
   `scripts/check_theorem_map.py` reads it.
-- `.gitattributes`: the `text` attribute is unset for `scripts/*.py` and for
-  `scripts/lean-bridge.sha256`.
+- `.gitattributes`: the `text` attribute is unset for
+  `scripts/lean-bridge.sha256` and for each file that it lists.
 
 ### Changed
 
@@ -37,22 +41,34 @@ git tag is the authoritative pin.
 - The `theorem-map` workflow runs `scripts/check_copies.py`,
   `sha256sum --check --strict scripts/lean-bridge.sha256`,
   `scripts/test_lakefile_names.py` and `scripts/test_check_copies.py`. The
-  `lean` workflow also starts on a change of `scripts/lakefile_names.py`.
+  `lean` workflow also starts on a change of `scripts/check_lake_log.py`,
+  of `scripts/lakefile_names.py`, of `THEOREM_MAP.md` and of a file under
+  `tests/formalization_lean/`.
+- `lean/PeluangLint.lean`, `lean/PeluangTest/Audit.lean` and the three
+  files of `lean/PeluangTest/Plant/` have the text of the plugin
+  `lean-bridge` 0.5.0. The audit command `#peluang_test_audit` has three
+  more conditions, and each one is a build error:
+  - The audit file imports `PeluangTest.Lint` directly.
+  - `lean/PeluangTest/Lint.lean` exists.
+  - After its header, that file holds only module docstrings and exactly
+    one `#lint in Peluang`.
 - The files `scripts/*.py` are copies of the gate scripts of the plugin
-  `lean-bridge` 0.4.1. `scripts/test_check_lean_source.py` has 78 tests,
+  `lean-bridge` 0.5.0. `scripts/test_check_lean_source.py` has 78 tests,
   `scripts/test_check_theorem_map.py` 187, `scripts/test_print_axioms.py` 78
   and `scripts/test_probe_selftest.py` 38. The changes of the gates, per
   script:
 - `scripts/check_lean_source.py`, `scripts/check_theorem_map.py`,
   `scripts/print_axioms.py` and `scripts/probe_selftest.py`:
   - Each exits 2 with its usage line on a wrong argument count.
-  - Each reads the library names from `lean/lakefile.lean`. It fails with
-    one line that names the lakefile when the file is missing, when the
-    count of `lean_lib` names that end in `Test` is not 1, and when the
-    count of `lean_lib` lines with the name `Peluang`, or with the name
-    `PeluangLint`, is not 1.
+  - Each reads the library names from `lean/lakefile.lean`. The test library
+    is the one `lean_lib` name that ends in `Test`. The library is that name
+    without `Test`, and the linter is the library name with `Lint`. Each
+    script fails with one line that names the lakefile when the file is
+    missing, when the count of names that end in `Test` is not 1, and when
+    the count of `lean_lib` lines for the library, or for the linter, is
+    not 1.
 - `scripts/check_lake_log.py`: it fails when the count of `lean_lib` lines
-  with the name `Peluang`, or with the name `PeluangLint`, is not 1.
+  for the library, or for the linter, is not 1.
 - These five scripts:
   - The default root is the parent of the folder of the script, with
     symbolic links not resolved.
