@@ -12,8 +12,8 @@ public import Mathlib.Init
 /-!
 # PeluangTest linter
 
-Two command linters, active in every `PeluangTest` module (`PeluangTest` or `PeluangTest.*`) that
-imports this module:
+Two command linters, active in every `PeluangTest` module
+(`PeluangTest` or `PeluangTest.*`) that imports this module:
 
 * Check A (`exampleAxiomsLinter`): for every `commandCtx` environment in the command's info trees,
   each constant of the current module that is absent from the post-command environment is an error
@@ -22,14 +22,16 @@ imports this module:
 * Check B (a stateful linter): a command after which the current module holds a constant
   (`env.constants.map₂`) that it did not hold before the command is an error.
 
-With `linter.peluangTest.verbose` set to `true` by a top-level `set_option` (`linter.all` does
-not set it), Check A logs one info message per inspected hidden constant.
+With `linter.peluangTest.verbose` set to `true` by a top-level `set_option`
+(`linter.all` does not set it), Check A logs one info message per inspected hidden constant.
 
-In every `PeluangTest` module that imports this module, `#guard_msgs` and `#guard_panic` are errors
-unless the module is in the plant list `plants`.
+In every `PeluangTest` module that imports this module, `#guard_msgs` and
+`#guard_panic` are errors unless the module is in the plant list `plants`.
 
-The command `#peluang_test_audit` checks the `.lean` files of the `PeluangTest` library, the module
-data of the imported `PeluangTest` modules, and the commands of the file that runs it.
+The command `#peluang_test_audit` checks the `.lean` files of the
+`PeluangTest` library, the module data of the imported
+`PeluangTest` modules, the commands of the file that runs it, and the import and the
+commands of the lint module `PeluangTest.Lint`.
 -/
 
 meta section
@@ -41,7 +43,8 @@ namespace Peluang.Linter
 /-- Logs one info message per hidden constant that Check A inspects. -/
 public register_option linter.peluangTest.verbose : Bool := {
   defValue := false
-  descr := "log one info message per hidden constant inspected by the PeluangTest linter"
+  descr :=
+    "log one info message per hidden constant inspected by the PeluangTest linter"
 }
 
 /-- The axioms an inspected constant may depend on: the elements of `allowedAxioms.ordered`. -/
@@ -76,8 +79,8 @@ def hasExampleComponent (n : Name) : Bool :=
 def inTestLibrary : CommandElabM Bool :=
   return (← getEnv).header.mainModule.getRoot == `PeluangTest
 
-/-- Check A, in every `PeluangTest` module that imports this module: every constant of the
-current module that is present in an info-tree command-context environment but absent from the
+/-- Check A, in every `PeluangTest` module that imports this module: every constant of
+the current module that is present in an info-tree command-context environment but absent from the
 post-command environment depends only on axioms in `allowedAxioms`, and has an `_example` name
 component. -/
 def exampleAxiomsLinter : Linter where run stx := do
@@ -94,16 +97,17 @@ def exampleAxiomsLinter : Linter where run stx := do
         if verbose then
           logInfoAt stx m!"peluangTest: hidden constant {n} axioms {axs}"
         unless hasExampleComponent n do
-          logErrorAt stx m!"peluangTest: hidden constant {n} has no `_example` name component"
+          logErrorAt stx
+            m!"peluangTest: hidden constant {n} has no `_example` name component"
         let bad := axs.filter (!allowedAxioms.contains ·)
         unless bad.isEmpty do
-          logErrorAt stx m!"peluangTest: hidden constant {n} depends on axioms outside \
-            {allowedAxiomsText}: {bad}"
+          logErrorAt stx m!"peluangTest: hidden constant {n} depends on axioms \
+            outside {allowedAxiomsText}: {bad}"
 
 initialize addLinter exampleAxiomsLinter
 
-/-- Check B, in every `PeluangTest` module that imports this module: the `post` phase of a
-stateful linter whose state is the set of constants of the current module after the previous
+/-- Check B, in every `PeluangTest` module that imports this module: the `post` phase
+of a stateful linter whose state is the set of constants of the current module after the previous
 command; a constant not in that set is an error. -/
 def newConstantsPost (stx : Syntax) (prev : NameSet) (_ : Option Unit) (_ : PrevStateFn)
     (_ : PreStateFn) : CommandElabM NameSet := do
@@ -179,13 +183,47 @@ def parseCommands (env : Environment) (path : System.FilePath) :
     cmds := cmds.push cmd
   return (ictx, cmds, msgs)
 
-/-- The audit: every `.lean` file of the `PeluangTest` library is a loaded module; every loaded
-`PeluangTest` module imports the linter module directly, holds no constant and no extension
-entry outside `allowedExtensions`, except that a module of `plants` holds exactly its
-constant and its listed entries; every `.lean` file under `PeluangTest/Plant/` is a module of
-`plants`, and every module of `plants` is imported; the running file imports the linter module,
+/-- The module whose file runs `#lint`; the file that runs the audit imports it directly. -/
+def lintModule : Name := `PeluangTest.Lint
+
+/-- Whether the command `c` is `#lint in Peluang`: the Batteries `#lint` command
+with no `+` or `-` modifier, no `*`, no `only`, no linter name,
+and the project `Peluang`. -/
+def isLintCommand (c : Syntax) : Bool :=
+  match c with
+  | `(command| #lint in $project:ident) => project.getId.eraseMacroScopes == `Peluang
+  | _ => false
+
+/-- Parses the source file `path` with `parseCommands` in `env` and logs an error at `stx` for
+each parser message and for each command after the header that is neither a module docstring
+nor accepted by `counted`; `what` names the file in the error for such a command. Returns the
+number of commands that `counted` accepts. -/
+def countCommands (stx : Syntax) (env : Environment) (path : System.FilePath) (what : String)
+    (counted : Syntax → Bool) : CommandElabM Nat := do
+  let (ictx, cmds, msgs) ← parseCommands env path
+  for msg in msgs.toList do
+    logErrorAt stx m!"peluangTest audit: {path}: parse error: {← msg.toString}"
+  let mut count : Nat := 0
+  for c in cmds do
+    if counted c then
+      count := count + 1
+    else unless c.isOfKind ``Lean.Parser.Command.moduleDoc do
+      let line := (ictx.fileMap.toPosition (c.getPos?.getD 0)).line
+      logErrorAt stx
+        m!"peluangTest audit: {path}:{line}: command {c.getKind} in {what}"
+  return count
+
+/-- The audit: every `.lean` file of the `PeluangTest` library is a loaded module;
+every loaded `PeluangTest` module imports the linter module directly,
+holds no constant and no extension entry outside `allowedExtensions`, except that a module of
+`plants` holds exactly its constant and its listed entries; every `.lean` file under
+`PeluangTest/Plant/` is a module of `plants`, and every module of `plants` is imported;
+the running file imports the linter module, parses without a parser message, and holds,
+after its header, only module docstrings and exactly one `#peluang_test_audit` command;
+the running file imports `lintModule` directly, and the file of `lintModule` exists,
 parses without a parser message, and holds, after its header, only module docstrings and
-exactly one `#peluang_test_audit` command. Each violation is an error; one info message states
+exactly one command that `isLintCommand` accepts, `#lint in Peluang`;
+any other form of `#lint` there is an error. Each violation is an error; one info message states
 the number of files and of audited modules. -/
 def audit (stx : Syntax) : CommandElabM Unit := do
   let env ← getEnv
@@ -196,14 +234,16 @@ def audit (stx : Syntax) : CommandElabM Unit := do
   let file ← IO.FS.realPath (← getFileName)
   let some srcRoot := (List.range main.components.length).foldlM
       (fun (p : System.FilePath) _ => p.parent) file
-    | throwErrorAt stx m!"peluangTest audit: no source root for {file} and module {main}"
+    | throwErrorAt stx
+        m!"peluangTest audit: no source root for {file} and module {main}"
   let dir := srcRoot / root.toString
   let files := (← dir.walkDir).filter (·.extension == some "lean") |>.push (dir.addExtension "lean")
   let plantDir := (dir / "Plant").toString ++ "/"
   for f in files do
     let some m ← try pure (some (← moduleNameOfFileName f srcRoot))
         catch e => do
-          logErrorAt stx m!"peluangTest audit: no module name for {f}: {e.toMessageData}"
+          logErrorAt stx
+            m!"peluangTest audit: no module name for {f}: {e.toMessageData}"
           pure none
       | continue
     if m != main && (env.header.moduleNames.contains m).not then
@@ -213,18 +253,21 @@ def audit (stx : Syntax) : CommandElabM Unit := do
   for p in plants do
     unless env.header.moduleNames.contains p.module do
       logErrorAt stx m!"peluangTest audit: plant {p.module} is not imported by {main}"
-  let (ictx, cmds, msgs) ← parseCommands env file
-  for msg in msgs.toList do
-    logErrorAt stx m!"peluangTest audit: {file}: parse error: {← msg.toString}"
-  let mut audits : Nat := 0
-  for c in cmds do
-    if c.isOfKind ``peluangTestAudit then
-      audits := audits + 1
-    else unless c.isOfKind ``Lean.Parser.Command.moduleDoc do
-      let line := (ictx.fileMap.toPosition (c.getPos?.getD 0)).line
-      logErrorAt stx m!"peluangTest audit: {file}:{line}: command {c.getKind} in the audit file"
+  let audits ← countCommands stx env file "the audit file"
+    (·.isOfKind ``peluangTestAudit)
   unless audits == 1 do
-    logErrorAt stx m!"peluangTest audit: {file}: {audits} `#peluang_test_audit` commands, not 1"
+    logErrorAt stx m!"peluangTest audit: {file}: {audits} \
+      `#peluang_test_audit` commands, not 1"
+  unless env.header.imports.any (·.module == lintModule) do
+    logErrorAt stx m!"peluangTest audit: {main} does not import {lintModule}"
+  let lintFile := modToFilePath srcRoot lintModule "lean"
+  if ← lintFile.pathExists then
+    let lints ← countCommands stx env lintFile "the lint file" isLintCommand
+    unless lints == 1 do
+      logErrorAt stx m!"peluangTest audit: {lintFile}: {lints} \
+        `#lint in Peluang` commands, not 1"
+  else
+    logErrorAt stx m!"peluangTest audit: {lintFile} does not exist"
   let mut audited : Nat := 0
   for h : i in [:env.header.modules.size] do
     let m := env.header.modules[i].module
@@ -246,15 +289,18 @@ def audit (stx : Syntax) : CommandElabM Unit := do
       let e := privateToUserName ext
       let plantEntry := plant.any (·.entries.contains (e, es.size))
       if es.size > 0 && !allowedExtensions.contains e && !plantEntry then
-        logErrorAt stx m!"peluangTest audit: {m} adds {es.size} entries to extension {ext}"
+        logErrorAt stx
+          m!"peluangTest audit: {m} adds {es.size} entries to extension {ext}"
     if let some p := plant then
       if let some c := p.const then
         unless d.constNames.contains c do
           logErrorAt stx m!"peluangTest audit: plant {m} does not define {c}"
       for (e, c) in p.entries do
         unless d.entries.any fun (ext, es) => privateToUserName ext == e && es.size == c do
-          logErrorAt stx m!"peluangTest audit: plant {m} does not add {c} entries to {e}"
-  logInfoAt stx m!"peluangTest audit: {files.size} files, {audited} imported {root} modules"
+          logErrorAt stx
+            m!"peluangTest audit: plant {m} does not add {c} entries to {e}"
+  logInfoAt stx m!"peluangTest audit: {files.size} files, {audited} imported \
+    {root} modules"
 
 public section
 
@@ -262,8 +308,8 @@ public section
 @[command_elab peluangTestAudit]
 def elabPeluangTestAudit : CommandElab := audit
 
-/-- In a `PeluangTest` module that is not in `plants`, an error naming the command `cmd` and the
-module; in every other module, defers to the builtin elaborator of `cmd`. -/
+/-- In a `PeluangTest` module that is not in `plants`, an error naming the command
+`cmd` and the module; in every other module, defers to the builtin elaborator of `cmd`. -/
 def plantOnly (cmd : String) : CommandElab := fun _ => do
   let m := (← getEnv).header.mainModule
   unless (← inTestLibrary) && !isPlant m do throwUnsupportedSyntax

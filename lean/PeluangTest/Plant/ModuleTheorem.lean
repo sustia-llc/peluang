@@ -16,7 +16,8 @@ A `theorem` in a `public section` of a `module` file. The `#guard_msgs` docstrin
 public section
 
 /--
-error: peluangTest: the command adds constants to the module: [PeluangTest.Plant.moduleTheorem]
+error: peluangTest: the command adds constants to the module:
+[PeluangTest.Plant.moduleTheorem]
 -/
 #guard_msgs in
 theorem PeluangTest.Plant.moduleTheorem : True := trivial

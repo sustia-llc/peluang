@@ -12,8 +12,9 @@ import PeluangTest.Plant.PlainTheorem
 /-!
 # Audit
 
-Runs `#peluang_test_audit` over the `.lean` files of the `PeluangTest` library and the imported
-`PeluangTest` modules; an audit finding is an error of this file.
+Runs `#peluang_test_audit` over the `.lean` files of the
+`PeluangTest` library and the imported `PeluangTest` modules;
+an audit finding is an error of this file.
 -/
 
 #peluang_test_audit
