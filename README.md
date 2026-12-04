@@ -187,7 +187,11 @@ The crate has 285 tests with all features on.
 - `THEOREM_MAP.md`: Lean theorem → Rust test → anchor.
 - `scripts/*.py`: copies of the gate scripts of the plugin `lean-bridge`.
   `scripts/lean-bridge.sha256` lists each one with its sha256 hash, and its
-  first line holds the plugin version.
+  first line holds the plugin version. The plugin also writes
+  `lean/PeluangLint.lean`, `Audit.lean`, `Lint.lean` and `Plant/*.lean`
+  under `lean/PeluangTest/`, and the workflow files
+  `.github/workflows/lean.yml` and `.github/workflows/theorem-map.yml`. The
+  list holds these files too.
 - `scripts/check_copies.py`: each file that `scripts/lean-bridge.sha256`
   lists has the hash of its line.
 - `scripts/lakefile_names.py`: the module that reads the library names
@@ -206,8 +210,10 @@ The crate has 285 tests with all features on.
   probe, which imports `Peluang` and `PeluangLint`.
 - `scripts/probe_selftest.py`: `print_axioms.py` against a planted module
   of `sorry` and `native_decide` constants.
-- `scripts/check_lean_source.py`: `sorry`/`admit` terms and `axiom`
-  declarations in `lean/` sources, outside comments and literals.
+- `scripts/check_lean_source.py`: `sorry`, `admit`, `native_decide` and
+  `sorryAx` terms, the word `native` and `axiom` declarations in `lean/`
+  sources, outside comments and literals. `sorryAx` is allowed under
+  `lean/PeluangTest/Plant/`.
 - `scripts/check_lake_log.py`: `warning:` lines and the count of audit lines
   in a `lake build` log, with the library names from
   `lean/lakefile.lean`.
@@ -220,7 +226,9 @@ The crate has 285 tests with all features on.
   `lean/PeluangTest/Audit.lean` runs `#peluang_test_audit`. It reports a
   test file that is not imported or does not import the linter. It also
   reports a test module with a constant or with entries outside four
-  allowed environment extensions. The plants under
+  allowed environment extensions. It reports an audit file that does not
+  import `PeluangTest.Lint`, and a `lean/PeluangTest/Lint.lean` that is
+  missing or does not hold exactly one `#lint in Peluang`. The plants under
   `lean/PeluangTest/Plant/` hold these errors under `#guard_msgs`, and
   the audit allows their constants and entries.
 
