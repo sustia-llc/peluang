@@ -1,2 +1,8 @@
 /scripts/*.py -text
 /scripts/lean-bridge.sha256 -text
+/lean/PeluangLint.lean -text
+/lean/PeluangTest/Audit.lean -text
+/lean/PeluangTest/Lint.lean -text
+/lean/PeluangTest/Plant/*.lean -text
+/.github/workflows/lean.yml -text
+/.github/workflows/theorem-map.yml -text
