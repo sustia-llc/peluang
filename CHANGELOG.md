@@ -41,8 +41,9 @@ git tag is the authoritative pin.
 - The `theorem-map` workflow runs `scripts/check_copies.py`,
   `sha256sum --check --strict scripts/lean-bridge.sha256`,
   `scripts/test_lakefile_names.py` and `scripts/test_check_copies.py`. The
-  `lean` workflow also starts on a change of `scripts/lakefile_names.py`,
-  of `THEOREM_MAP.md` and of a file under `tests/formalization_lean/`.
+  `lean` workflow also starts on a change of `scripts/check_lake_log.py`,
+  of `scripts/lakefile_names.py`, of `THEOREM_MAP.md` and of a file under
+  `tests/formalization_lean/`.
 - `lean/PeluangLint.lean`, `lean/PeluangTest/Audit.lean` and the three
   files of `lean/PeluangTest/Plant/` have the text of the plugin
   `lean-bridge` 0.5.0. The audit command `#peluang_test_audit` has three

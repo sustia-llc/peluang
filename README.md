@@ -229,8 +229,12 @@ The crate has 285 tests with all features on.
   allowed environment extensions. It reports an audit file that does not
   import `PeluangTest.Lint`, and a `lean/PeluangTest/Lint.lean` that is
   missing or does not hold exactly one `#lint in Peluang`. The plants under
-  `lean/PeluangTest/Plant/` hold these errors under `#guard_msgs`, and
-  the audit allows their constants and entries.
+  `lean/PeluangTest/Plant/` hold errors of the linter under `#guard_msgs`.
+  `Axiom.lean` holds the error for an axiom outside the allowlist and the
+  error for a hidden constant without an `_example` name component.
+  `ModuleTheorem.lean` and `PlainTheorem.lean` hold the error for a command
+  that adds a constant. The audit allows the constants and entries of the
+  plants.
 
 ## Features
 

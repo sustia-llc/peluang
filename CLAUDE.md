@@ -49,7 +49,7 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
      --no-build Mathlib` (fail closed: a non-zero exit from either stops the
      gate; never fall through to a cold build).
   2. `rm -f lean/.lake/build/lib/lean/PeluangTest/Audit.trace`, then
-     `env -C lean lake build`.
+     `env -C lean lake build > <log> 2>&1`, which must exit 0. Then
      `python3 -I scripts/check_lake_log.py <log>` must exit 0. It fails on
      a line with `warning:`, and when the log does not hold exactly one
      audit line. An audit line starts with `info: PeluangTest/Audit.lean:`,
@@ -69,9 +69,10 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
      Classical.choice, Quot.sound}` is a build error. A hidden constant
      without an `_example` name component is a build error. A command that
      adds a constant to the module is a build error.
-     `lean/PeluangTest/Audit.lean` runs `#peluang_test_audit`. Each `.lean`
-     file of `PeluangTest` must be imported and must import `PeluangLint`
-     directly. Each test module holds no constant. Its only extension
+     `lean/PeluangTest/Audit.lean` runs `#peluang_test_audit`. Each other
+     `.lean` file of `PeluangTest` must be reached by an import chain from
+     `Audit.lean`, and each file must import `PeluangLint` directly. Each
+     test module holds no constant. Its only extension
      entries are in `moduleDocExt`, `modPkgExt`, `extraModUses` and
      `deprecatedModuleExt`. The modules of the plant list in
      `PeluangLint.lean` are the only exception. Each file under
