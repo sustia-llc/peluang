@@ -315,6 +315,12 @@ cargo run --example weather_sprinkler
 `cargo doc --no-deps --open`. The Lean library's statements are the
 specification; `THEOREM_MAP.md` says which test pins which theorem.
 
+## Users
+
+[`sustia-llc/tendrel`](https://github.com/sustia-llc/tendrel), a
+message-passing inference engine with a Lean 4 library, takes peluang at the
+tag `v0.5.8`, for Lake and for Cargo, at its release `v0.4.1`.
+
 ## Acknowledgments
 
 Trait shapes adapted from [`sustia-llc/catgraph`](https://github.com/sustia-llc/catgraph)
