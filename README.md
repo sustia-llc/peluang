@@ -7,7 +7,8 @@ witness test or a stated opt-out.
 
 Anchor of record: T. Fritz, *A synthetic approach to Markov kernels,
 conditional independence and theorems on sufficient statistics*,
-arXiv:1908.07021. Citations use definition and theorem numbers.
+arXiv:1908.07021. Citations use definition and theorem numbers. A row of
+`THEOREM_MAP.md` that cites no paper has the anchor `no paper anchor`.
 
 ## Results
 
@@ -167,6 +168,7 @@ The crate has 285 tests with all features on.
     default, and `f64` is behind the `f64-prob` feature.
   - `finset.rs`: finite objects, with `tensor` as concatenation of factors.
   - `kernel.rs`: `Kernel<P>`, a stochastic matrix. `Kernel::new` tests its input.
+    `Kernel::from_states` joins a list of states into one kernel.
   - `markov.rs`: `Compose`, `Tensor`, the structure maps and the marginals.
   - `deterministic.rs`: `is_deterministic` and `is_as_deterministic`.
   - `almost_sure.rs`: `as_equal`.
@@ -177,6 +179,8 @@ The crate has 285 tests with all features on.
   - `information_flow.rs`: `copy_then`, `copy_comp_natural` and
     `copy_comp_natural_as`.
   - `prob_space.rs`: `is_state_preserving` and `coupling`.
+  - `rollout.rs`: `trajectory`, `table` and the alias `ModelRefs`.
+  - `expectation.rs`: `expectation`.
   - `exec.rs` (behind `async`) and `error.rs`.
 - `lean/`: the Lake project (`Peluang`), pinned by `lean/lean-toolchain`,
   `lean/lakefile.lean` and `lean/lake-manifest.json`; `lean/Peluang.lean` is
@@ -184,6 +188,12 @@ The crate has 285 tests with all features on.
 - `tests/formalization_lean/`: witness tests tagged `/// THEOREM_MAP: <id>`.
 - `tests/laws.rs`: law tests on `proptest` kernels and on each cardinality
   from 0 to 4.
+- `tests/oracle_pragmatic.rs`: the engine against
+  `tests/fixtures/aif-v0.16.0-policy.tsv`, reference values of the crate
+  `aif` 0.16.0 ([`sustia-llc/tira`](https://github.com/sustia-llc/tira), tag
+  `aif-v0.16.0`) for 240 models.
+- `tests/table_composite.rs`: `rollout::table` against a composite of
+  structure maps at one size.
 - `THEOREM_MAP.md`: Lean theorem → Rust test → anchor.
 - `scripts/*.py`: copies of the gate scripts of the plugin `lean-bridge`.
   `scripts/lean-bridge.sha256` lists each one with its sha256 hash, and its

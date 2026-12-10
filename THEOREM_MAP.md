@@ -33,7 +33,8 @@ Anchor format: `Fritz 2020 Def./Prop./Thm./Lemma/Remark/Notation/Example N.M`
 sentence after it", `Cho–Jacobs Example N.M`
 (arXiv:1709.00322),
 `arXiv:2211.02507 Remark N.M` and/or the
-Café post's `D`/`T` id. A row can name an
+Café post's `D`/`T` id, or `no paper anchor` for a row that cites no paper.
+A row can name an
 instance. `scripts/print_axioms.py` fails when the Lean id of a row that is
 not prefixed `mathlib:` is not a constant of a `Peluang` / `Peluang.*` module.
 It also fails when the Lean id of a row prefixed `mathlib:` is not a constant
@@ -150,3 +151,22 @@ of the environment of its probe, which imports `Peluang` and `PeluangLint`.
 | CategoryTheory.CopyDiscardCategory.DisplaysCondIndep.comp_tensorHom | tests/formalization_lean/composition_tests.rs::witness_displays_cond_indep_comp_tensor_hom | Fritz 2020 Prop. 12.18 (c) |
 | CategoryTheory.CopyDiscardCategory.IsConditional.condIndepForm | tests/formalization_lean/composition_tests.rs::witness_is_conditional_cond_indep_form | Fritz 2020 Prop. 12.18 (d), Def. 11.5 |
 | CategoryTheory.CopyDiscardCategory.DisplaysCondIndep.exists_isConditional | tests/formalization_lean/composition_tests.rs::witness_displays_cond_indep_exists_is_conditional | Fritz 2020 Prop. 12.18 (d) |
+| CategoryTheory.rollout_append | tests/formalization_lean/rollout_tests.rs::witness_rollout_append | no paper anchor |
+| CategoryTheory.rollout_concat | tests/formalization_lean/rollout_tests.rs::witness_rollout_concat | no paper anchor |
+| CategoryTheory.comp_rollout | tests/formalization_lean/rollout_tests.rs::witness_comp_rollout | no paper anchor |
+| CategoryTheory.getElem?_trajectory | tests/formalization_lean/rollout_tests.rs::witness_get_elem_trajectory | no paper anchor |
+| CategoryTheory.rollout_tensorHom_map | tests/formalization_lean/rollout_tests.rs::witness_rollout_tensor_hom_map | no paper anchor |
+| FinStoch.point_comp_ofStates | tests/formalization_lean/table_tests.rs::witness_point_comp_of_states | no paper anchor |
+| FinStoch.ofStates_point_comp | tests/formalization_lean/table_tests.rs::witness_of_states_point_comp | no paper anchor |
+| FinStoch.point_comp_table | tests/formalization_lean/table_tests.rs::witness_point_comp_table | no paper anchor |
+| FinStoch.point_comp_table_take | tests/formalization_lean/table_tests.rs::witness_point_comp_table_take | no paper anchor |
+| FinStoch.expectAt_comp | tests/formalization_lean/expectation_tests.rs::witness_expect_at_comp | no paper anchor |
+| FinStoch.expectAt_ofFun | tests/formalization_lean/expectation_tests.rs::witness_expect_at_of_fun | no paper anchor |
+| FinStoch.expect_point_comp_table | tests/formalization_lean/expectation_tests.rs::witness_expect_point_comp_table | no paper anchor |
+| FinStoch.expect_comp | tests/formalization_lean/expectation_tests.rs::witness_expect_comp | no paper anchor |
+| FinStoch.expect_tensor_point_comp | tests/formalization_lean/expectation_tests.rs::witness_expect_tensor_point_comp | no paper anchor |
+| FinStoch.isLeast_expect_comp | tests/formalization_lean/expectation_tests.rs::witness_is_least_expect_comp | no paper anchor |
+| FinStoch.isGreatest_expect_comp | tests/formalization_lean/expectation_tests.rs::witness_is_greatest_expect_comp | no paper anchor |
+| FinStoch.comp_ofFun_mass_eq_sum | tests/formalization_lean/finstoch_tests.rs::witness_comp_of_fun_mass_eq_sum | no paper anchor |
+| FinStoch.cond_mass_of_sum_ne_zero | tests/formalization_lean/conditional_tests.rs::witness_cond_mass_of_sum_ne_zero | Fritz 2020 Example 11.6 |
+| FinStoch.cond_mass_of_sum_eq_zero | tests/formalization_lean/conditional_tests.rs::witness_cond_mass_of_sum_eq_zero | Fritz 2020 Example 11.6 |
