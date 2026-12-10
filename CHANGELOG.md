@@ -6,6 +6,8 @@ git tag is the authoritative pin.
 
 ## [Unreleased]
 
+## [0.5.9] - 2026-12-10
+
 ### Added
 
 - `scripts/check_lake_log.py`: exits 1 on a `lake build` log with a line
@@ -790,7 +792,8 @@ git tag is the authoritative pin.
 - `CLAUDE.md` (build and gate commands, gotchas), `README.md`, `LICENSE`
   (MIT), `THIRD-PARTY.md`, `rust-toolchain.toml`.
 
-[Unreleased]: https://github.com/sustia-llc/peluang/compare/v0.5.8...HEAD
+[Unreleased]: https://github.com/sustia-llc/peluang/compare/v0.5.9...HEAD
+[0.5.9]: https://github.com/sustia-llc/peluang/compare/v0.5.8...v0.5.9
 [0.5.8]: https://github.com/sustia-llc/peluang/compare/v0.5.7...v0.5.8
 [0.5.7]: https://github.com/sustia-llc/peluang/compare/v0.5.6...v0.5.7
 [0.5.6]: https://github.com/sustia-llc/peluang/compare/v0.5.5...v0.5.6

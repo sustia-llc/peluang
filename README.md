@@ -12,7 +12,7 @@ arXiv:1908.07021. Citations use definition and theorem numbers. A row of
 
 ## Results
 
-Release `v0.5.8` proves these statements under `lean/Peluang/`. The proofs have
+Release `v0.5.9` proves these statements under `lean/Peluang/`. The proofs have
 no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
 `Quot.sound`.
 
@@ -153,9 +153,37 @@ no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
   `V` gives a conditional of
   `condIndepForm g h k ≫ (tensorCondReorder X V W Y).hom` on `V`: a
   `condIndepForm` with first factor `g'`.
+- In a category, `rollout s fs` is the composite of `s : I ⟶ X` with the
+  endomorphisms of the list `fs`, in the order of the list, and
+  `trajectory s fs` is the list of the rollouts of the prefixes of `fs`. The
+  rollout of `fs ++ gs` is the rollout of `gs` from the rollout of `fs`, the
+  rollout from `t ≫ s` is `t` followed by the rollout from `s`, and for
+  `i ≤ fs.length` entry `i` of the trajectory is the rollout of the first `i`
+  endomorphisms. In a monoidal category, for a list of pairs of
+  endomorphisms, the rollout of their tensors from `s ⊗ₘ s'` is the tensor of
+  the two rollouts.
+- In FinStoch, `Hom.ofStates col : K ⟶ O` is the morphism whose column at `k`
+  is the state `col k`, and `point k` is the state with mass 1 at `k`.
+  `Hom.ofStates` and the family of columns `fun k => point k ≫ f` are inverse
+  to each other. `table s₀ B A pol : M ⊗ P ⟶ O` has at `(k, π)` the column
+  that is the rollout from `s₀ k` of the transitions `B k u` for the actions
+  `u` of `pol π`, followed by `A k`. The table of the policies cut to their
+  first `t` actions has the rollout of the first `t` transitions there.
+- In FinStoch, `expectAt f c x` is the sum over `y` of `f.mass x y * c y`, for
+  `c : Y.carrier → ℚ`, and `expect p c` is that sum for a state `p`. The
+  expectation under `f ≫ g` is the expectation under `f` of the expectations
+  under `g`, and under `Hom.ofFun f` it is `c (f x)`. The expectation under a
+  mixture `w ≫ T` is the sum of the expectations under the columns of `T`
+  with the weights of `w`. For a nonempty `K` and `T : K ⟶ O`, the least and
+  the greatest expectation under `w ≫ T`, over all states `w` of `K`, are the
+  least and the greatest expectation under a column of `T`.
+- In FinStoch, the entry of `f ≫ Hom.ofFun g` at `x` and `z` is the sum of
+  `f.mass x y` over the `y` with `g y = z`. The entry of `cond f` at the row
+  `(x, a)` is `f.mass a (x, y) / ∑ y', f.mass a (x, y')` when that sum is not
+  0, and `1 / |Y|` when it is 0 (Example 11.6).
 
-At `v0.5.8`, `THEOREM_MAP.md` has 109 rows that pair a Lean id with a Rust test.
-The crate has 285 tests with all features on.
+At `v0.5.9`, `THEOREM_MAP.md` has 128 rows that pair a Lean id with a Rust test.
+The crate has 326 tests with all features on.
 
 [![Mathlib classes and the main peluang declarations](docs/diagrams/lean-1-classes.svg)](docs/diagrams/lean-1-classes.svg)
 
