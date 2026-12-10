@@ -15,7 +15,8 @@ import PeluangLint
 Instance search for the monoidal classes and for `Fintype` and `DecidableEq` on tensor carriers,
 each `simp` lemma on its own statement and its failure without that lemma, each associator, unitor
 and braiding map in both directions as `Hom.ofFun`, the forms that need a type ascription to
-elaborate, and values of tensors and braidings in `ℚ≥0` by `#guard`.
+elaborate, `comp_ofFun_mass_eq_sum` at variables and at a constant function, and values of
+tensors, of a composite with `Hom.ofFun Prod.fst` and of braidings in `ℚ≥0` by `#guard`.
 -/
 
 public section
@@ -155,6 +156,24 @@ set_option linter.hashCommand false in
   (f ⊗ₘ g).mass (true, true) (true, false) == 1 / 3 &&
     (f ⊗ₘ g).mass (true, true) (false, false) == 2 / 3 &&
     (f ⊗ₘ g).mass (true, true) (true, true) == 0
+
+example (f : X ⟶ Y) (g : Y.carrier → Z.carrier) (x z) :
+    (f ≫ Hom.ofFun g : X ⟶ Z).mass x z = ∑ y with g y = z, f.mass x y :=
+  comp_ofFun_mass_eq_sum f g x z
+
+example (f : X ⟶ Y) (z₀ : Z.carrier) (x : X.carrier) :
+    (f ≫ Hom.ofFun (fun _ => z₀) : X ⟶ Z).mass x z₀ = 1 := by
+  rw [comp_ofFun_mass_eq_sum, Finset.filter_true_of_mem fun _ _ => rfl, f.sum_one]
+
+set_option linter.hashCommand false in
+#guard
+  let X : FinStoch := ⟨Bool⟩
+  let f : X ⟶ X := ⟨fun _ y => if y then 1 / 3 else 2 / 3, fun _ => by
+    rw [Fintype.sum_bool]
+    norm_num⟩
+  let g : X ⟶ X := Hom.ofFun not
+  ((f ⊗ₘ g) ≫ Hom.ofFun Prod.fst : X ⊗ X ⟶ X).mass (true, true) true == 1 / 3 &&
+    ((f ⊗ₘ g) ≫ Hom.ofFun Prod.fst : X ⊗ X ⟶ X).mass (true, true) false == 2 / 3
 
 set_option linter.hashCommand false in
 #guard

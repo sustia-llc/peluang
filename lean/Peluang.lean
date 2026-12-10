@@ -23,11 +23,13 @@ public import Peluang.Instances.FinStoch.Basic
 public import Peluang.Instances.FinStoch.BayesianInverse
 public import Peluang.Instances.FinStoch.Conditional
 public import Peluang.Instances.FinStoch.Deterministic
+public import Peluang.Instances.FinStoch.Expectation
 public import Peluang.Instances.FinStoch.Independence
 public import Peluang.Instances.FinStoch.InformationFlow
 public import Peluang.Instances.FinStoch.Markov
 public import Peluang.Instances.FinStoch.Monoidal
 public import Peluang.Instances.FinStoch.ProbStoch
+public import Peluang.Instances.FinStoch.Table
 public import Peluang.Markov.Cartesian
 public import Peluang.Markov.CopyPair
 public import Peluang.Markov.Derived
@@ -39,6 +41,7 @@ public import Peluang.Positive
 public import Peluang.ProbStoch.Basic
 public import Peluang.ProbStoch.Coupling
 public import Peluang.ProbStoch.Dagger
+public import Peluang.Rollout
 
 /-!
 # Peluang

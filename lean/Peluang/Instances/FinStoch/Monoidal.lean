@@ -25,6 +25,8 @@ public import Peluang.Instances.FinStoch.Basic
 * `FinStoch.tensorHom_mass` - an entry of `f ⊗ₘ g` is the product of the entries of `f` and `g`.
 * `FinStoch.tensorHom_ofFun`, `FinStoch.whiskerLeft_ofFun`, `FinStoch.whiskerRight_ofFun` - a
   tensor or whisker of `Hom.ofFun` is `Hom.ofFun` of `Prod.map`.
+* `FinStoch.comp_ofFun_mass_eq_sum` - an entry of `f ≫ Hom.ofFun g` is a sum of entries of `f`
+  over a fiber of `g`.
 * `FinStoch.braiding_eq_ofFun` - the braiding is `Hom.ofFun Prod.swap`.
 
 ## References
@@ -146,6 +148,13 @@ theorem ofFun_comp_mass (f : X.carrier → Y.carrier) (g : Y ⟶ Z) (x z) :
 theorem comp_ofFun_mass (f : X ⟶ Y) (e : Y.carrier ≃ Z.carrier) (x z) :
     (f ≫ Hom.ofFun e : X ⟶ Z).mass x z = f.mass x (e.symm z) := by
   simp [← e.eq_symm_apply]
+
+/-- An entry of `f ≫ Hom.ofFun g` at `x` and `z` is the sum of `f.mass x y` over the `y` with
+`g y = z`. -/
+theorem comp_ofFun_mass_eq_sum (f : X ⟶ Y) (g : Y.carrier → Z.carrier) (x z) :
+    (f ≫ Hom.ofFun g : X ⟶ Z).mass x z = ∑ y with g y = z, f.mass x y := by
+  rw [Finset.sum_filter]
+  simp only [comp_mass, ofFun_mass, mul_ite, mul_one, mul_zero]
 
 -- WITNESS: none (entry step; no engine meaning)
 /-- For equivalences `e` and `e'` of carriers, the entries of `f ≫ (isoOfEquiv e').hom` and
