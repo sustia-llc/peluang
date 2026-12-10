@@ -139,9 +139,10 @@ git tag is the authoritative pin.
     seventh field.
 - `scripts/probe_selftest.py`:
   - It reports a flagged name that starts with `_`.
-  - It plants a declaration of each of the kinds `opaque`, `partial`,
-    `unsafe`, `implemented_by` and `extern`, two recursive definitions and
-    two inductive types. Its ok line is
+  - It plants six kind plants: an `opaque` declaration, two `partial def`,
+    an `unsafe def`, a definition with `@[implemented_by]` and a definition
+    with `@[extern]`. It also plants two recursive definitions and two
+    inductive types, which are no kind plants. Its ok line is
     `probe_selftest: ok (6 axiom plants, 6 kind plants reported)`.
   - It fails with one line when `lean/Peluang.lean` is missing, cannot be
     read, or has no `public import` line and no `module` line.

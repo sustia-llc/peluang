@@ -105,9 +105,9 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
   5. `python3 -I scripts/probe_selftest.py` (after step 4): the probe
      reports an axiom failure for exactly the six planted
      `sorry`/`native_decide` constants of a planted module, and a kind
-     failure for exactly its six planted declarations of the kinds
-     `opaque`, `partial`, `unsafe`, `implemented_by` and `extern` (the tree
-     is restored afterwards).
+     failure for exactly its six kind plants: an `opaque` declaration, two
+     `partial def`, an `unsafe def`, a definition with `@[implemented_by]`
+     and a definition with `@[extern]` (the tree is restored afterwards).
 - Pin: `lean/lean-toolchain` `leanprover/lean4:v4.36.0`; `lean/lakefile.lean`
   Mathlib `@ git "v4.36.0"`; `lean/lake-manifest.json` Mathlib rev
   `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`.
