@@ -207,15 +207,20 @@ The crate has 285 tests with all features on.
   and the Lean id of each `THEOREM_MAP.md` row without the `mathlib:`
   prefix, which must name a constant of the library. The Lean id of a row
   with the `mathlib:` prefix must name a constant of the environment of its
-  probe, which imports `Peluang` and `PeluangLint`.
+  probe, which imports `Peluang` and `PeluangLint`. It also fails on a
+  constant of a `Peluang` / `Peluang.*` module that has a declaration range
+  and is opaque, unsafe or partial, or has the attribute `implemented_by`
+  or `extern`.
 - `scripts/probe_selftest.py`: `print_axioms.py` against a planted module
-  of `sorry` and `native_decide` constants.
+  of `sorry` and `native_decide` constants and of `opaque`, `partial`,
+  `unsafe`, `implemented_by` and `extern` declarations.
 - `scripts/check_lean_source.py`: `sorry`, `admit`, `native_decide` and
-  `sorryAx` terms, the word `native` and `axiom` declarations in `lean/`
+  `sorryAx` terms, the words `native`, `opaque`, `unsafe`, `partial`,
+  `implemented_by` and `extern`, and `axiom` declarations in `lean/`
   sources, outside comments and literals. `sorryAx` is allowed under
-  `lean/PeluangTest/Plant/`.
-- `scripts/check_lake_log.py`: `warning:` lines and the count of audit lines
-  in a `lake build` log, with the library names from
+  `lean/PeluangTest/Plant/`, and `partial` in `lean/PeluangLint.lean`.
+- `scripts/check_lake_log.py`: `warning:` lines, `error:` lines and the
+  count of audit lines in a `lake build` log, with the library names from
   `lean/lakefile.lean`.
 - `lean/PeluangLint.lean`: build-time linter for `lean/PeluangTest`. In a
   `PeluangTest` module that imports it, an example with an axiom outside

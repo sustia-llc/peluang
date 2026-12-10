@@ -51,9 +51,10 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
   2. `rm -f lean/.lake/build/lib/lean/PeluangTest/Audit.trace`, then
      `env -C lean lake build > <log> 2>&1`, which must exit 0. Then
      `python3 -I scripts/check_lake_log.py <log>` must exit 0. It fails on
-     a line with `warning:`, and when the log does not hold exactly one
-     audit line. An audit line starts with `info: PeluangTest/Audit.lean:`,
-     a position, and `peluangTest audit: <n> files, <n> imported`. The
+     a line with `warning:`, on a line with `error:`, and when the log does
+     not hold exactly one audit line. An audit line starts with
+     `info: PeluangTest/Audit.lean:`, a position, and
+     `peluangTest audit: <n> files, <n> imported`. The
      script reads the `lean_lib` lines of `lean/lakefile.lean`. The test
      library is the one name that ends in `Test`, here `PeluangTest`. The
      library is that name without `Test`, and the linter is the library
@@ -84,22 +85,29 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
      After its header it holds only module docstrings and exactly one
      `#lint in Peluang`. Another form of `#lint` there is a build error.
   3. `python3 -I scripts/check_lean_source.py`: no `sorry`/`admit`/
-     `native_decide`/`sorryAx` term, no standalone `native` word and no
-     `axiom` declaration under `lean/` outside `lean/.lake`, with comments,
-     docstrings, string and char literals excluded. `sorryAx` is allowed
-     under `lean/PeluangTest/Plant/`.
+     `native_decide`/`sorryAx` term, no standalone `native` word, none of
+     the words `opaque`, `unsafe`, `partial`, `implemented_by` and `extern`,
+     and no `axiom` declaration under `lean/` outside `lean/.lake`, with
+     comments, docstrings, string and char literals excluded. `sorryAx` is
+     allowed under `lean/PeluangTest/Plant/`, and `partial` is allowed in
+     `lean/PeluangLint.lean`.
   4. `python3 -I scripts/print_axioms.py` (needs step 2): every constant
      of the `Peluang` / `Peluang.*` modules depends only on the axioms of
      `Peluang.Linter.allowedAxioms` (`{propext, Classical.choice,
-     Quot.sound}`), which its probe reads from `PeluangLint`; every file
-     under `lean/Peluang/` is imported from `lean/Peluang.lean`; the
-     theorems `check_theorem_map.py` scans equal the library's source
+     Quot.sound}`), which its probe reads from `PeluangLint`; a constant of
+     those modules that has a declaration range is not opaque, unsafe or
+     partial, and has neither the attribute `implemented_by` nor `extern`;
+     every file under `lean/Peluang/` is imported from `lean/Peluang.lean`;
+     the theorems `check_theorem_map.py` scans equal the library's source
      theorems; the Lean id of each `THEOREM_MAP.md` row without the
      `mathlib:` prefix is a constant of those modules; the Lean id of each
      row with the `mathlib:` prefix is a constant of the probe environment.
   5. `python3 -I scripts/probe_selftest.py` (after step 4): the probe
-     reports exactly the constants of a planted `sorry`/`native_decide`
-     module (the tree is restored afterwards).
+     reports an axiom failure for exactly the six planted
+     `sorry`/`native_decide` constants of a planted module, and a kind
+     failure for exactly its six kind plants: an `opaque` declaration, two
+     `partial def`, an `unsafe def`, a definition with `@[implemented_by]`
+     and a definition with `@[extern]` (the tree is restored afterwards).
 - Pin: `lean/lean-toolchain` `leanprover/lean4:v4.36.0`; `lean/lakefile.lean`
   Mathlib `@ git "v4.36.0"`; `lean/lake-manifest.json` Mathlib rev
   `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`.
