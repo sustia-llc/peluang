@@ -8,7 +8,9 @@
 //! `cond_indep_form`, results across `PAR_THRESHOLD`, size
 //! errors, the post's eq. (9), and the rejections of `rollout::trajectory`,
 //! `Kernel::from_states`, `rollout::table` and `expectation::expectation`,
-//! each with its fields and in the order of its tests. In every feature lane: the `FinObj` object
+//! each with its fields and in the order of its tests, and `rollout::table`
+//! with no policy returning the kernel with no column on a model that it
+//! rejects with `Error::NotAState` under one policy. In every feature lane: the `FinObj` object
 //! laws and rejections, and on weights with a left-projection `add`,
 //! `verify_prob_axioms` returning `AxiomViolation { law: "add_comm" }` and
 //! `bayesian_inverse` returning `Error::NoUniformWeight`. On `f64` weights
@@ -226,6 +228,34 @@ mod rejection {
         assert!(
             got.is_ok(),
             "table, one model and the policies [] and [0, 0]: expected Ok, observed {got:?}"
+        );
+        Ok(())
+    }
+
+    /// With one model of the start `[2] → [2]`, the transitions `[2] → [2]`
+    /// and `[2] → [3]` and the observation kernel `[3] → [2]`, and the
+    /// outcomes `[3]`: `table` on the `policies_obj` `[0]` and no policy
+    /// returns the kernel `[1] ⊗ [0] → [3]` with no column, and on the
+    /// `policies_obj` `[1]` and the policy `[9]` it returns
+    /// `Error::NotAState`.
+    #[test]
+    fn table_with_no_policy_tests_no_model() -> Result<()> {
+        let (zero, one, three) = (FinObj::new(0), FinObj::new(1), FinObj::new(3));
+        let steps = [constant(2, 2)?, constant(2, 3)?];
+        let (not_a_state, obs_on_three) = (constant(2, 2)?, constant(3, 2)?);
+        let model: ModelRefs<'_, Exact> = (&not_a_state, &steps, &obs_on_three);
+
+        let expected = Kernel::<Exact>::new(one.tensor(&zero)?, three.clone(), Vec::new())?;
+        let got = table(&one, &zero, &three, &[model], &[]);
+        assert!(
+            got.as_ref().is_ok_and(|kernel| *kernel == expected),
+            "table, a start [2] → [2] and an observation kernel [3] → [2] under no policy: \
+             expected {expected:?}, observed {got:?}"
+        );
+        assert_not_a_state(
+            "table, a start [2] → [2] and an observation kernel [3] → [2] under the policy [9]",
+            &table(&one, &one, &three, &[model], &[&[9]]),
+            2,
         );
         Ok(())
     }

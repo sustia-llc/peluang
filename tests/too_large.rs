@@ -32,7 +32,12 @@
 //! reservation it refuses, `trajectory` returns its `Error::NotComposable`,
 //! `Kernel::from_states` its `Error::NotAState`, `table` its
 //! `Error::NotParallel` and `expectation` its `Error::ValueLength`, each
-//! before that reservation.
+//! before that reservation: the list of the entries of `trajectory`, the
+//! factor list of `models_obj ⊗ policies_obj` of `table`, and the buffer of
+//! the result of `Kernel::from_states` and of `expectation`. Under it,
+//! `trajectory` returns its `Error::NotComposable` on a start whose copy it
+//! refuses, and `table` its `Error::NotParallel` on a policy whose list of
+//! steps it refuses.
 //! `refusing` restores the limit when `op` panics.
 
 use std::alloc::{GlobalAlloc, Layout, System};
@@ -484,26 +489,45 @@ fn is_cond_independent_state_reports_a_refused_reservation() -> Result<()> {
     Ok(())
 }
 
-/// On inputs whose first reservation the allocator refuses: `trajectory`
-/// returns `Error::NotComposable` on a start `I → [REFUSED]` and the step
-/// `𝟙 [2]`; `Kernel::from_states` returns `Error::NotAState` on
-/// `REFUSED - 1` states `I → [1]` followed by `𝟙 [1]`; `table` returns
-/// `Error::NotParallel` on one model on `[1]`, one policy of as many actions
-/// as `&Kernel<Exact>` reach the refused byte size, and the outcomes `[2]`;
-/// `expectation` returns `Error::ValueLength` on `[REFUSED] → I` and no
-/// value.
+/// On inputs whose first reservation the allocator refuses, with `entries`
+/// the number of `Kernel<Exact>` whose bytes reach the refused byte size and
+/// `factors` that number for `Factor`: `trajectory` returns
+/// `Error::NotComposable` on a start `I → [1]` and `entries - 1` steps,
+/// `entries - 2` of `𝟙 [1]` followed by `𝟙 [2]`; `Kernel::from_states` returns
+/// `Error::NotAState` on `REFUSED - 1` states `I → [1]` followed by `𝟙 [1]`;
+/// `table` returns `Error::NotParallel` on a `models_obj` of `factors - 1`
+/// factors of one element, the `policies_obj` `[1]`, one model on `[1]`, one
+/// policy with no action and the outcomes `[2]`; `expectation` returns
+/// `Error::ValueLength` on `[REFUSED] → I` and no value. On inputs whose
+/// first reservation it does not refuse: `trajectory` returns
+/// `Error::NotComposable` on a start `I → [REFUSED]`, whose copy it refuses,
+/// and the step `𝟙 [2]`; `table` returns `Error::NotParallel` on one model on
+/// `[1]`, one policy of as many actions as `&Kernel<Exact>` reach the refused
+/// byte size, whose list of steps it refuses, and the outcomes `[2]`.
 #[test]
 fn trajectory_from_states_table_and_expectation_reject_before_they_reserve() -> Result<()> {
     let (unit, one, two) = (FinObj::unit(), FinObj::new(1), FinObj::new(2));
     let wide = FinObj::new(REFUSED);
+    let refused = REFUSED * size_of::<Exact>();
     let id_one = Kernel::<Exact>::identity(&one)?;
-
-    let start = point_mass(wide.clone())?;
     let id_two = Kernel::<Exact>::identity(&two)?;
+
+    let wide_start = point_mass(wide.clone())?;
     assert_not_composable(
         "trajectory(I → [REFUSED], [𝟙 [2]])",
-        &refusing(|| trajectory(&start, &[&id_two])),
+        &refusing(|| trajectory(&wide_start, &[&id_two])),
         &wide,
+        &two,
+    );
+
+    let entries = refused.div_ceil(size_of::<Kernel<Exact>>());
+    let start = point_mass(one.clone())?;
+    let mut walk = vec![&id_one; entries - 2];
+    walk.push(&id_two);
+    assert_not_composable(
+        "trajectory(I → [1], entries - 2 of 𝟙 [1] followed by 𝟙 [2])",
+        &refusing(|| trajectory(&start, &walk)),
+        &one,
         &two,
     );
 
@@ -517,17 +541,31 @@ fn trajectory_from_states_table_and_expectation_reject_before_they_reserve() -> 
         &one,
     );
 
-    let actions = (REFUSED * size_of::<Exact>()).div_ceil(size_of::<&Kernel<Exact>>());
-    let (start, steps, long) = (point_mass(one.clone())?, [id_one], vec![0; actions]);
+    let actions = refused.div_ceil(size_of::<&Kernel<Exact>>());
+    let factors = refused.div_ceil(size_of::<Factor>());
+    let (steps, long, many) = ([id_one], vec![0; actions], ones(factors - 1)?);
     let models = [(&start, &steps[..], &steps[0])];
-    let got = refusing(|| table(&one, &one, &two, &models, &[&long]));
     let (fst, snd) = ((&unit, &one), (&unit, &two));
-    assert!(
-        matches!(&got, Err(Error::NotParallel { fst: a, snd: b })
-            if (&a.0, &a.1) == fst && (&b.0, &b.1) == snd),
-        "table, one policy of {actions} actions and the outcomes [2]: expected NotParallel {{ \
-         fst: {fst:?}, snd: {snd:?} }}, observed {got:?}"
-    );
+    for (input, got) in [
+        (
+            format!("the models_obj [1], one policy of {actions} actions"),
+            refusing(|| table(&one, &one, &two, &models, &[&long])),
+        ),
+        (
+            format!(
+                "a models_obj of {} factors, one policy with no action",
+                factors - 1
+            ),
+            refusing(|| table(&many, &one, &two, &models, &[&[]])),
+        ),
+    ] {
+        assert!(
+            matches!(&got, Err(Error::NotParallel { fst: a, snd: b })
+                if (&a.0, &a.1) == fst && (&b.0, &b.1) == snd),
+            "table, {input} and the outcomes [2]: expected NotParallel {{ fst: {fst:?}, snd: \
+             {snd:?} }}, observed {got:?}"
+        );
+    }
 
     let to_unit = Kernel::<Exact>::del(&wide)?;
     let got = refusing(|| expectation(&to_unit, &[]));

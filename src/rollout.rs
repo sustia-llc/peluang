@@ -18,9 +18,9 @@ pub type ModelRefs<'a, P> = (&'a Kernel<P>, &'a [Kernel<P>], &'a Kernel<P>);
 /// `Error::NotComposable` at the first `i` where the domain of `steps[i]`
 /// differs from the codomain of the kernel before it, which is `start` for
 /// `i = 0` and `steps[i - 1]` otherwise, with no kernel built, then
-/// `Error::TooLarge` when reserving a `Vec` capacity fails; no other
-/// allocation reports an error. `prob::sum` states the effect of a parallel
-/// run on `f64` weights.
+/// `Error::TooLarge` when a product overflows `usize` or reserving a `Vec`
+/// capacity fails; no other allocation reports an error. `prob::sum` states
+/// the effect of a parallel run on `f64` weights.
 pub fn trajectory<P: Prob>(start: &Kernel<P>, steps: &[&Kernel<P>]) -> Result<Vec<Kernel<P>>> {
     let mut cod = start.cod();
     for step in steps {
