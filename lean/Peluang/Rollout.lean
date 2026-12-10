@@ -30,6 +30,11 @@ public import Mathlib.CategoryTheory.Monoidal.Category
 
 * [Fritz, Klingler, McNeely, Shah-Mohammed, Wang, *Hidden Markov models and the Bayes filter in
   categorical probability*][fritz_et_al_hmm], arXiv:2401.14669, Def. 3.2, Remark 3.5, Def. 3.8.
+  In a Markov chain (Def. 3.2) whose state spaces are one object `X`, the initial distribution
+  `f₀ : I ⟶ X` and the transition kernels `f₁, …, fₙ` are a start and a list of endomorphisms for
+  `rollout`. Remark 3.5 and Def. 3.8 add a parameter object and observation kernels to such a
+  chain. The rows of the theorems of this file in `THEOREM_MAP.md` have the anchor
+  `no paper anchor`.
 -/
 
 @[expose] public section
