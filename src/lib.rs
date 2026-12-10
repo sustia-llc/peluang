@@ -10,6 +10,7 @@ pub mod deterministic;
 pub mod error;
 #[cfg(feature = "async")]
 pub mod exec;
+pub mod expectation;
 pub mod finset;
 pub mod independence;
 pub mod information_flow;
@@ -17,3 +18,4 @@ pub mod kernel;
 pub mod markov;
 pub mod prob;
 pub mod prob_space;
+pub mod rollout;

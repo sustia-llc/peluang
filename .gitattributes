@@ -6,3 +6,4 @@
 /lean/PeluangTest/Plant/*.lean -text
 /.github/workflows/lean.yml -text
 /.github/workflows/theorem-map.yml -text
+/tests/fixtures/*.tsv -text

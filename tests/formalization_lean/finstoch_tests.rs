@@ -1,5 +1,7 @@
 //! Witnesses of `Peluang.Instances.FinStoch`: kernels compared with a literal
-//! built through `Kernel::new`, and `is_deterministic` at a fixed expected value.
+//! built through `Kernel::new`, the entries of a composite with a function
+//! compared with the sums of a kernel over the fibres of the function, and
+//! `is_deterministic` at a fixed expected value.
 
 use peluang::error::Result;
 use peluang::finset::FinObj;
@@ -79,6 +81,54 @@ fn witness_of_fun_comp() -> Result<()> {
         &d()?.compose(&points(sp, t, &[1, 0])?)?,
         &expected,
     );
+    Ok(())
+}
+
+/// THEOREM_MAP: FinStoch.comp_ofFun_mass_eq_sum
+#[test]
+fn witness_comp_of_fun_mass_eq_sum() -> Result<()> {
+    let (two, three) = (FinObj::new(2), FinObj::new(3));
+    let f = lit(
+        two.clone(),
+        three.clone(),
+        &[&[r(1, 2), r(1, 4), r(1, 4)], &[r(0, 1), r(1, 3), r(2, 3)]],
+    )?;
+    let g = [0, 1, 0];
+    let composite = f.compose(&Kernel::from_fn(three, two.clone(), |y| g[y])?)?;
+    let expected = lit(
+        two.clone(),
+        two,
+        &[&[r(3, 4), r(1, 4)], &[r(2, 3), r(1, 3)]],
+    )?;
+    assert_kernel("f ≫ from_fn [0, 1, 0]", &composite, &expected);
+    for x in 0..2 {
+        let column = f.column(x).expect("invariant: x < dom.card() has a column");
+        let over_fibre = |z: usize| {
+            column
+                .iter()
+                .zip(g)
+                .filter(|(_, image)| *image == z)
+                .fold(Exact::zero(), |acc, (weight, _)| acc + weight)
+        };
+        let entries = composite
+            .column(x)
+            .expect("invariant: x < dom.card() has a column");
+        for (z, observed) in entries.iter().enumerate() {
+            let sum = over_fibre(z);
+            assert!(
+                *observed == sum,
+                "(f ≫ from_fn [0, 1, 0]) at input {x}, output {z}: expected {sum}, the sum of \
+                 f over the fibre of {z}, observed {observed}"
+            );
+            let other = over_fibre(1 - z);
+            assert!(
+                *observed != other,
+                "control: (f ≫ from_fn [0, 1, 0]) at input {x}, output {z}: expected a value != \
+                 {other}, the sum of f over the fibre of {}, observed {observed}",
+                1 - z
+            );
+        }
+    }
     Ok(())
 }
 

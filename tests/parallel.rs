@@ -7,9 +7,13 @@
 //! `prob::sum_with(_, true)` at 2 terms run exactly one add off a worker, the
 //! last add, on the calling thread; `prob::sum_with(_, true)` at 1 term runs
 //! every add on the calling thread. `Compose::compose`, `Kernel::marginal_fst`,
-//! `Kernel::marginal_snd` and `Kernel::marginal` run no add on a rayon worker
-//! when the summed object has `PAR_THRESHOLD - 1` elements and at least one at
-//! `PAR_THRESHOLD`.
+//! `Kernel::marginal_snd`, `Kernel::marginal` and `expectation::expectation`
+//! run no add on a rayon worker when the summed object has `PAR_THRESHOLD - 1`
+//! elements and at least one at `PAR_THRESHOLD`. `expectation::expectation` of
+//! a state on `n` outcomes, for `n` of `PAR_THRESHOLD` and
+//! `3 * PAR_THRESHOLD + 7`, with the `Exact` weight `(y + 1) / (n (n + 1) / 2)`
+//! at outcome `y` and values of both signs, equals the sequential fold of the
+//! products.
 
 #![cfg(feature = "parallel")]
 
@@ -18,7 +22,40 @@ mod probe;
 
 mod exact {
     use crate::common::telescoping;
+    use peluang::error::Result;
+    use peluang::expectation::expectation;
+    use peluang::finset::FinObj;
+    use peluang::kernel::Kernel;
     use peluang::prob::{Exact, PAR_THRESHOLD, Prob, sum_with};
+
+    #[test]
+    fn expectation_equals_the_sequential_fold_at_and_above_threshold() -> Result<()> {
+        for n in [PAR_THRESHOLD, 3 * PAR_THRESHOLD + 7] {
+            let total = n * (n + 1) / 2;
+            let weights: Vec<Exact> = (0..n)
+                .map(|y| Exact::new((y + 1).into(), total.into()))
+                .collect();
+            let values: Vec<Exact> = (0..n)
+                .map(|y| {
+                    let size = i64::try_from(y + 1).expect("invariant: test sizes fit in i64");
+                    let signed = if y % 2 == 0 { size } else { -size };
+                    Exact::new(signed.into(), 3.into())
+                })
+                .collect();
+            let fold = weights
+                .iter()
+                .zip(&values)
+                .fold(Exact::zero(), |acc, (weight, value)| acc + weight * value);
+            let state = Kernel::state(FinObj::new(n), weights)?;
+            let got = expectation(&state, &values)?;
+            assert!(
+                got == [fold.clone()],
+                "expectation over {n} outcomes: expected the one entry {fold}, the sequential \
+                 fold, observed {got:?}"
+            );
+        }
+        Ok(())
+    }
 
     #[test]
     fn sum_with_branches_agree() {
@@ -56,13 +93,14 @@ mod dispatch {
     use std::collections::BTreeSet;
 
     use peluang::error::Result;
+    use peluang::expectation::expectation;
     use peluang::finset::FinObj;
     use peluang::kernel::Kernel;
     use peluang::markov::Compose;
     use peluang::prob::{PAR_THRESHOLD, sum, sum_with};
 
     use crate::probe::{
-        AddLog, Probe, ROUTES, add_sites, names, off_worker, point_mass, thread_name, unit_terms,
+        AddLog, ROUTES, add_sites, names, off_worker, point_mass, thread_name, unit_terms,
     };
 
     /// Runs `sum` over `len` unit terms; whether any `add` ran on a rayon
@@ -77,7 +115,7 @@ mod dispatch {
     }
 
     /// Clears `log`, runs `op`; whether any `add` ran on a rayon worker.
-    fn ran_on_worker(log: &AddLog, op: impl FnOnce() -> Result<Kernel<Probe>>) -> Result<bool> {
+    fn ran_on_worker<T>(log: &AddLog, op: impl FnOnce() -> Result<T>) -> Result<bool> {
         log.lock().unwrap().clear();
         op()?;
         let sites = log.lock().unwrap();
@@ -147,6 +185,21 @@ mod dispatch {
             let (x, y) = (FinObj::new(m), FinObj::new(2));
             let joint = point_mass(log, x.tensor(&y)?)?;
             ran_on_worker(log, || joint.marginal(&[1]))
+        })?;
+        assert_eq!(
+            observed,
+            (false, true),
+            "expected no worker add below PAR_THRESHOLD and one at it, observed on the left"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn expectation_dispatches_at_threshold() -> Result<()> {
+        let observed = dispatch(|log, m| {
+            let state = point_mass(log, FinObj::new(m))?;
+            let (values, _) = unit_terms(log, m);
+            ran_on_worker(log, || expectation(&state, &values))
         })?;
         assert_eq!(
             observed,

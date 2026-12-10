@@ -11,7 +11,13 @@
 //! `assert_bayesian_inverse`, `assert_state_preserving`,
 //! `assert_as_deterministic`, `assert_copy_comp_natural`,
 //! `assert_copy_comp_natural_as`, `deterministic`, `assert_deterministic` and
-//! `inverse`.
+//! `inverse`. For the rollout, table and expectation witnesses, on unlabeled
+//! objects: the kernels `roll_s`, `roll_a`, `roll_b`, `roll_g` and `cols3`,
+//! the point state `delta`, `last` (the last entry of `trajectory`), `entry`,
+//! the type `Model` with `table_models`, `TABLE_POLICIES`, `table_lit`,
+//! `table_literal` and `table_column`, the values `prefs`, the printer
+//! `show_values`, and the comparisons `assert_values` and
+//! `assert_values_differ`.
 
 #![allow(dead_code)]
 
@@ -26,6 +32,7 @@ use peluang::kernel::Kernel;
 use peluang::markov::Compose;
 use peluang::prob::{Exact, Prob};
 use peluang::prob_space::is_state_preserving;
+use peluang::rollout::{ModelRefs, trajectory};
 
 pub fn r(n: i64, d: i64) -> Exact {
     Exact::new(n.into(), d.into())
@@ -766,5 +773,194 @@ pub fn assert_deterministic(name: &str, k: &Kernel<Exact>, expected: bool) {
         expected,
         "is_deterministic({name}) on {}: expected {expected}, observed {observed}",
         show(k)
+    );
+}
+
+/// The kernel `[2] → [2]` with the column `zero` at input 0 and `one` at
+/// input 1.
+fn on_two(zero: [Exact; 2], one: [Exact; 2]) -> Result<Kernel<Exact>> {
+    let two = FinObj::new(2);
+    lit(two.clone(), two, &[&zero, &one])
+}
+
+/// `roll_s : [2] → [2]`: input 0 to `(1/2, 1/2)`, input 1 to `(1/4, 3/4)`.
+pub fn roll_s() -> Result<Kernel<Exact>> {
+    on_two([r(1, 2), r(1, 2)], [r(1, 4), r(3, 4)])
+}
+
+/// `roll_a : [2] → [2]`: input 0 to `(1/2, 1/2)`, input 1 to `(0, 1)`.
+pub fn roll_a() -> Result<Kernel<Exact>> {
+    on_two([r(1, 2), r(1, 2)], [r(0, 1), r(1, 1)])
+}
+
+/// `roll_b : [2] → [2]`: input 0 to `(0, 1)`, input 1 to `(1/3, 2/3)`.
+pub fn roll_b() -> Result<Kernel<Exact>> {
+    on_two([r(0, 1), r(1, 1)], [r(1, 3), r(2, 3)])
+}
+
+/// `roll_g : [2] → [2]`: input 0 to `(1, 0)`, input 1 to `(1/2, 1/2)`.
+pub fn roll_g() -> Result<Kernel<Exact>> {
+    on_two([r(1, 1), r(0, 1)], [r(1, 2), r(1, 2)])
+}
+
+/// `cols3 : [3] → [2]`: input 0 to `(1/2, 1/2)`, input 1 to `(1/3, 2/3)`,
+/// input 2 to `(1/4, 3/4)`.
+pub fn cols3() -> Result<Kernel<Exact>> {
+    lit(
+        FinObj::new(3),
+        FinObj::new(2),
+        &[
+            &[r(1, 2), r(1, 2)],
+            &[r(1, 3), r(2, 3)],
+            &[r(1, 4), r(3, 4)],
+        ],
+    )
+}
+
+/// The state `I → cod` with weight 1 at output `at`, through
+/// `Kernel::from_fn`.
+pub fn delta(cod: &FinObj, at: usize) -> Result<Kernel<Exact>> {
+    Kernel::from_fn(FinObj::unit(), cod.clone(), |_| at)
+}
+
+/// The last entry of `trajectory(start, steps)`; panics with the count of
+/// steps when the result has no entry.
+#[track_caller]
+pub fn last(start: &Kernel<Exact>, steps: &[&Kernel<Exact>]) -> Result<Kernel<Exact>> {
+    let mut states = trajectory(start, steps)?;
+    match states.pop() {
+        Some(state) => Ok(state),
+        None => panic!(
+            "trajectory over {} steps: expected {} entries, observed none",
+            steps.len(),
+            steps.len() + 1
+        ),
+    }
+}
+
+/// Entry `i` of `states`; panics with `i` and the count of entries when
+/// `states` has no entry `i`.
+#[track_caller]
+pub fn entry(states: &[Kernel<Exact>], i: usize) -> &Kernel<Exact> {
+    match states.get(i) {
+        Some(state) => state,
+        None => panic!(
+            "trajectory: expected an entry {i}, observed {} entries",
+            states.len()
+        ),
+    }
+}
+
+/// One model of `rollout::table`: the start state, the transitions by action
+/// and the observation kernel.
+pub struct Model {
+    pub start: Kernel<Exact>,
+    pub transitions: Vec<Kernel<Exact>>,
+    pub observation: Kernel<Exact>,
+}
+
+impl Model {
+    /// The model as the triple of references that `rollout::table` takes.
+    pub fn refs(&self) -> ModelRefs<'_, Exact> {
+        (&self.start, &self.transitions, &self.observation)
+    }
+
+    /// The transitions at the actions of `policy`, in order; panics on an
+    /// action that is not below the count of transitions.
+    pub fn steps(&self, policy: &[usize]) -> Vec<&Kernel<Exact>> {
+        policy
+            .iter()
+            .map(|&action| &self.transitions[action])
+            .collect()
+    }
+}
+
+/// The two models of the table witnesses, each on `[2]` states and `[2]`
+/// outcomes with two actions. Model 0: start `(1/3, 2/3)`, transitions
+/// `[roll_a, roll_b]`, observation `roll_g`. Model 1: start `(1/4, 3/4)`,
+/// transitions `[roll_g, roll_a]`, observation input 0 to `(1/5, 4/5)` and
+/// input 1 to `(1, 0)`.
+pub fn table_models() -> Result<Vec<Model>> {
+    let two = FinObj::new(2);
+    Ok(vec![
+        Model {
+            start: Kernel::state(two.clone(), vec![r(1, 3), r(2, 3)])?,
+            transitions: vec![roll_a()?, roll_b()?],
+            observation: roll_g()?,
+        },
+        Model {
+            start: Kernel::state(two, vec![r(1, 4), r(3, 4)])?,
+            transitions: vec![roll_g()?, roll_a()?],
+            observation: on_two([r(1, 5), r(4, 5)], [r(1, 1), r(0, 1)])?,
+        },
+    ])
+}
+
+/// The four policies of the table witnesses, of lengths 0, 1, 2 and 2; the
+/// last two are the reverse of each other.
+pub const TABLE_POLICIES: [&[usize]; 4] = [&[], &[0], &[0, 1], &[1, 0]];
+
+/// The kernel `[models] ⊗ [policies] → [2]` with `columns` in index order,
+/// model major, through `Kernel::new`.
+pub fn table_lit(models: usize, policies: usize, columns: &[[Exact; 2]]) -> Result<Kernel<Exact>> {
+    let index = FinObj::new(models).tensor(&FinObj::new(policies))?;
+    Kernel::new(index, FinObj::new(2), columns.concat())
+}
+
+/// The literal of `rollout::table` on `table_models` and `TABLE_POLICIES`:
+/// `[2] ⊗ [4] → [2]` with the column of model `k` and policy `π` at index
+/// `k * 4 + π`.
+pub fn table_literal() -> Result<Kernel<Exact>> {
+    table_lit(
+        2,
+        4,
+        &[
+            [r(2, 3), r(1, 3)],
+            [r(7, 12), r(5, 12)],
+            [r(23, 36), r(13, 36)],
+            [r(5, 9), r(4, 9)],
+            [r(4, 5), r(1, 5)],
+            [r(1, 2), r(1, 2)],
+            [r(3, 4), r(1, 4)],
+            [r(11, 20), r(9, 20)],
+        ],
+    )
+}
+
+/// `last(start, the transitions of `model` at `policy`) ≫ observation`.
+pub fn table_column(model: &Model, policy: &[usize]) -> Result<Kernel<Exact>> {
+    last(&model.start, &model.steps(policy))?.compose(&model.observation)
+}
+
+/// `(-3/2, 7/4)`: a value at each of two outcomes.
+pub fn prefs() -> Vec<Exact> {
+    vec![r(-3, 2), r(7, 4)]
+}
+
+/// `values` in order, in parentheses.
+pub fn show_values(values: &[Exact]) -> String {
+    let items: Vec<String> = values.iter().map(ToString::to_string).collect();
+    format!("({})", items.join(", "))
+}
+
+/// Asserts `observed == expected`, naming `side`.
+#[track_caller]
+pub fn assert_values(side: &str, observed: &[Exact], expected: &[Exact]) {
+    assert!(
+        observed == expected,
+        "{side}: expected {}, observed {}",
+        show_values(expected),
+        show_values(observed)
+    );
+}
+
+/// Asserts `observed != unexpected`, naming `side`.
+#[track_caller]
+pub fn assert_values_differ(side: &str, observed: &[Exact], unexpected: &[Exact]) {
+    assert!(
+        observed != unexpected,
+        "{side}: expected values != {}, observed {}",
+        show_values(unexpected),
+        show_values(observed)
     );
 }

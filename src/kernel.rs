@@ -75,6 +75,50 @@ impl<P: Prob> Kernel<P> {
         Ok(Self { dom, cod, data })
     }
 
+    /// The kernel `index → cod` whose column at input `k` is the column of
+    /// `states[k]`, for `states` a list of `index.card()` kernels
+    /// `FinObj::unit() → cod`. It runs no column test of `Kernel::new`: each
+    /// column is copied as it is. Returns `Error::StateCount` when
+    /// `states.len()` is not `index.card()`, then, at the first state in list
+    /// order that fails one of them, `Error::NotAState` when its domain is not
+    /// `FinObj::unit()`, else `Error::NotParallel` when its codomain is not
+    /// `cod`, all three with no kernel built, then `Error::TooLarge` when
+    /// `index.card() * cod.card()` overflows `usize` or reserving a `Vec`
+    /// capacity fails; no other allocation reports an error. The
+    /// `Error::NotParallel` holds in `fst` the domain and the codomain of that
+    /// state, and in `snd` `FinObj::unit()` and `cod`.
+    pub fn from_states(index: &FinObj, cod: &FinObj, states: &[Kernel<P>]) -> Result<Self> {
+        if states.len() != index.card() {
+            return Err(Error::StateCount {
+                expected: index.card(),
+                found: states.len(),
+            });
+        }
+        let unit = FinObj::unit();
+        for state in states {
+            if state.dom != unit {
+                return Err(Error::NotAState {
+                    domain: state.dom.clone(),
+                });
+            }
+            if state.cod != *cod {
+                return Err(Error::NotParallel {
+                    fst: Box::new((state.dom.clone(), state.cod.clone())),
+                    snd: Box::new((unit, cod.clone())),
+                });
+            }
+        }
+        let mut data = reserve(index.card(), cod.card())?;
+        for state in states {
+            data.extend_from_slice(&state.data);
+        }
+        Ok(Self {
+            dom: index.clone(),
+            cod: cod.clone(),
+            data,
+        })
+    }
+
     /// The distribution of input `x`, `None` when `x >= dom.card()`.
     pub fn column(&self, x: usize) -> Option<&[P]> {
         if x >= self.dom.card() {
@@ -110,6 +154,18 @@ impl<P: Prob> Kernel<P> {
             cod.card()
         );
         Self { dom, cod, data }
+    }
+
+    /// A kernel equal to `self`, or `Error::TooLarge` when reserving the `Vec`
+    /// capacity of its weights fails; no other allocation reports an error.
+    pub(crate) fn try_clone(&self) -> Result<Self> {
+        let mut data = reserve(self.dom.card(), self.cod.card())?;
+        data.extend_from_slice(&self.data);
+        Ok(Self {
+            dom: self.dom.clone(),
+            cod: self.cod.clone(),
+            data,
+        })
     }
 
     /// The domain.
