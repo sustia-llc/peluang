@@ -12,11 +12,14 @@ import PeluangLint
 /-!
 # Tests for `Peluang.Instances.FinStoch.Monoidal`
 
-Instance search for the monoidal classes and for `Fintype` and `DecidableEq` on tensor carriers,
-each `simp` lemma on its own statement and its failure without that lemma, each associator, unitor
-and braiding map in both directions as `Hom.ofFun`, the forms that need a type ascription to
-elaborate, `comp_ofFun_mass_eq_sum` at variables and at a constant function, and values of
-tensors, of a composite with `Hom.ofFun Prod.fst` and of braidings in `ℚ≥0` by `#guard`.
+Instance search for the monoidal classes, for `Fintype` and `DecidableEq` on tensor carriers and
+for `Nonempty` on the carrier of the unit, of `FinStoch.mk Bool ⊗ FinStoch.mk Bool` and of the
+tensor objects `M ⊗ P`, `(M ⊗ P) ⊗ S`, `M ⊗ P ⊗ S` and `𝟙_ FinStoch ⊗ M`, its failure on the
+carrier of `M ⊗ P` with no `Nonempty` instance on the carrier of `P`, each `simp` lemma on its
+own statement and its failure without that lemma, each associator, unitor and braiding map in
+both directions as `Hom.ofFun`, the forms that need a type ascription to elaborate,
+`comp_ofFun_mass_eq_sum` at variables and at a constant function, and values of tensors, of a
+composite with `Hom.ofFun Prod.fst` and of braidings in `ℚ≥0` by `#guard`.
 -/
 
 public section
@@ -64,6 +67,27 @@ example (X Y : FinStoch) :
     (inferInstance : DecidableEq (X ⊗ Y).carrier) =
       (inferInstance : DecidableEq (X.carrier × Y.carrier)) :=
   rfl
+
+example : Nonempty (𝟙_ FinStoch).carrier := inferInstance
+
+example : Nonempty (FinStoch.mk Bool ⊗ FinStoch.mk Bool).carrier := inferInstance
+
+example (M P : FinStoch) [Nonempty M.carrier] [Nonempty P.carrier] : Nonempty (M ⊗ P).carrier :=
+  inferInstance
+
+example (M P S : FinStoch) [Nonempty M.carrier] [Nonempty P.carrier] [Nonempty S.carrier] :
+    Nonempty ((M ⊗ P) ⊗ S).carrier :=
+  inferInstance
+
+example (M P S : FinStoch) [Nonempty M.carrier] [Nonempty P.carrier] [Nonempty S.carrier] :
+    Nonempty (M ⊗ P ⊗ S).carrier :=
+  inferInstance
+
+example (M : FinStoch) [Nonempty M.carrier] : Nonempty (𝟙_ FinStoch ⊗ M).carrier := inferInstance
+
+example (M P : FinStoch) [Nonempty M.carrier] (p : P.carrier) : Nonempty (M ⊗ P).carrier := by
+  fail_if_success infer_instance
+  exact ‹Nonempty M.carrier›.elim fun m => ⟨(m, p)⟩
 
 example (f : A ⟶ B) (g : C ⟶ D) (a c) (b d) :
     (f ⊗ₘ g).mass (a, c) (b, d) = f.mass a b * g.mass c d := by

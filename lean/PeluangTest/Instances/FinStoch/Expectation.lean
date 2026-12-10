@@ -13,10 +13,9 @@ import PeluangLint
 # Tests for `Peluang.Instances.FinStoch.Expectation`
 
 Each theorem applied at variables, `expect` at `point k`, instance search for `Nonempty` on the
-carrier of `FinStoch.mk Bool`, its failure on the carrier of the unit and of the tensor objects
-`M ⊗ P`, `(M ⊗ P) ⊗ S` and `M ⊗ P ⊗ S`, the two bounds at the index object `FinStoch.mk Bool`,
-the two bounds at `M ⊗ P` with the `Nonempty` instance given by `inferInstanceAs` and their
-failure without it, and values of `expectAt` and `expect` in `ℚ` by `#guard`.
+carrier of `FinStoch.mk Bool`, the two bounds at the index object `FinStoch.mk Bool` and at the
+index object `M ⊗ P` under `Nonempty` instances on the carriers of `M` and `P`, and values of
+`expectAt` and `expect` in `ℚ` by `#guard`.
 -/
 
 public section
@@ -93,28 +92,6 @@ example [Nonempty K.carrier] (T : K ⟶ O) (c : O.carrier → ℚ) :
 
 example : Nonempty (FinStoch.mk Bool).carrier := inferInstance
 
-example : Nonempty (𝟙_ FinStoch).carrier := by
-  fail_if_success infer_instance
-  exact inferInstanceAs (Nonempty PUnit)
-
-example : Nonempty (FinStoch.mk Bool ⊗ FinStoch.mk Bool).carrier := by
-  fail_if_success infer_instance
-  exact inferInstanceAs (Nonempty (Bool × Bool))
-
-example [Nonempty M.carrier] [Nonempty P.carrier] : Nonempty (M ⊗ P).carrier := by
-  fail_if_success infer_instance
-  exact inferInstanceAs (Nonempty (M.carrier × P.carrier))
-
-example [Nonempty M.carrier] [Nonempty P.carrier] [Nonempty S.carrier] :
-    Nonempty ((M ⊗ P) ⊗ S).carrier := by
-  fail_if_success infer_instance
-  exact inferInstanceAs (Nonempty ((M.carrier × P.carrier) × S.carrier))
-
-example [Nonempty M.carrier] [Nonempty P.carrier] [Nonempty S.carrier] :
-    Nonempty (M ⊗ P ⊗ S).carrier := by
-  fail_if_success infer_instance
-  exact inferInstanceAs (Nonempty (M.carrier × P.carrier × S.carrier))
-
 example (T : FinStoch.mk Bool ⟶ O) (c : O.carrier → ℚ) :
     IsLeast (Set.range fun w : 𝟙_ FinStoch ⟶ FinStoch.mk Bool => expect (w ≫ T) c)
       (Finset.univ.inf' Finset.univ_nonempty (expectAt T c)) :=
@@ -126,16 +103,14 @@ example (T : FinStoch.mk Bool ⟶ O) (c : O.carrier → ℚ) :
   isGreatest_expect_comp T c
 
 example [Nonempty M.carrier] [Nonempty P.carrier] (T : M ⊗ P ⟶ O) (c : O.carrier → ℚ) :
-    ∃ r, IsLeast (Set.range fun w : 𝟙_ FinStoch ⟶ M ⊗ P => expect (w ≫ T) c) r := by
-  fail_if_success exact ⟨_, isLeast_expect_comp T c⟩
-  have : Nonempty (M ⊗ P).carrier := inferInstanceAs (Nonempty (M.carrier × P.carrier))
-  exact ⟨_, isLeast_expect_comp T c⟩
+    IsLeast (Set.range fun w : 𝟙_ FinStoch ⟶ M ⊗ P => expect (w ≫ T) c)
+      (Finset.univ.inf' Finset.univ_nonempty (expectAt T c)) :=
+  isLeast_expect_comp T c
 
 example [Nonempty M.carrier] [Nonempty P.carrier] (T : M ⊗ P ⟶ O) (c : O.carrier → ℚ) :
-    ∃ r, IsGreatest (Set.range fun w : 𝟙_ FinStoch ⟶ M ⊗ P => expect (w ≫ T) c) r := by
-  fail_if_success exact ⟨_, isGreatest_expect_comp T c⟩
-  have : Nonempty (M ⊗ P).carrier := inferInstanceAs (Nonempty (M.carrier × P.carrier))
-  exact ⟨_, isGreatest_expect_comp T c⟩
+    IsGreatest (Set.range fun w : 𝟙_ FinStoch ⟶ M ⊗ P => expect (w ≫ T) c)
+      (Finset.univ.sup' Finset.univ_nonempty (expectAt T c)) :=
+  isGreatest_expect_comp T c
 
 set_option linter.hashCommand false in
 #guard

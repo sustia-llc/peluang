@@ -25,6 +25,11 @@ public import Mathlib.CategoryTheory.Monoidal.Category
   tensors from `s ⊗ₘ s'`.
 * `CategoryTheory.rollout_leftUnitor_inv_comp_tensorHom` - the same from
   `(λ_ (𝟙_ C)).inv ≫ (s ⊗ₘ s')`, for two morphisms `s` and `s'` out of the unit.
+
+## References
+
+* [Fritz, Klingler, McNeely, Shah-Mohammed, Wang, *Hidden Markov models and the Bayes filter in
+  categorical probability*][fritz_et_al_hmm], arXiv:2401.14669, Def. 3.2, Remark 3.5, Def. 3.8.
 -/
 
 @[expose] public section

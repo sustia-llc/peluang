@@ -18,6 +18,8 @@ public import Peluang.Instances.FinStoch.Basic
 * `FinStoch.isoOfEquiv` - the isomorphism of an equivalence of carriers.
 * `FinStoch.instMonoidalCategory` - `X ⊗ Y` has carrier `X.carrier × Y.carrier` and the unit has
   carrier `PUnit`.
+* `FinStoch.instNonemptyCarrierTensorUnit`, `FinStoch.instNonemptyCarrierTensorObj` - the carrier
+  of the unit is nonempty, and so is the carrier of `X ⊗ Y` when those of `X` and `Y` are.
 * `FinStoch.instSymmetricCategory` - the braiding is `Hom.ofFun Prod.swap`.
 
 ## Main results
@@ -76,6 +78,14 @@ instance : MonoidalCategoryStruct FinStoch where
   associator _ _ _ := isoOfEquiv (Equiv.prodAssoc _ _ _)
   leftUnitor _ := isoOfEquiv (Equiv.punitProd _)
   rightUnitor _ := isoOfEquiv (Equiv.prodPUnit _)
+
+/-- The carrier of the unit of `FinStoch` is nonempty. -/
+instance : Nonempty (𝟙_ FinStoch).carrier := inferInstanceAs (Nonempty PUnit)
+
+/-- The carrier of `X ⊗ Y` is nonempty, for `X` and `Y` with nonempty carriers. -/
+instance {X Y : FinStoch} [Nonempty X.carrier] [Nonempty Y.carrier] :
+    Nonempty (X ⊗ Y).carrier :=
+  inferInstanceAs (Nonempty (X.carrier × Y.carrier))
 
 /-- An entry of `f ⊗ₘ g` at `(a, c)` and `(b, d)` is `f.mass a b * g.mass c d`. -/
 @[simp]
