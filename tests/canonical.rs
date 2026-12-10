@@ -224,6 +224,25 @@ mod rejection {
             "table, the policy [2] at the pair (0, 1) and a start [2] → [2] at the pair (1, 0): \
              expected NoSuchAction {{ action: 2, actions: 2 }}, observed {got:?}"
         );
+        let got = table(&one, &two, &two, &[good], &[&[2], &[1, 0]]);
+        assert!(
+            matches!(
+                got,
+                Err(Error::NoSuchAction {
+                    action: 2,
+                    actions: 2
+                })
+            ),
+            "table, one model, the policy [2] at the pair (0, 0) and the policy [1, 0] at the pair \
+             (0, 1): expected NoSuchAction {{ action: 2, actions: 2 }}, observed {got:?}"
+        );
+        assert_not_composable(
+            "table, one model, the policy [1, 0] at the pair (0, 0) and the policy [2] at the pair \
+             (0, 1)",
+            &table(&one, &two, &two, &[good], &[&[1, 0], &[2]]),
+            3,
+            2,
+        );
         let got = table(&one, &two, &two, &[good], &[&[], &[0, 0]]);
         assert!(
             got.is_ok(),
