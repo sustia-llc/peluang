@@ -9,12 +9,14 @@ git tag is the authoritative pin.
 ### Added
 
 - `scripts/check_lake_log.py`: exits 1 on a `lake build` log with a line
-  that contains `warning:`, or with a count of audit lines other than 1.
+  that contains `warning:`, with a line that contains `error:`, or with a
+  count of audit lines other than 1. Its ok line is
+  `check_lake_log: ok (1 audit line, 0 warning lines, 0 error lines)`.
   An audit line starts with
   `info: PeluangTest/Audit.lean:<n>:<n>: peluangTest audit: <n> files, <n> imported`.
   The script takes the names `Peluang`, `PeluangLint` and `PeluangTest` from
   the `lean_lib` lines of `lean/lakefile.lean`. `PeluangTest` is the one name
-  that ends in `Test`. `scripts/test_check_lake_log.py` has 49 tests.
+  that ends in `Test`. `scripts/test_check_lake_log.py` has 60 tests.
 - `scripts/lean-bridge.sha256`: the list of the 22 files that the plugin
   `lean-bridge` writes, each with its sha256 hash. They are the 14 files
   `scripts/*.py`, `lean/PeluangLint.lean`, `Audit.lean`, `Lint.lean` and
@@ -24,7 +26,7 @@ git tag is the authoritative pin.
   version.
 - `scripts/check_copies.py`: exits 1 when a file that
   `scripts/lean-bridge.sha256` lists is missing, is a symlink or does not
-  have the hash of its line. `scripts/test_check_copies.py` has 43 tests.
+  have the hash of its line. `scripts/test_check_copies.py` has 44 tests.
 - `scripts/lakefile_names.py`: the module that reads the three library names
   from `lean/lakefile.lean` for the other scripts.
   `scripts/test_lakefile_names.py` has 34 tests.
@@ -46,16 +48,16 @@ git tag is the authoritative pin.
   `tests/formalization_lean/`.
 - `lean/PeluangLint.lean`, `lean/PeluangTest/Audit.lean` and the three
   files of `lean/PeluangTest/Plant/` have the text of the plugin
-  `lean-bridge` 0.5.0. The audit command `#peluang_test_audit` has three
+  `lean-bridge` 0.6.0. The audit command `#peluang_test_audit` has three
   more conditions, and each one is a build error:
   - The audit file imports `PeluangTest.Lint` directly.
   - `lean/PeluangTest/Lint.lean` exists.
   - After its header, that file holds only module docstrings and exactly
     one `#lint in Peluang`.
 - The files `scripts/*.py` are copies of the gate scripts of the plugin
-  `lean-bridge` 0.5.0. `scripts/test_check_lean_source.py` has 78 tests,
-  `scripts/test_check_theorem_map.py` 187, `scripts/test_print_axioms.py` 78
-  and `scripts/test_probe_selftest.py` 38. The changes of the gates, per
+  `lean-bridge` 0.6.0. `scripts/test_check_lean_source.py` has 92 tests,
+  `scripts/test_check_theorem_map.py` 189, `scripts/test_print_axioms.py` 91
+  and `scripts/test_probe_selftest.py` 55. The changes of the gates, per
   script:
 - `scripts/check_lean_source.py`, `scripts/check_theorem_map.py`,
   `scripts/print_axioms.py` and `scripts/probe_selftest.py`:
@@ -76,6 +78,8 @@ git tag is the authoritative pin.
 - `scripts/check_lean_source.py`:
   - `sorryAx` is a hit, also written `«sorryAx»` or `_root_.sorryAx`. It is
     no hit under `lean/PeluangTest/Plant/`.
+  - The words `opaque`, `unsafe`, `partial`, `implemented_by` and `extern`
+    are hits. `partial` is no hit in `lean/PeluangLint.lean`.
   - `axiom` is a hit wherever it starts a command, and so `meta axiom` is a
     hit.
   - A file that ends inside a block comment, a string literal, a `{…}` hole
@@ -85,7 +89,8 @@ git tag is the authoritative pin.
     follows an identifier that ends in `!`.
   - A symlink to a folder under `lean/`, a folder that cannot be listed and
     a file that is not UTF-8 are each one failure line.
-  - The ok line holds the number of files.
+  - The ok line holds the number of files. The last line of a failed run is
+    `check_lean_source: <n> failure(s)`.
 - `scripts/check_theorem_map.py`:
   - It reads the layout from the root `Cargo.toml`. A `[package]` table with
     no `[workspace]` table gives the witness folder
@@ -119,7 +124,8 @@ git tag is the authoritative pin.
   - A `.rs` file or a `Cargo.toml` that cannot be read or is not UTF-8, a
     `THEOREM_MAP.md` that is not UTF-8, and a symlink to a folder under the
     witness folder are each one failure line.
-  - The ok line holds the number of theorems and the number of rows.
+  - The ok line holds the number of theorems, the number of rows and the
+    number of forbidden texts.
 - `scripts/print_axioms.py`:
   - The Lean id of a row with the `mathlib:` prefix must be a Lean name of a
     constant that the probe environment holds.
@@ -127,8 +133,16 @@ git tag is the authoritative pin.
   - An output row of the probe with a wrong field count fails.
   - A missing `Peluang.Linter.allowedAxioms` gives one line that names
     `lean/PeluangLint.lean` and the constant.
+  - A constant of a `Peluang` / `Peluang.*` module that has a declaration
+    range and is opaque, unsafe or partial, or has the attribute
+    `implemented_by` or `extern`, fails. The `CONST` row of the probe has a
+    seventh field.
 - `scripts/probe_selftest.py`:
   - It reports a flagged name that starts with `_`.
+  - It plants a declaration of each of the kinds `opaque`, `partial`,
+    `unsafe`, `implemented_by` and `extern`, two recursive definitions and
+    two inductive types. Its ok line is
+    `probe_selftest: ok (6 axiom plants, 6 kind plants reported)`.
   - It fails with one line when `lean/Peluang.lean` is missing, cannot be
     read, or has no `public import` line and no `module` line.
   - It writes `lean/Peluang.lean` through a temporary file, and it restores
