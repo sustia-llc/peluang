@@ -6,6 +6,8 @@ git tag is the authoritative pin.
 
 ## [Unreleased]
 
+## [0.5.9] - 2026-12-10
+
 ### Added
 
 - `scripts/check_lake_log.py`: exits 1 on a `lake build` log with a line
@@ -34,8 +36,83 @@ git tag is the authoritative pin.
   `scripts/check_theorem_map.py` reads it.
 - `.gitattributes`: the `text` attribute is unset for
   `scripts/lean-bridge.sha256` and for each file that it lists.
+- `lean/Peluang/Rollout.lean`, in `CategoryTheory`: `rollout s fs`, the
+  composite of `s : I ⟶ X` with the endomorphisms of the list `fs` in the
+  order of the list, and `trajectory s fs`, the list of the rollouts of the
+  prefixes of `fs`. In a category: `rollout_append`, `rollout_concat`,
+  `comp_rollout` and, for `i ≤ fs.length`, `getElem?_trajectory`. In a
+  monoidal category, `rollout_tensorHom_map`: for a list of pairs of
+  endomorphisms, the rollout of their tensors from `s ⊗ₘ s'` is the tensor of
+  the two rollouts. `rollout_leftUnitor_inv_comp_tensorHom` is the same from
+  `(λ_ (𝟙_ C)).inv ≫ (s ⊗ₘ s')`, for `s` and `s'` out of the unit.
+- `lean/Peluang/Instances/FinStoch/Table.lean`: `Hom.ofStates col`, the
+  morphism `K ⟶ O` whose column at `k` is the state `col k`; `point k`, the
+  state with mass 1 at `k`; `table s₀ B A pol : M ⊗ P ⟶ O`, whose column at
+  `(k, π)` is the rollout from `s₀ k` of the transitions `B k u` for the
+  actions `u` of `pol π`, followed by `A k`. Theorems: `point_comp_ofStates`,
+  `ofStates_point_comp`, `point_comp_table`, `point_comp_table_take` for the
+  policies cut to their first `t` actions, `getElem?_trajectory_map_comp` and
+  `rollout_tensorHom_map_mass`.
+- `lean/Peluang/Instances/FinStoch/Expectation.lean`: `expectAt f c x`, the
+  sum over `y` of `f.mass x y * c y` for `c : Y.carrier → ℚ`, and `expect p c`
+  for a state `p`. Theorems: `expectAt_comp`, `expectAt_ofFun`,
+  `expect_point_comp_table`, `expect_comp` and `expect_tensor_point_comp`.
+  For a nonempty `K` and `T : K ⟶ O`, `isLeast_expect_comp` and
+  `isGreatest_expect_comp`: over the states `w` of `K`, the least and the
+  greatest value of `expect (w ≫ T) c` are the least and the greatest of the
+  values `expectAt T c k`.
+- `lean/Peluang/Instances/FinStoch/Monoidal.lean`: `comp_ofFun_mass_eq_sum`,
+  the entry of `f ≫ Hom.ofFun g` at `x` and `z` as the sum of `f.mass x y`
+  over the `y` with `g y = z`, for every function `g`. Instances of
+  `Nonempty` for the carrier of the unit and for the carrier of `X ⊗ Y` when
+  the carriers of `X` and `Y` are nonempty.
+- `lean/Peluang/Instances/FinStoch/Conditional.lean`:
+  `cond_mass_of_sum_ne_zero` and `cond_mass_of_sum_eq_zero`, the entry of
+  `cond f` at a row whose sum is not 0 and at a row whose sum is 0.
+- `rollout::trajectory(start, steps)`: the kernels `s_0, …, s_T`, where entry
+  `i` is `start` followed by the first `i` kernels of `steps`.
+- `Kernel::from_states(index, cod, states)`: the kernel `index → cod` whose
+  column at input `k` is the column of `states[k]`. It runs no column test of
+  `Kernel::new`.
+- `rollout::table(models_obj, policies_obj, outcomes, models, policies)`: the
+  kernel `models_obj ⊗ policies_obj → outcomes` whose column at index
+  `k * policies_obj.card() + π` is the last entry of `trajectory` of model
+  `k` along the actions of policy `π`, followed by the observation kernel of
+  model `k`. `rollout::ModelRefs` is the alias of a model as a triple of
+  references: the start state, the transitions by action and the observation
+  kernel.
+- `expectation::expectation(f, values)`: for each input `x` of `f`, the sum
+  over the outputs `y` of `f(y|x) · values[y]`.
+- `Error::ValueLength`, `Error::StateCount`, `Error::NoSuchAction` and
+  `Error::NotFinite`. `expectation` returns `NotFinite` with the index of the
+  first value that fails `Prob::approx_eq` with itself, which on `f64` is a
+  NaN or an infinity.
+- `THEOREM_MAP.md`: 19 rows, each with a witness test on `Exact` weights
+  under `tests/formalization_lean/`, in the new files `rollout_tests.rs`,
+  `table_tests.rs` and `expectation_tests.rs` and in `finstoch_tests.rs` and
+  `conditional_tests.rs`. 17 of them have the anchor cell `no paper anchor`.
+- `tests/fixtures/aif-v0.16.0-policy.tsv`: reference values of the crate
+  `aif` 0.16.0 (`sustia-llc/tira`, tag `aif-v0.16.0`) for 240 models, with
+  the sha256
+  `02b506f4bfce3380af060d7ede51d4c23d8c35f4ac995387cc9bf5e6ba82dd76`: 6,330
+  values of `pragmatic` and 2,148 lines of the predicted state and outcome
+  of each step. `tests/oracle_pragmatic.rs` rebuilds each model on `Exact`
+  weights in every feature lane. It compares each `pragmatic` with the
+  engine's value through `table` and `expectation` in rationals, within
+  `1/10^12`, and each predicted state and outcome with `trajectory` and the
+  observation kernel by `==`.
+- `tests/table_composite.rs`: `table` at 2 models and the 9 policies of
+  depth 2 over 3 actions equals a composite of structure maps, with the
+  policy as an input of `U ⊗ U`.
+- `.gitattributes`: the `text` attribute is unset for `tests/fixtures/*.tsv`.
 
 ### Changed
+
+- `Error::NotAState` and `Error::NotParallel` are also returned by
+  `Kernel::from_states` and by `rollout::table`.
+- `THEOREM_MAP.md` and `CLAUDE.md` state the anchor cell `no paper anchor`
+  for a row that cites no paper. `CLAUDE.md` states the lanes and the
+  comparisons of `tests/oracle_pragmatic.rs`.
 
 - The `lean` workflow runs `scripts/check_lake_log.py` on the build log in
   place of two `grep` commands. The `theorem-map` workflow runs
@@ -715,7 +792,8 @@ git tag is the authoritative pin.
 - `CLAUDE.md` (build and gate commands, gotchas), `README.md`, `LICENSE`
   (MIT), `THIRD-PARTY.md`, `rust-toolchain.toml`.
 
-[Unreleased]: https://github.com/sustia-llc/peluang/compare/v0.5.8...HEAD
+[Unreleased]: https://github.com/sustia-llc/peluang/compare/v0.5.9...HEAD
+[0.5.9]: https://github.com/sustia-llc/peluang/compare/v0.5.8...v0.5.9
 [0.5.8]: https://github.com/sustia-llc/peluang/compare/v0.5.7...v0.5.8
 [0.5.7]: https://github.com/sustia-llc/peluang/compare/v0.5.6...v0.5.7
 [0.5.6]: https://github.com/sustia-llc/peluang/compare/v0.5.5...v0.5.6

@@ -18,6 +18,8 @@ public import Peluang.Instances.FinStoch.Basic
 * `FinStoch.isoOfEquiv` - the isomorphism of an equivalence of carriers.
 * `FinStoch.instMonoidalCategory` - `X ⊗ Y` has carrier `X.carrier × Y.carrier` and the unit has
   carrier `PUnit`.
+* `FinStoch.instNonemptyCarrierTensorUnit`, `FinStoch.instNonemptyCarrierTensorObj` - the carrier
+  of the unit is nonempty, and so is the carrier of `X ⊗ Y` when those of `X` and `Y` are.
 * `FinStoch.instSymmetricCategory` - the braiding is `Hom.ofFun Prod.swap`.
 
 ## Main results
@@ -25,6 +27,8 @@ public import Peluang.Instances.FinStoch.Basic
 * `FinStoch.tensorHom_mass` - an entry of `f ⊗ₘ g` is the product of the entries of `f` and `g`.
 * `FinStoch.tensorHom_ofFun`, `FinStoch.whiskerLeft_ofFun`, `FinStoch.whiskerRight_ofFun` - a
   tensor or whisker of `Hom.ofFun` is `Hom.ofFun` of `Prod.map`.
+* `FinStoch.comp_ofFun_mass_eq_sum` - an entry of `f ≫ Hom.ofFun g` is a sum of entries of `f`
+  over a fiber of `g`.
 * `FinStoch.braiding_eq_ofFun` - the braiding is `Hom.ofFun Prod.swap`.
 
 ## References
@@ -74,6 +78,14 @@ instance : MonoidalCategoryStruct FinStoch where
   associator _ _ _ := isoOfEquiv (Equiv.prodAssoc _ _ _)
   leftUnitor _ := isoOfEquiv (Equiv.punitProd _)
   rightUnitor _ := isoOfEquiv (Equiv.prodPUnit _)
+
+/-- The carrier of the unit of `FinStoch` is nonempty. -/
+instance : Nonempty (𝟙_ FinStoch).carrier := inferInstanceAs (Nonempty PUnit)
+
+/-- The carrier of `X ⊗ Y` is nonempty, for `X` and `Y` with nonempty carriers. -/
+instance {X Y : FinStoch} [Nonempty X.carrier] [Nonempty Y.carrier] :
+    Nonempty (X ⊗ Y).carrier :=
+  inferInstanceAs (Nonempty (X.carrier × Y.carrier))
 
 /-- An entry of `f ⊗ₘ g` at `(a, c)` and `(b, d)` is `f.mass a b * g.mass c d`. -/
 @[simp]
@@ -146,6 +158,13 @@ theorem ofFun_comp_mass (f : X.carrier → Y.carrier) (g : Y ⟶ Z) (x z) :
 theorem comp_ofFun_mass (f : X ⟶ Y) (e : Y.carrier ≃ Z.carrier) (x z) :
     (f ≫ Hom.ofFun e : X ⟶ Z).mass x z = f.mass x (e.symm z) := by
   simp [← e.eq_symm_apply]
+
+/-- An entry of `f ≫ Hom.ofFun g` at `x` and `z` is the sum of `f.mass x y` over the `y` with
+`g y = z`. -/
+theorem comp_ofFun_mass_eq_sum (f : X ⟶ Y) (g : Y.carrier → Z.carrier) (x z) :
+    (f ≫ Hom.ofFun g : X ⟶ Z).mass x z = ∑ y with g y = z, f.mass x y := by
+  rw [Finset.sum_filter]
+  simp only [comp_mass, ofFun_mass, mul_ite, mul_one, mul_zero]
 
 -- WITNESS: none (entry step; no engine meaning)
 /-- For equivalences `e` and `e'` of carriers, the entries of `f ≫ (isoOfEquiv e').hom` and

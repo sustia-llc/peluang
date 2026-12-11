@@ -1,7 +1,8 @@
 //! Witnesses of the theorems of `Peluang.AlmostSure`,
 //! `Peluang.Instances.FinStoch.AlmostSure` and
-//! `Peluang.Instances.FinStoch.Conditional` at the running example, and the
-//! rejections of `as_equal` and `conditional`.
+//! `Peluang.Instances.FinStoch.Conditional` at the running example, the
+//! entries of `conditional` at a kernel on unlabeled objects with one row of
+//! mass 0, and the rejections of `as_equal` and `conditional`.
 
 use peluang::almost_sure::as_equal;
 use peluang::conditional::conditional;
@@ -349,6 +350,100 @@ fn witness_is_conditional_cond() -> Result<()> {
         2,
         &[third.clone(), third.clone(), third],
     );
+    Ok(())
+}
+
+/// `X = [3]`, `Y = [2]` and `m : [2] → X ⊗ Y` with the column
+/// `(1/6, 1/3 | 1/16, 3/16 | 1/4, 0)` at input 0 and
+/// `(0, 0 | 1/2, 1/6 | 1/12, 1/4)` at input 1.
+fn zero_row() -> Result<(FinObj, FinObj, Kernel<Exact>)> {
+    let (x, y) = (FinObj::new(3), FinObj::new(2));
+    let m = lit(
+        FinObj::new(2),
+        x.tensor(&y)?,
+        &[
+            &[r(1, 6), r(1, 3), r(1, 16), r(3, 16), r(1, 4), r(0, 1)],
+            &[r(0, 1), r(0, 1), r(1, 2), r(1, 6), r(1, 12), r(1, 4)],
+        ],
+    )?;
+    Ok((x, y, m))
+}
+
+/// For `m` of `zero_row`, the weights of `m` at input `a` and outputs
+/// `(i, 0)`, `(i, 1)`, and their sum.
+fn row_of(m: &Kernel<Exact>, i: usize, a: usize) -> ([Exact; 2], Exact) {
+    let column = m.column(a).expect("invariant: a < dom.card() has a column");
+    let row = [column[i * 2].clone(), column[i * 2 + 1].clone()];
+    let mass = &row[0] + &row[1];
+    (row, mass)
+}
+
+/// THEOREM_MAP: FinStoch.cond_mass_of_sum_ne_zero
+#[test]
+fn witness_cond_mass_of_sum_ne_zero() -> Result<()> {
+    let (x, y, m) = zero_row()?;
+    let cond = conditional(&m, &x, &y)?;
+    let literals = [
+        (0, 0, [r(1, 3), r(2, 3)]),
+        (1, 0, [r(1, 4), r(3, 4)]),
+        (1, 1, [r(3, 4), r(1, 4)]),
+        (2, 0, [r(1, 1), r(0, 1)]),
+        (2, 1, [r(1, 4), r(3, 4)]),
+    ];
+    let nonzero: Vec<(usize, usize)> = (0..3)
+        .flat_map(|i| (0..2).map(move |a| (i, a)))
+        .filter(|&(i, a)| row_of(&m, i, a).1 != r(0, 1))
+        .collect();
+    let listed: Vec<(usize, usize)> = literals.iter().map(|&(i, a, _)| (i, a)).collect();
+    assert_eq!(
+        nonzero, listed,
+        "the rows (x, a) of m with a mass other than 0: expected the right side, observed the left"
+    );
+    for (i, a, literal) in &literals {
+        let (row, mass) = row_of(&m, *i, *a);
+        let at = i * 2 + a;
+        let side = format!("cond(m) at (x{i}, a{a})");
+        assert_column(&side, &cond, at, literal);
+        let quotient = [&row[0] / &mass, &row[1] / &mass];
+        assert_column(&format!("{side}, m over the row sum"), &cond, at, &quotient);
+        let observed = cond.column(at);
+        assert!(
+            observed != Some(&row[..]),
+            "control: {side}: expected a column != ({}, {}), the weights of m with no \
+             division, observed {observed:?}",
+            row[0],
+            row[1]
+        );
+    }
+    Ok(())
+}
+
+/// THEOREM_MAP: FinStoch.cond_mass_of_sum_eq_zero
+#[test]
+fn witness_cond_mass_of_sum_eq_zero() -> Result<()> {
+    let (x, y, m) = zero_row()?;
+    let cond = conditional(&m, &x, &y)?;
+    let uniform = [r(1, 2), r(1, 2)];
+    for i in 0..3 {
+        for a in 0..2 {
+            let (_, mass) = row_of(&m, i, a);
+            let (at, side) = (i * 2 + a, format!("cond(m) at (x{i}, a{a})"));
+            if (i, a) == (0, 1) {
+                assert!(
+                    mass == r(0, 1),
+                    "the row sum of m at (x0, a1): expected 0, observed {mass}"
+                );
+                assert_column(&side, &cond, at, &uniform);
+            } else {
+                let observed = cond.column(at);
+                assert!(
+                    mass != r(0, 1) && observed != Some(&uniform[..]),
+                    "control: {side}: expected a row sum != 0 and a column != (1/2, 1/2), \
+                     observed the row sum {mass} and the column {observed:?}"
+                );
+            }
+        }
+    }
     Ok(())
 }
 

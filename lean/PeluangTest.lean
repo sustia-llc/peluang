@@ -21,10 +21,12 @@ public import PeluangTest.Instances.FinStoch.Basic
 public import PeluangTest.Instances.FinStoch.BayesianInverse
 public import PeluangTest.Instances.FinStoch.Conditional
 public import PeluangTest.Instances.FinStoch.Deterministic
+public import PeluangTest.Instances.FinStoch.Expectation
 public import PeluangTest.Instances.FinStoch.InformationFlow
 public import PeluangTest.Instances.FinStoch.Markov
 public import PeluangTest.Instances.FinStoch.Monoidal
 public import PeluangTest.Instances.FinStoch.ProbStoch
+public import PeluangTest.Instances.FinStoch.Table
 public import PeluangTest.Markov.Cartesian
 public import PeluangTest.Markov.CopyPair
 public import PeluangTest.Markov.Derived
@@ -36,6 +38,7 @@ public import PeluangTest.Positive
 public import PeluangTest.ProbStoch.Basic
 public import PeluangTest.ProbStoch.Coupling
 public import PeluangTest.ProbStoch.Dagger
+public import PeluangTest.Rollout
 import PeluangLint
 
 /-!

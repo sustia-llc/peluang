@@ -114,6 +114,11 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
 - Witness tests use `Exact` weights and carry no `f64-prob` gate, so they
   run in every feature lane. Tests on `f64` weights run under `f64-prob`
   with declared tolerances.
+- `tests/oracle_pragmatic.rs` has `Exact` weights and `f64` reference data,
+  read from `tests/fixtures/aif-v0.16.0-policy.tsv`. It carries no
+  `f64-prob` gate and runs in every feature lane. It compares in rationals:
+  each `pragmatic` value within `1/10^12`, and each predicted state and
+  outcome with `==`.
 
 ## Lifecycle of a proof + witness change
 
@@ -135,6 +140,8 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
 - Lean/Mathlib move together as a pair, pinned in `lean/lean-toolchain`,
   `lean/lakefile.lean` and `lean/lake-manifest.json`; never `lake update`.
 - Anchors cite Fritz 2020 (arXiv:1908.07021) by definition/theorem number.
+  A `THEOREM_MAP.md` row that cites no paper has the anchor cell
+  `no paper anchor`.
 - PR per phase; tags `vX.Y.Z` are pins; `CHANGELOG.md` follows Keep a
   Changelog.
 

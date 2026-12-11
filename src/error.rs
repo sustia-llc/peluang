@@ -59,15 +59,22 @@ pub enum Error {
     },
 
     /// Two morphisms compared as parallel whose domains or codomains differ.
+    /// `kernel::Kernel::from_states` returns it for a state whose codomain
+    /// is not the codomain given, and `rollout::table` for an observation
+    /// kernel whose codomain is not the object of outcomes.
     #[error("not parallel: {:?} → {:?} and {:?} → {:?}", .fst.0, .fst.1, .snd.0, .snd.1)]
     NotParallel {
         /// The domain and codomain of the first morphism: of `f` in
         /// `almost_sure::as_equal`, of `psi ≫ f` in
-        /// `prob_space::is_state_preserving`.
+        /// `prob_space::is_state_preserving`, of the state in
+        /// `kernel::Kernel::from_states`; in `rollout::table`,
+        /// `FinObj::unit()` and the codomain of the observation kernel.
         fst: Box<(FinObj, FinObj)>,
         /// The domain and codomain of the second morphism: of `g` in
         /// `almost_sure::as_equal`, of `phi` in
-        /// `prob_space::is_state_preserving`.
+        /// `prob_space::is_state_preserving`; `FinObj::unit()` and the
+        /// codomain given in `kernel::Kernel::from_states`, `FinObj::unit()`
+        /// and the object of outcomes in `rollout::table`.
         snd: Box<(FinObj, FinObj)>,
     },
 
@@ -84,8 +91,9 @@ pub enum Error {
 
     /// `bayes::bayesian_inverse` received a `p`, or `prob_space::coupling`,
     /// `prob_space::is_state_preserving` or
-    /// `independence::is_cond_independent_state` a `psi`, whose domain is not
-    /// the unit object.
+    /// `independence::is_cond_independent_state` a `psi`, or
+    /// `kernel::Kernel::from_states` a state, or `rollout::table` a start
+    /// state, whose domain is not the unit object.
     #[error("domain {domain:?} is not the unit object")]
     NotAState {
         /// The domain of that kernel.
@@ -157,6 +165,45 @@ pub enum Error {
         input: usize,
         /// The output index returned.
         output: usize,
+    },
+
+    /// `expectation::expectation` received a value slice whose length is not
+    /// the cardinality of the codomain of the kernel.
+    #[error("value slice has length {found}, expected {expected}")]
+    ValueLength {
+        /// The cardinality of the codomain.
+        expected: usize,
+        /// The length received.
+        found: usize,
+    },
+
+    /// `kernel::Kernel::from_states` received a list of states, or
+    /// `rollout::table` a list of models or a list of policies, whose length
+    /// is not the cardinality of its index object.
+    #[error("list has length {found}, expected the cardinality {expected} of its index object")]
+    StateCount {
+        /// The cardinality of the index object.
+        expected: usize,
+        /// The length received.
+        found: usize,
+    },
+
+    /// `rollout::table` received a policy with an action that is not below
+    /// the count of transitions of a model.
+    #[error("action {action} is not below the count {actions} of transitions")]
+    NoSuchAction {
+        /// The action received.
+        action: usize,
+        /// The count of transitions of the model.
+        actions: usize,
+    },
+
+    /// `expectation::expectation` received a value that fails
+    /// `Prob::approx_eq` with itself.
+    #[error("value at index {index} fails approx_eq with itself")]
+    NotFinite {
+        /// The index of the first such value in the slice.
+        index: usize,
     },
 }
 

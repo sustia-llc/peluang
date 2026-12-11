@@ -23,6 +23,21 @@
 //! other factors, and for the buffers of the result and of the terms, and
 //! `independence::is_cond_independent_state` returns it for the list of the
 //! indices of its three lists and for the result buffer of its first marginal.
+//! Under it, `rollout::trajectory` returns `Error::TooLarge` for the list of
+//! its entries and for the copy of the start, `Kernel::from_states` for the
+//! buffer of the result, `rollout::table` for the list of the steps of a
+//! policy and for the list of its columns, and `expectation::expectation` for
+//! the buffer of the result and for the buffer of the terms; `expectation` on
+//! an empty domain reserves no terms under it. Under it, on inputs whose first
+//! reservation it refuses, `trajectory` returns its `Error::NotComposable`,
+//! `Kernel::from_states` its `Error::NotAState`, `table` its
+//! `Error::NotParallel` and `expectation` its `Error::ValueLength`, each
+//! before that reservation: the list of the entries of `trajectory`, the
+//! factor list of `models_obj ⊗ policies_obj` of `table`, and the buffer of
+//! the result of `Kernel::from_states` and of `expectation`. Under it,
+//! `trajectory` returns its `Error::NotComposable` on a start whose copy it
+//! refuses, and `table` its `Error::NotParallel` on a policy whose list of
+//! steps it refuses.
 //! `refusing` restores the limit when `op` panics.
 
 use std::alloc::{GlobalAlloc, Layout, System};
@@ -35,12 +50,14 @@ use std::ptr;
 
 use peluang::conditional::conditional_snd;
 use peluang::error::{Error, Result};
+use peluang::expectation::expectation;
 use peluang::finset::{Factor, FinObj};
 use peluang::independence::is_cond_independent_state;
 use peluang::kernel::Kernel;
 use peluang::markov::{Compose, Tensor};
-use peluang::prob::Exact;
+use peluang::prob::{Exact, Prob};
 use peluang::prob_space::{coupling, is_state_preserving};
+use peluang::rollout::{table, trajectory};
 
 const REFUSED: usize = 64;
 
@@ -468,6 +485,214 @@ fn is_cond_independent_state_reports_a_refused_reservation() -> Result<()> {
         &refusing(|| is_cond_independent_state(&wide_first, &[0], &[1], &[2])),
         1,
         REFUSED,
+    );
+    Ok(())
+}
+
+/// On inputs whose first reservation the allocator refuses, with `entries`
+/// the number of `Kernel<Exact>` whose bytes reach the refused byte size and
+/// `factors` that number for `Factor`: `trajectory` returns
+/// `Error::NotComposable` on a start `I → [1]` and `entries - 1` steps,
+/// `entries - 2` of `𝟙 [1]` followed by `𝟙 [2]`; `Kernel::from_states` returns
+/// `Error::NotAState` on `REFUSED - 1` states `I → [1]` followed by `𝟙 [1]`;
+/// `table` returns `Error::NotParallel` on a `models_obj` of `factors - 1`
+/// factors of one element, the `policies_obj` `[1]`, one model on `[1]`, one
+/// policy with no action and the outcomes `[2]`; `expectation` returns
+/// `Error::ValueLength` on `[REFUSED] → I` and no value. On inputs whose
+/// first reservation it does not refuse: `trajectory` returns
+/// `Error::NotComposable` on a start `I → [REFUSED]`, whose copy it refuses,
+/// and the step `𝟙 [2]`; `table` returns `Error::NotParallel` on one model on
+/// `[1]`, one policy of as many actions as `&Kernel<Exact>` reach the refused
+/// byte size, whose list of steps it refuses, and the outcomes `[2]`.
+#[test]
+fn trajectory_from_states_table_and_expectation_reject_before_they_reserve() -> Result<()> {
+    let (unit, one, two) = (FinObj::unit(), FinObj::new(1), FinObj::new(2));
+    let wide = FinObj::new(REFUSED);
+    let refused = REFUSED * size_of::<Exact>();
+    let id_one = Kernel::<Exact>::identity(&one)?;
+    let id_two = Kernel::<Exact>::identity(&two)?;
+
+    let wide_start = point_mass(wide.clone())?;
+    assert_not_composable(
+        "trajectory(I → [REFUSED], [𝟙 [2]])",
+        &refusing(|| trajectory(&wide_start, &[&id_two])),
+        &wide,
+        &two,
+    );
+
+    let entries = refused.div_ceil(size_of::<Kernel<Exact>>());
+    let start = point_mass(one.clone())?;
+    let mut walk = vec![&id_one; entries - 2];
+    walk.push(&id_two);
+    assert_not_composable(
+        "trajectory(I → [1], entries - 2 of 𝟙 [1] followed by 𝟙 [2])",
+        &refusing(|| trajectory(&start, &walk)),
+        &one,
+        &two,
+    );
+
+    let mut states = (1..REFUSED)
+        .map(|_| point_mass(one.clone()))
+        .collect::<Result<Vec<_>>>()?;
+    states.push(id_one.clone());
+    assert_not_a_state(
+        "from_states([REFUSED], [1], REFUSED - 1 states and 𝟙 [1])",
+        &refusing(|| Kernel::from_states(&wide, &one, &states)),
+        &one,
+    );
+
+    let actions = refused.div_ceil(size_of::<&Kernel<Exact>>());
+    let factors = refused.div_ceil(size_of::<Factor>());
+    let (steps, long, many) = ([id_one], vec![0; actions], ones(factors - 1)?);
+    let models = [(&start, &steps[..], &steps[0])];
+    let (fst, snd) = ((&unit, &one), (&unit, &two));
+    for (input, got) in [
+        (
+            format!("the models_obj [1], one policy of {actions} actions"),
+            refusing(|| table(&one, &one, &two, &models, &[&long])),
+        ),
+        (
+            format!(
+                "a models_obj of {} factors, one policy with no action",
+                factors - 1
+            ),
+            refusing(|| table(&many, &one, &two, &models, &[&[]])),
+        ),
+    ] {
+        assert!(
+            matches!(&got, Err(Error::NotParallel { fst: a, snd: b })
+                if (&a.0, &a.1) == fst && (&b.0, &b.1) == snd),
+            "table, {input} and the outcomes [2]: expected NotParallel {{ fst: {fst:?}, snd: \
+             {snd:?} }}, observed {got:?}"
+        );
+    }
+
+    let to_unit = Kernel::<Exact>::del(&wide)?;
+    let got = refusing(|| expectation(&to_unit, &[]));
+    assert!(
+        matches!(
+            got,
+            Err(Error::ValueLength {
+                expected: 1,
+                found: 0
+            })
+        ),
+        "expectation([REFUSED] → I, no value): expected ValueLength {{ expected: 1, found: 0 }}, \
+         observed {got:?}"
+    );
+    Ok(())
+}
+
+/// With `entries` the number of `Kernel<Exact>` whose bytes reach the refused
+/// byte size: `trajectory` returns `Error::TooLarge` for `entries * 1` on a
+/// start `I → [1]` and `entries - 1` identities of `[1]`, and for
+/// `1 * REFUSED` on a start `I → [REFUSED]` and no step.
+#[test]
+fn trajectory_reports_a_refused_reservation() -> Result<()> {
+    let one = FinObj::new(1);
+    let entries = (REFUSED * size_of::<Exact>()).div_ceil(size_of::<Kernel<Exact>>());
+    let id = Kernel::<Exact>::identity(&one)?;
+    let start = point_mass(one)?;
+    let steps = vec![&id; entries - 1];
+    assert_refused(
+        "trajectory, list of the entries",
+        &refusing(|| trajectory(&start, &steps)),
+        entries,
+        1,
+    );
+
+    let wide = point_mass(FinObj::new(REFUSED))?;
+    assert_refused(
+        "trajectory, copy of the start",
+        &refusing(|| trajectory(&wide, &[])),
+        1,
+        REFUSED,
+    );
+    Ok(())
+}
+
+/// `Kernel::from_states` returns `Error::TooLarge` for `REFUSED * 1` on
+/// `REFUSED` states `I → [1]`.
+#[test]
+fn from_states_reports_a_refused_reservation() -> Result<()> {
+    let (index, one) = (FinObj::new(REFUSED), FinObj::new(1));
+    let states = (0..REFUSED)
+        .map(|_| point_mass(one.clone()))
+        .collect::<Result<Vec<_>>>()?;
+    assert_refused(
+        "from_states, result buffer",
+        &refusing(|| Kernel::from_states(&index, &one, &states)),
+        REFUSED,
+        1,
+    );
+    Ok(())
+}
+
+/// With one model on `[1]`, `actions` the number of `&Kernel<Exact>` whose
+/// bytes reach the refused byte size and `entries` that number for
+/// `Kernel<Exact>`: `table` returns `Error::TooLarge` for `actions * 1` on
+/// one policy of `actions` actions, and for `1 * entries` on `entries`
+/// policies with no action.
+#[test]
+fn table_reports_a_refused_reservation() -> Result<()> {
+    let one = FinObj::new(1);
+    let refused = REFUSED * size_of::<Exact>();
+    let actions = refused.div_ceil(size_of::<&Kernel<Exact>>());
+    let entries = refused.div_ceil(size_of::<Kernel<Exact>>());
+    let start = point_mass(one.clone())?;
+    let id = [Kernel::<Exact>::identity(&one)?];
+    let models = [(&start, &id[..], &id[0])];
+
+    let long = vec![0; actions];
+    assert_refused(
+        "table, list of the steps of a policy",
+        &refusing(|| table(&one, &one, &one, &models, &[&long])),
+        actions,
+        1,
+    );
+
+    let empty: Vec<&[usize]> = vec![&[]; entries];
+    let policies = FinObj::new(entries);
+    assert_refused(
+        "table, list of the columns",
+        &refusing(|| table(&one, &policies, &one, &models, &empty)),
+        1,
+        entries,
+    );
+    Ok(())
+}
+
+/// `expectation` returns `Error::TooLarge` for `REFUSED * 1` on
+/// `[REFUSED] → I` and one value, the buffer of the result, and for
+/// `REFUSED * 1` on `I → [REFUSED]` and `REFUSED` values, the buffer of the
+/// terms. On `[0] → [REFUSED]` and `REFUSED` values it returns no entry.
+#[test]
+fn expectation_reports_a_refused_reservation() -> Result<()> {
+    let (empty, wide) = (FinObj::new(0), FinObj::new(REFUSED));
+    let values = vec![Exact::one(); REFUSED];
+
+    let to_unit = Kernel::<Exact>::del(&wide)?;
+    assert_refused(
+        "expectation, result buffer",
+        &refusing(|| expectation(&to_unit, &values[..1])),
+        REFUSED,
+        1,
+    );
+
+    let state = point_mass(wide.clone())?;
+    assert_refused(
+        "expectation, terms buffer",
+        &refusing(|| expectation(&state, &values)),
+        REFUSED,
+        1,
+    );
+
+    let no_input = Kernel::<Exact>::new(empty, wide, Vec::new())?;
+    let got = refusing(|| expectation(&no_input, &values));
+    assert!(
+        got.as_ref().is_ok_and(Vec::is_empty),
+        "expectation over {REFUSED} outcomes on an empty domain: expected no entry, observed \
+         {got:?}"
     );
     Ok(())
 }

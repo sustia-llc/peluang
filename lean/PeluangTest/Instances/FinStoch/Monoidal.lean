@@ -12,10 +12,14 @@ import PeluangLint
 /-!
 # Tests for `Peluang.Instances.FinStoch.Monoidal`
 
-Instance search for the monoidal classes and for `Fintype` and `DecidableEq` on tensor carriers,
-each `simp` lemma on its own statement and its failure without that lemma, each associator, unitor
-and braiding map in both directions as `Hom.ofFun`, the forms that need a type ascription to
-elaborate, and values of tensors and braidings in `ℚ≥0` by `#guard`.
+Instance search for the monoidal classes, for `Fintype` and `DecidableEq` on tensor carriers and
+for `Nonempty` on the carrier of the unit, of `FinStoch.mk Bool ⊗ FinStoch.mk Bool` and of the
+tensor objects `M ⊗ P`, `(M ⊗ P) ⊗ S`, `M ⊗ P ⊗ S` and `𝟙_ FinStoch ⊗ M`, its failure on the
+carrier of `M ⊗ P` with no `Nonempty` instance on the carrier of `P`, each `simp` lemma on its
+own statement and its failure without that lemma, each associator, unitor and braiding map in
+both directions as `Hom.ofFun`, the forms that need a type ascription to elaborate,
+`comp_ofFun_mass_eq_sum` at variables and at a constant function, and values of tensors, of a
+composite with `Hom.ofFun Prod.fst` and of braidings in `ℚ≥0` by `#guard`.
 -/
 
 public section
@@ -63,6 +67,27 @@ example (X Y : FinStoch) :
     (inferInstance : DecidableEq (X ⊗ Y).carrier) =
       (inferInstance : DecidableEq (X.carrier × Y.carrier)) :=
   rfl
+
+example : Nonempty (𝟙_ FinStoch).carrier := inferInstance
+
+example : Nonempty (FinStoch.mk Bool ⊗ FinStoch.mk Bool).carrier := inferInstance
+
+example (M P : FinStoch) [Nonempty M.carrier] [Nonempty P.carrier] : Nonempty (M ⊗ P).carrier :=
+  inferInstance
+
+example (M P S : FinStoch) [Nonempty M.carrier] [Nonempty P.carrier] [Nonempty S.carrier] :
+    Nonempty ((M ⊗ P) ⊗ S).carrier :=
+  inferInstance
+
+example (M P S : FinStoch) [Nonempty M.carrier] [Nonempty P.carrier] [Nonempty S.carrier] :
+    Nonempty (M ⊗ P ⊗ S).carrier :=
+  inferInstance
+
+example (M : FinStoch) [Nonempty M.carrier] : Nonempty (𝟙_ FinStoch ⊗ M).carrier := inferInstance
+
+example (M P : FinStoch) [Nonempty M.carrier] (p : P.carrier) : Nonempty (M ⊗ P).carrier := by
+  fail_if_success infer_instance
+  exact ‹Nonempty M.carrier›.elim fun m => ⟨(m, p)⟩
 
 example (f : A ⟶ B) (g : C ⟶ D) (a c) (b d) :
     (f ⊗ₘ g).mass (a, c) (b, d) = f.mass a b * g.mass c d := by
@@ -155,6 +180,24 @@ set_option linter.hashCommand false in
   (f ⊗ₘ g).mass (true, true) (true, false) == 1 / 3 &&
     (f ⊗ₘ g).mass (true, true) (false, false) == 2 / 3 &&
     (f ⊗ₘ g).mass (true, true) (true, true) == 0
+
+example (f : X ⟶ Y) (g : Y.carrier → Z.carrier) (x z) :
+    (f ≫ Hom.ofFun g : X ⟶ Z).mass x z = ∑ y with g y = z, f.mass x y :=
+  comp_ofFun_mass_eq_sum f g x z
+
+example (f : X ⟶ Y) (z₀ : Z.carrier) (x : X.carrier) :
+    (f ≫ Hom.ofFun (fun _ => z₀) : X ⟶ Z).mass x z₀ = 1 := by
+  rw [comp_ofFun_mass_eq_sum, Finset.filter_true_of_mem fun _ _ => rfl, f.sum_one]
+
+set_option linter.hashCommand false in
+#guard
+  let X : FinStoch := ⟨Bool⟩
+  let f : X ⟶ X := ⟨fun _ y => if y then 1 / 3 else 2 / 3, fun _ => by
+    rw [Fintype.sum_bool]
+    norm_num⟩
+  let g : X ⟶ X := Hom.ofFun not
+  ((f ⊗ₘ g) ≫ Hom.ofFun Prod.fst : X ⊗ X ⟶ X).mass (true, true) true == 1 / 3 &&
+    ((f ⊗ₘ g) ≫ Hom.ofFun Prod.fst : X ⊗ X ⟶ X).mass (true, true) false == 2 / 3
 
 set_option linter.hashCommand false in
 #guard

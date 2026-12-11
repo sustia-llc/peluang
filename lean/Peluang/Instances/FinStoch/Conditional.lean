@@ -20,6 +20,10 @@ public import Peluang.Instances.FinStoch.Markov
 ## Main results
 
 * `FinStoch.marginalFst_mass` - the entries of the first marginal of `f : A ⟶ X ⊗ Y`.
+* `FinStoch.cond_mass_of_sum_ne_zero` - the entries of `cond f` at a row `(x, a)` with
+  `∑ y', f.mass a (x, y') ≠ 0`.
+* `FinStoch.cond_mass_of_sum_eq_zero` - the entries of `cond f` at a row `(x, a)` with
+  `∑ y', f.mass a (x, y') = 0`.
 * `FinStoch.isConditional_cond` - `cond f` is a conditional of `f` on `X`.
 * `FinStoch.instHasConditionals` - `FinStoch` has conditionals.
 * `FinStoch.isConditional_not_unique` - conditionals in `FinStoch` are not unique: some
@@ -72,6 +76,23 @@ def cond (f : A ⟶ X ⊗ Y) : X ⊗ A ⟶ Y where
       have hY' : (Fintype.card Y.carrier : ℚ≥0) ≠ 0 := by exact_mod_cast hY
       simp [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_inv_cancel₀ hY']
     · rw [← Finset.sum_div, div_self h]
+
+/-- For `f : A ⟶ X ⊗ Y` with `∑ y', f.mass a (x, y') ≠ 0`, the entry of `cond f` at input
+`(x, a)` and output `y` is `f.mass a (x, y) / ∑ y', f.mass a (x, y')` (Fritz 2020,
+Example 11.6). -/
+theorem cond_mass_of_sum_ne_zero (f : A ⟶ X ⊗ Y) (x a y)
+    (h : ∑ y', f.mass a (x, y') ≠ 0) :
+    (cond f).mass (x, a) y = f.mass a (x, y) / ∑ y', f.mass a (x, y') := by
+  unfold cond
+  exact ite_eq_right h
+
+/-- For `f : A ⟶ X ⊗ Y` with `∑ y', f.mass a (x, y') = 0`, the entry of `cond f` at input
+`(x, a)` and output `y` is `1 / |Y|` (Fritz 2020, Example 11.6). -/
+theorem cond_mass_of_sum_eq_zero (f : A ⟶ X ⊗ Y) (x a y)
+    (h : ∑ y', f.mass a (x, y') = 0) :
+    (cond f).mass (x, a) y = (Fintype.card Y.carrier : ℚ≥0)⁻¹ := by
+  unfold cond
+  exact ite_eq_left h
 
 -- WITNESS: none (entry step; witnessed through isConditional_cond)
 /-- For `m : A ⟶ X` and `g : X ⊗ A ⟶ Y`, the entry of

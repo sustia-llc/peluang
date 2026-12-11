@@ -6,7 +6,11 @@
 //! a two-input kernel and at a 3×2 state, the rejection of a
 //! wrong split by `is_independent` and of misaligned domains by
 //! `cond_indep_form`, results across `PAR_THRESHOLD`, size
-//! errors, and the post's eq. (9). In every feature lane: the `FinObj` object
+//! errors, the post's eq. (9), and the rejections of `rollout::trajectory`,
+//! `Kernel::from_states`, `rollout::table` and `expectation::expectation`,
+//! each with its fields and in the order of its tests, and `rollout::table`
+//! with no policy returning the kernel with no column on a model that it
+//! rejects with `Error::NotAState` under one policy. In every feature lane: the `FinObj` object
 //! laws and rejections, and on weights with a left-projection `add`,
 //! `verify_prob_axioms` returning `AxiomViolation { law: "add_comm" }` and
 //! `bayesian_inverse` returning `Error::NoUniformWeight`. On `f64` weights
@@ -15,20 +19,285 @@
 //! `tensor`, marginals and `is_deterministic` under `Kernel::approx_eq`,
 //! `is_independent` under `Prob::approx_eq`, `Prob::approx_eq_scaled` on `f64`
 //! weights, `is_cond_independent_state` at a `w` of mass `1e-6` and at a `w`
-//! of mass `5e-171 + 5e-171` under `Prob::approx_eq_scaled`, and
+//! of mass `5e-171 + 5e-171` under `Prob::approx_eq_scaled`,
 //! `bayesian_inverse`,
-//! `is_bayesian_inverse`, `is_state_preserving` and `is_as_deterministic`.
+//! `is_bayesian_inverse`, `is_state_preserving` and `is_as_deterministic`,
+//! and `expectation::expectation`: values of both signs against a fold of the
+//! products under `Prob::approx_eq_scaled`, `Error::NotFinite` with the index
+//! of a NaN, of `+∞` and of `−∞`, and a slice of finite values.
 
 mod common;
 #[path = "formalization_lean/fixtures.rs"]
 mod fixtures;
 
 mod rejection {
+    use std::fmt::Debug;
+
     use peluang::bayes::bayesian_inverse;
     use peluang::error::{Error, Result};
+    use peluang::expectation::expectation;
     use peluang::finset::FinObj;
     use peluang::kernel::Kernel;
     use peluang::prob::{Exact, Prob, verify_prob_axioms};
+    use peluang::rollout::{ModelRefs, table, trajectory};
+
+    /// The state on `[card]` with weight 1 at output 0.
+    fn state(card: usize) -> Result<Kernel<Exact>> {
+        Kernel::from_fn(FinObj::unit(), FinObj::new(card), |_| 0)
+    }
+
+    /// The kernel `[dom] → [cod]` sending each input to output 0.
+    fn constant(dom: usize, cod: usize) -> Result<Kernel<Exact>> {
+        Kernel::from_fn(FinObj::new(dom), FinObj::new(cod), |_| 0)
+    }
+
+    /// Asserts `got` is `Error::StateCount` with the two fields, naming `call`.
+    #[track_caller]
+    fn assert_state_count<T: Debug>(call: &str, got: &Result<T>, expected: usize, found: usize) {
+        assert!(
+            matches!(got, Err(Error::StateCount { expected: e, found: f })
+                if *e == expected && *f == found),
+            "{call}: expected StateCount {{ expected: {expected}, found: {found} }}, observed \
+             {got:?}"
+        );
+    }
+
+    /// Asserts `got` is `Error::NotAState` with the domain `[card]`, naming
+    /// `call`.
+    #[track_caller]
+    fn assert_not_a_state<T: Debug>(call: &str, got: &Result<T>, card: usize) {
+        let expected = FinObj::new(card);
+        assert!(
+            matches!(got, Err(Error::NotAState { domain }) if *domain == expected),
+            "{call}: expected NotAState {{ domain: {expected:?} }}, observed {got:?}"
+        );
+    }
+
+    /// Asserts `got` is `Error::NotComposable` with the codomain `[cod]` and
+    /// the domain `[dom]`, naming `call`.
+    #[track_caller]
+    fn assert_not_composable<T: Debug>(call: &str, got: &Result<T>, cod: usize, dom: usize) {
+        let (cod, dom) = (FinObj::new(cod), FinObj::new(dom));
+        assert!(
+            matches!(got, Err(Error::NotComposable { codomain, domain })
+                if *codomain == cod && *domain == dom),
+            "{call}: expected NotComposable {{ codomain: {cod:?}, domain: {dom:?} }}, observed \
+             {got:?}"
+        );
+    }
+
+    /// Asserts `got` is `Error::NotParallel` with `fst` the pair of
+    /// `FinObj::unit()` and `[fst]` and `snd` the pair of `FinObj::unit()`
+    /// and `[snd]`, naming `call`.
+    #[track_caller]
+    fn assert_not_parallel<T: Debug>(call: &str, got: &Result<T>, fst: usize, snd: usize) {
+        let fst = (FinObj::unit(), FinObj::new(fst));
+        let snd = (FinObj::unit(), FinObj::new(snd));
+        assert!(
+            matches!(got, Err(Error::NotParallel { fst: a, snd: b }) if **a == fst && **b == snd),
+            "{call}: expected NotParallel {{ fst: {fst:?}, snd: {snd:?} }}, observed {got:?}"
+        );
+    }
+
+    #[test]
+    fn trajectory_rejects_the_first_step_that_does_not_compose() -> Result<()> {
+        let start = state(2)?;
+        let (to_three, on_two, on_four) = (constant(2, 3)?, constant(2, 2)?, constant(4, 4)?);
+        assert_not_composable(
+            "trajectory(I → [2], [[4] → [4]])",
+            &trajectory(&start, &[&on_four]),
+            2,
+            4,
+        );
+        assert_not_composable(
+            "trajectory(I → [2], [[2] → [2], [2] → [3], [2] → [2], [4] → [4]])",
+            &trajectory(&start, &[&on_two, &to_three, &on_two, &on_four]),
+            3,
+            2,
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn from_states_rejects_each_input_in_order() -> Result<()> {
+        let (index, cod) = (FinObj::new(3), FinObj::new(3));
+        let (good, short, not_a_state) = (state(3)?, state(2)?, constant(2, 2)?);
+        let from = |states: &[Kernel<Exact>]| Kernel::from_states(&index, &cod, states);
+
+        assert_state_count(
+            "from_states([3], [3], two kernels [2] → [2])",
+            &from(&[not_a_state.clone(), not_a_state.clone()]),
+            3,
+            2,
+        );
+        assert_not_a_state(
+            "from_states([3], [3], [I → [3], [2] → [2], I → [2]])",
+            &from(&[good.clone(), not_a_state.clone(), short.clone()]),
+            2,
+        );
+        assert_not_parallel(
+            "from_states([3], [3], [I → [3], I → [2], [2] → [2]])",
+            &from(&[good.clone(), short, not_a_state]),
+            2,
+            3,
+        );
+        let got = from(&[good.clone(), good.clone(), good]);
+        assert!(
+            got.is_ok(),
+            "from_states([3], [3], three states I → [3]): expected Ok, observed {got:?}"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn table_rejects_each_input_in_order() -> Result<()> {
+        let (one, two, three) = (FinObj::new(1), FinObj::new(2), FinObj::new(3));
+        let start = state(2)?;
+        let steps = [constant(2, 2)?, constant(2, 3)?];
+        let (obs, obs_on_three, not_a_state) = (constant(2, 2)?, constant(3, 2)?, constant(2, 2)?);
+        let good: ModelRefs<'_, Exact> = (&start, &steps, &obs);
+        let no_start: ModelRefs<'_, Exact> = (&not_a_state, &steps, &obs);
+        let other_obs: ModelRefs<'_, Exact> = (&start, &steps, &obs_on_three);
+
+        assert_state_count(
+            "table([2], [3], [2], one model, two policies)",
+            &table(&two, &three, &two, &[no_start], &[&[9], &[]]),
+            2,
+            1,
+        );
+        assert_state_count(
+            "table([1], [3], [2], one model, two policies)",
+            &table(&one, &three, &two, &[no_start], &[&[9], &[]]),
+            3,
+            2,
+        );
+        assert_not_a_state(
+            "table, a start [2] → [2] under the policies [9] and []",
+            &table(&one, &two, &two, &[no_start], &[&[9], &[]]),
+            2,
+        );
+        let got = table(&one, &one, &two, &[good], &[&[0, 2, 1, 0]]);
+        assert!(
+            matches!(
+                got,
+                Err(Error::NoSuchAction {
+                    action: 2,
+                    actions: 2
+                })
+            ),
+            "table, the policy [0, 2, 1, 0] over two transitions: expected NoSuchAction {{ \
+             action: 2, actions: 2 }}, observed {got:?}"
+        );
+        assert_not_composable(
+            "table, the policy [1, 0, 2] with the transitions [2] → [2] and [2] → [3]",
+            &table(&one, &one, &two, &[good], &[&[1, 0, 2]]),
+            3,
+            2,
+        );
+        assert_not_composable(
+            "table, the policy [1] with the observation kernel [2] → [2]",
+            &table(&one, &one, &two, &[good], &[&[1]]),
+            3,
+            2,
+        );
+        assert_not_composable(
+            "table, the policy [] with the observation kernel [3] → [2]",
+            &table(&one, &one, &three, &[other_obs], &[&[]]),
+            2,
+            3,
+        );
+        assert_not_parallel(
+            "table, the observation kernel [2] → [2] and the outcomes [3]",
+            &table(&one, &one, &three, &[good], &[&[0]]),
+            2,
+            3,
+        );
+        let got = table(&two, &two, &two, &[good, no_start], &[&[], &[2]]);
+        assert!(
+            matches!(
+                got,
+                Err(Error::NoSuchAction {
+                    action: 2,
+                    actions: 2
+                })
+            ),
+            "table, the policy [2] at the pair (0, 1) and a start [2] → [2] at the pair (1, 0): \
+             expected NoSuchAction {{ action: 2, actions: 2 }}, observed {got:?}"
+        );
+        let got = table(&one, &two, &two, &[good], &[&[2], &[1, 0]]);
+        assert!(
+            matches!(
+                got,
+                Err(Error::NoSuchAction {
+                    action: 2,
+                    actions: 2
+                })
+            ),
+            "table, one model, the policy [2] at the pair (0, 0) and the policy [1, 0] at the pair \
+             (0, 1): expected NoSuchAction {{ action: 2, actions: 2 }}, observed {got:?}"
+        );
+        assert_not_composable(
+            "table, one model, the policy [1, 0] at the pair (0, 0) and the policy [2] at the pair \
+             (0, 1)",
+            &table(&one, &two, &two, &[good], &[&[1, 0], &[2]]),
+            3,
+            2,
+        );
+        let got = table(&one, &two, &two, &[good], &[&[], &[0, 0]]);
+        assert!(
+            got.is_ok(),
+            "table, one model and the policies [] and [0, 0]: expected Ok, observed {got:?}"
+        );
+        Ok(())
+    }
+
+    /// With one model of the start `[2] → [2]`, the transitions `[2] → [2]`
+    /// and `[2] → [3]` and the observation kernel `[3] → [2]`, and the
+    /// outcomes `[3]`: `table` on the `policies_obj` `[0]` and no policy
+    /// returns the kernel `[1] ⊗ [0] → [3]` with no column, and on the
+    /// `policies_obj` `[1]` and the policy `[9]` it returns
+    /// `Error::NotAState`.
+    #[test]
+    fn table_with_no_policy_tests_no_model() -> Result<()> {
+        let (zero, one, three) = (FinObj::new(0), FinObj::new(1), FinObj::new(3));
+        let steps = [constant(2, 2)?, constant(2, 3)?];
+        let (not_a_state, obs_on_three) = (constant(2, 2)?, constant(3, 2)?);
+        let model: ModelRefs<'_, Exact> = (&not_a_state, &steps, &obs_on_three);
+
+        let expected = Kernel::<Exact>::new(one.tensor(&zero)?, three.clone(), Vec::new())?;
+        let got = table(&one, &zero, &three, &[model], &[]);
+        assert!(
+            got.as_ref().is_ok_and(|kernel| *kernel == expected),
+            "table, a start [2] → [2] and an observation kernel [3] → [2] under no policy: \
+             expected {expected:?}, observed {got:?}"
+        );
+        assert_not_a_state(
+            "table, a start [2] → [2] and an observation kernel [3] → [2] under the policy [9]",
+            &table(&one, &one, &three, &[model], &[&[9]]),
+            2,
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn expectation_rejects_a_value_slice_of_another_length() -> Result<()> {
+        let f = constant(2, 3)?;
+        let one = Exact::one();
+        for found in [2, 4] {
+            let got = expectation(&f, &vec![one.clone(); found]);
+            assert!(
+                matches!(got, Err(Error::ValueLength { expected: 3, found: f }) if f == found),
+                "expectation([2] → [3], {found} values): expected ValueLength {{ expected: 3, \
+                 found: {found} }}, observed {got:?}"
+            );
+        }
+        let got = expectation(&f, &[one.clone(), one.clone(), one]);
+        assert!(
+            matches!(&got, Ok(entries) if entries.len() == 2),
+            "expectation([2] → [3], 3 values): expected Ok of 2 entries, observed {got:?}"
+        );
+        Ok(())
+    }
 
     /// Exact weights whose `add` is left projection: associative, with `zero`
     /// as right identity, non-commutative.
@@ -1478,7 +1747,97 @@ mod float_kernels {
 
 #[cfg(feature = "f64-prob")]
 mod float {
-    use peluang::prob::{Prob, verify_prob_axioms};
+    use peluang::error::{Error, Result};
+    use peluang::expectation::expectation;
+    use peluang::finset::FinObj;
+    use peluang::kernel::Kernel;
+    use peluang::prob::{F64_TOLERANCE, Prob, verify_prob_axioms};
+
+    /// On `[2] → [3]` with the columns `(0.2, 0.3, 0.5)` and
+    /// `(0.6, 0.1, 0.3)` and the values `(-1.5, 2.25, -0.75)`: each entry
+    /// against the fold of its three products from `0.0` in output order and
+    /// against its decimal value, `0` and `-0.9`, within `F64_TOLERANCE`
+    /// times the sum of the absolute products, `1.35` at each input.
+    #[test]
+    fn expectation_of_signed_values_is_the_hand_fold_within_the_scaled_tolerance() -> Result<()> {
+        let weights = [[0.2, 0.3, 0.5], [0.6, 0.1, 0.3]];
+        let values = [-1.5, 2.25, -0.75];
+        let f = Kernel::new(FinObj::new(2), FinObj::new(3), weights.concat())?;
+        let got = expectation(&f, &values)?;
+        assert_eq!(
+            got.len(),
+            2,
+            "expectation([2] → [3], 3 values): expected 2 entries, observed {got:?}"
+        );
+        for (x, (column, decimal)) in weights.iter().zip([0.0, -0.9]).enumerate() {
+            let products = || {
+                column
+                    .iter()
+                    .zip(values)
+                    .map(|(weight, value)| weight * value)
+            };
+            let fold = products().fold(0.0, |acc, product| acc + product);
+            let scale = products().fold(0.0, |acc, product: f64| acc + product.abs());
+            assert!(
+                (scale - 1.35).abs() <= F64_TOLERANCE,
+                "the sum of the absolute products at input {x}: expected 1.35, observed {scale}"
+            );
+            for (name, expected) in [("the fold", fold), ("the decimal value", decimal)] {
+                assert!(
+                    got[x].approx_eq_scaled(&expected, &scale),
+                    "expectation at input {x} against {name}: expected {expected:e} within \
+                     {F64_TOLERANCE} · {scale}, observed {:e}",
+                    got[x]
+                );
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn expectation_refuses_a_nan_and_each_infinity_with_its_index() -> Result<()> {
+        let f = Kernel::new(FinObj::new(1), FinObj::new(3), vec![0.2, 0.3, 0.5])?;
+        for (name, values, index) in [
+            ("a NaN at 1", [0.5, f64::NAN, 1.0], 1),
+            ("+∞ at 2", [0.5, -1.0, f64::INFINITY], 2),
+            ("−∞ at 0", [f64::NEG_INFINITY, 0.0, 1.0], 0),
+            ("+∞ at 1 and a NaN at 2", [0.0, f64::INFINITY, f64::NAN], 1),
+        ] {
+            let got = expectation(&f, &values);
+            assert!(
+                matches!(got, Err(Error::NotFinite { index: at }) if at == index),
+                "expectation with {name}: expected NotFinite {{ index: {index} }}, observed \
+                 {got:?}"
+            );
+        }
+        let got = expectation(&f, &[f64::NAN, 1.0]);
+        assert!(
+            matches!(
+                got,
+                Err(Error::ValueLength {
+                    expected: 3,
+                    found: 2
+                })
+            ),
+            "expectation with a NaN in 2 values over 3 outcomes: expected ValueLength {{ \
+             expected: 3, found: 2 }} ahead of NotFinite, observed {got:?}"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn expectation_accepts_a_finite_slice() -> Result<()> {
+        let f = Kernel::new(FinObj::new(1), FinObj::new(4), vec![0.25; 4])?;
+        let values = [f64::MAX, f64::MIN_POSITIVE, 5e-324, -0.0];
+        let fold = values.iter().fold(0.0, |acc, value| acc + 0.25 * value);
+        let got = expectation(&f, &values);
+        assert!(
+            matches!(&got, Ok(entries) if entries[..] == [fold]),
+            "expectation with the values (f64::MAX, f64::MIN_POSITIVE, 5e-324, -0.0) at the \
+             weight 0.25 each: expected Ok([{fold:e}]), observed {got:?}"
+        );
+        Ok(())
+    }
 
     #[test]
     fn verify_prob_axioms_holds_on_nonzero_triple() {
