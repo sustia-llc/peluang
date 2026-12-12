@@ -6,6 +6,7 @@ module
 
 public import PeluangTest.AlmostSure
 public import PeluangTest.AlmostSure.Deterministic
+public import PeluangTest.BayesFilter
 public import PeluangTest.BayesianInverse
 public import PeluangTest.Causal
 public import PeluangTest.Conditional
@@ -18,6 +19,7 @@ public import PeluangTest.Independence.Semigraphoid
 public import PeluangTest.Instances.FinStoch.AlmostSure
 public import PeluangTest.Instances.FinStoch.AlmostSureDeterministic
 public import PeluangTest.Instances.FinStoch.Basic
+public import PeluangTest.Instances.FinStoch.BayesFilter
 public import PeluangTest.Instances.FinStoch.BayesianInverse
 public import PeluangTest.Instances.FinStoch.Conditional
 public import PeluangTest.Instances.FinStoch.Deterministic

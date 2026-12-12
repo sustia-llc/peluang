@@ -15,8 +15,12 @@ import PeluangLint
 Each `simp` lemma on its own statement and its failure without that lemma, `point_comp_mass` as a
 rewrite and the form `simp` gives the entry of `point x ≫ f`, each theorem applied at variables,
 `getElem?_trajectory_map_comp` at a policy of two actions and each `t` of `0`, `1` and `2`, the
-value `none` of its left side at `t = 3` and at each `t` past the length of a policy, and two
-entries of `table` in `ℚ≥0` by `#guard`.
+value `none` of its left side at `t = 3` and at each `t` past the length of a policy, two
+entries of `table` in `ℚ≥0` by `#guard`, `inferInstance` finding `Deterministic (point k)` at `Y`,
+`H ⊗ Y` and `(H ⊗ Y) ⊗ Z` and failing at `bernoulli`, `inferInstance` failing at
+`point (K := boolObj) true` and finding the instance at `true` ascribed the type
+`boolObj.carrier`, and the theorems of `Hom.ofFamily`,
+`family`, `rolloutParam` and `tableParam` at variables.
 -/
 
 public section
@@ -131,6 +135,69 @@ example {S S' : FinStoch} (s : 𝟙_ FinStoch ⟶ S) (s' : 𝟙_ FinStoch ⟶ S'
       (rollout s (ps.map Prod.fst)).mass PUnit.unit x *
         (rollout s' (ps.map Prod.snd)).mass PUnit.unit x' :=
   rollout_tensorHom_map_mass s s' ps x x'
+
+example (y : Y.carrier) : Deterministic (point y) := inferInstance
+
+example {H : FinStoch} (h : H.carrier) (y : Y.carrier) :
+    Deterministic (point (K := H ⊗ Y) (h, y)) := inferInstance
+
+example {H Z : FinStoch} (h : H.carrier) (y : Y.carrier) (z : Z.carrier) :
+    Deterministic (point (K := (H ⊗ Y) ⊗ Z) ((h, y), z)) := inferInstance
+
+example : Deterministic (point (K := boolObj) true) := by
+  fail_if_success exact inferInstance
+  exact inferInstanceAs (Deterministic (point (K := boolObj) (show boolObj.carrier from true)))
+
+example : ¬ Deterministic bernoulli := by
+  fail_if_success have : Deterministic bernoulli := inferInstance
+  exact not_deterministic_bernoulli
+
+example {U : FinStoch} (B : U.carrier → (S ⟶ S)) (u : U.carrier) (s s' : S.carrier) :
+    (Hom.ofFamily B).mass (u, s) s' = (B u).mass s s' := by
+  simp
+
+example {U : FinStoch} (B : U.carrier → (S ⟶ S)) (u : U.carrier) (s s' : S.carrier) :
+    (Hom.ofFamily B).mass (u, s) s' = (B u).mass s s' := by
+  fail_if_success simp [-ofFamily_mass]
+  simp
+
+example {U : FinStoch} (K : U ⊗ S ⟶ S) (u : U.carrier) (s s' : S.carrier) :
+    (family K u).mass s s' = K.mass (u, s) s' := by
+  simp
+
+example {U : FinStoch} (K : U ⊗ S ⟶ S) (u : U.carrier) (s s' : S.carrier) :
+    (family K u).mass s s' = K.mass (u, s) s' := by
+  fail_if_success simp [-family_mass]
+  simp
+
+example {U : FinStoch} (B : U.carrier → (S ⟶ S)) (u : U.carrier) (s s' : S.carrier) :
+    (Hom.ofFamily B).mass (u, s) s' = (B u).mass s s' :=
+  ofFamily_mass B u s s'
+
+example {U : FinStoch} (K : U ⊗ S ⟶ S) (u : U.carrier) (s s' : S.carrier) :
+    (family K u).mass s s' = K.mass (u, s) s' :=
+  family_mass K u s s'
+
+example {U : FinStoch} (B : U.carrier → (S ⟶ S)) : family (Hom.ofFamily B) = B :=
+  family_ofFamily B
+
+example {U : FinStoch} (K : U ⊗ S ⟶ S) : Hom.ofFamily (family K) = K :=
+  ofFamily_family K
+
+example {U : FinStoch} (s : 𝟙_ FinStoch ⟶ S) (K : U ⊗ S ⟶ S) (us : List U.carrier) :
+    rolloutParam s K us = rollout s (us.map (family K)) :=
+  rolloutParam_eq_rollout s K us
+
+example {U : FinStoch} (s₀ : M.carrier → (𝟙_ FinStoch ⟶ S)) (K : M.carrier → (U ⊗ S ⟶ S))
+    (A : M.carrier → (S ⟶ O)) (pol : P.carrier → List U.carrier) :
+    tableParam s₀ K A pol = table s₀ (fun k => family (K k)) A pol :=
+  tableParam_eq_table s₀ K A pol
+
+example {U : FinStoch} (s₀ : M.carrier → (𝟙_ FinStoch ⟶ S))
+    (B : M.carrier → U.carrier → (S ⟶ S)) (A : M.carrier → (S ⟶ O))
+    (pol : P.carrier → List U.carrier) :
+    table s₀ B A pol = tableParam s₀ (fun k => Hom.ofFamily (B k)) A pol :=
+  table_eq_tableParam s₀ B A pol
 
 set_option linter.hashCommand false in
 #guard
