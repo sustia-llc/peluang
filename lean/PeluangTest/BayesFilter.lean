@@ -51,6 +51,15 @@ example {X Y : C} (f₀ : 𝟙_ C ⟶ X) (g : X ⟶ Y) {u : Y ⊗ (𝟙_ C ⊗ �
       (((β_ (𝟙_ C) Y).hom ▷ 𝟙_ C) ≫ (α_ Y (𝟙_ C) (𝟙_ C)).hom ≫ u) :=
   MarkovCategory.IsConditional.filterStep_zero f₀ g hu
 
+example {X Y : C} (f₀ : 𝟙_ C ⟶ X) (g : X ⟶ Y) {u : Y ⊗ (𝟙_ C ⊗ 𝟙_ C) ⟶ X}
+    {b : (𝟙_ C ⊗ Y) ⊗ 𝟙_ C ⟶ X}
+    (hu : IsConditional ((λ_ (𝟙_ C)).hom ≫ f₀ ≫ Δ[X] ≫ (g ▷ X)) u)
+    (hb : IsConditional ((λ_ (𝟙_ C)).inv ≫ (𝟙_ C ◁ (f₀ ≫ Δ[X] ≫ (g ▷ X))) ≫
+      (α_ (𝟙_ C) Y X).inv) b) :
+    AlmostSurelyEq (f₀ ≫ g ≫ (λ_ Y).inv ≫ (ρ_ (𝟙_ C ⊗ Y)).inv) b
+      (((β_ (𝟙_ C) Y).hom ▷ 𝟙_ C) ≫ (α_ Y (𝟙_ C) (𝟙_ C)).hom ≫ u) :=
+  MarkovCategory.IsConditional.filterStep_zero_as f₀ g hu hb
+
 end Markov
 
 section CopyDiscard
@@ -63,6 +72,12 @@ example {X Y : C} (f₀ : 𝟙_ C ⟶ X) (g : X ⟶ Y) (b : (𝟙_ C ⊗ Y) ⊗ 
       IsBayesianInverse f₀ g ((λ_ Y).inv ≫ (ρ_ (𝟙_ C ⊗ Y)).inv ≫ b) :=
   isConditional_filterStep_zero_iff f₀ g b
 
+example {X Y : C} (f₀ : 𝟙_ C ⟶ X) (g : X ⟶ Y) {b : (𝟙_ C ⊗ Y) ⊗ 𝟙_ C ⟶ X}
+    (hb : IsConditional ((λ_ (𝟙_ C)).inv ≫ (𝟙_ C ◁ (f₀ ≫ Δ[X] ≫ (g ▷ X))) ≫
+      (α_ (𝟙_ C) Y X).inv) b) :
+    IsBayesianInverse f₀ g ((λ_ Y).inv ≫ (ρ_ (𝟙_ C ⊗ Y)).inv ≫ b) :=
+  isBayesianInverse_of_isConditional_filterStep_zero f₀ g hb
+
 example {H Z X Y : C} (h : 𝟙_ C ⟶ H) [Deterministic h] {k : H ⊗ 𝟙_ C ⟶ Z} (f : Z ⟶ X)
     (g : X ⟶ Y) {u : Y ⊗ (H ⊗ 𝟙_ C) ⟶ X} (hu : IsConditional (k ≫ f ≫ Δ[X] ≫ (g ▷ X)) u) :
     IsConditional (((h ≫ (ρ_ H).inv) ≫ k) ≫ f ≫ Δ[X] ≫ (g ▷ X))
@@ -73,5 +88,17 @@ example {H : C} (h : 𝟙_ C ⟶ H) [Deterministic h] : Deterministic (h ≫ (ρ
   inferInstance
 
 end CopyDiscard
+
+section Braided
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory.{v} C] [BraidedCategory C]
+
+example {H X Y : C} (h : 𝟙_ C ⟶ H) (y : 𝟙_ C ⟶ Y) (u : Y ⊗ (H ⊗ 𝟙_ C) ⟶ X) :
+    (λ_ (𝟙_ C)).inv ≫ (h ⊗ₘ y) ≫ (ρ_ (H ⊗ Y)).inv ≫
+        ((β_ H Y).hom ▷ 𝟙_ C) ≫ (α_ Y H (𝟙_ C)).hom ≫ u =
+      y ≫ (ρ_ Y).inv ≫ (Y ◁ (h ≫ (ρ_ H).inv)) ≫ u :=
+  BraidedCategory.filterStep_comp_tensorHom h y u
+
+end Braided
 
 end CategoryTheory

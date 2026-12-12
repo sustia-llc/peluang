@@ -13,6 +13,8 @@ public import Peluang.Instances.FinStoch.Markov
 ## Main results
 
 * `FinStoch.copy_comp_whiskerRight_mass` - the entries of `p ≫ Δ[X] ≫ (f ▷ X)`.
+* `FinStoch.copy_unit_comp_whiskerRight_mass` - the entries of
+  `Δ[𝟙_ FinStoch] ≫ (M ▷ 𝟙_ FinStoch)`.
 * `FinStoch.almostSurelyEq_iff` - `f` and `g` are `p`-almost surely equal iff
   `f.mass x = g.mass x` at every `x` with `p.mass a x ≠ 0` for some `a`.
 
@@ -39,6 +41,18 @@ theorem copy_comp_whiskerRight_mass (p : A ⟶ X) (f : X ⟶ Y) (a y x) :
   change ∑ x₁, p.mass a x₁ * (f.mass x₁ y * (if x₁ = x then 1 else 0)) = _
   simp only [mul_ite, mul_one, mul_zero]
   simp
+
+-- WITNESS: none (entry step; witnessed through filterStep_eq_of_isConditional)
+/-- For a state `M : 𝟙_ FinStoch ⟶ W`, the entry of `Δ[𝟙_ FinStoch] ≫ (M ▷ 𝟙_ FinStoch)` at
+`(w, PUnit.unit)` is the entry of `M` at `w`. -/
+theorem copy_unit_comp_whiskerRight_mass {W : FinStoch} (M : 𝟙_ FinStoch ⟶ W)
+    (w : W.carrier) :
+    (Δ[𝟙_ FinStoch] ≫ (M ▷ 𝟙_ FinStoch)).mass PUnit.unit (w, PUnit.unit) =
+      M.mass PUnit.unit w := by
+  rw [copy_eq_ofFun, ofFun_comp_mass]
+  change M.mass PUnit.unit w *
+    (𝟙 (𝟙_ FinStoch) : 𝟙_ FinStoch ⟶ 𝟙_ FinStoch).mass PUnit.unit PUnit.unit = _
+  simp only [id_mass, ↓reduceIte, mul_one]
 
 /-- For `p : A ⟶ X` and `f g : X ⟶ Y`, `f` and `g` are `p`-almost surely equal iff
 `f.mass x y = g.mass x y` for every `y` and every `x` with `p.mass a x ≠ 0` for some `a`

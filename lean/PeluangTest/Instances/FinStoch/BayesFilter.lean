@@ -46,6 +46,20 @@ example (q : 𝟙_ FinStoch ⟶ Z) (f : Z ⟶ X) (g : X ⟶ Y) (y : Y.carrier) :
     filterStep q f g y = point y ≫ (ρ_ Y).inv ≫ cond (q ≫ f ≫ Δ[X] ≫ (g ▷ X)) :=
   filterStep_eq_cond q f g y
 
+example (q : 𝟙_ FinStoch ⟶ Z) (f : Z ⟶ X) (g : X ⟶ Y) (y : Y.carrier)
+    {c : Y ⊗ 𝟙_ FinStoch ⟶ X} (hc : IsConditional (q ≫ f ≫ Δ[X] ≫ (g ▷ X)) c)
+    (h : ∑ x', g.mass x' y * (q ≫ f).mass PUnit.unit x' ≠ 0) :
+    filterStep q f g y = point y ≫ (ρ_ Y).inv ≫ c :=
+  filterStep_eq_of_isConditional q f g y hc h
+
+example (q : 𝟙_ FinStoch ⟶ Z) (f : Z ⟶ X) (g : X ⟶ Y) (y : Y.carrier) (x : X.carrier)
+    {c : Y ⊗ 𝟙_ FinStoch ⟶ X} (hc : IsConditional (q ≫ f ≫ Δ[X] ≫ (g ▷ X)) c)
+    (h : ∑ x', g.mass x' y * (q ≫ f).mass PUnit.unit x' ≠ 0) :
+    (point y ≫ (ρ_ Y).inv ≫ c).mass PUnit.unit x =
+      g.mass x y * (q ≫ f).mass PUnit.unit x /
+        ∑ x', g.mass x' y * (q ≫ f).mass PUnit.unit x' :=
+  point_comp_isConditional_mass_of_sum_ne_zero q f g y x hc h
+
 example (q : 𝟙_ FinStoch ⟶ Z) (f : Z ⟶ X) (x : X.carrier) :
     (q ≫ f).mass PUnit.unit x = ∑ x', f.mass x' x * q.mass PUnit.unit x' := by
   rw [comp_mass]
