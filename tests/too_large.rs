@@ -37,7 +37,14 @@
 //! the result of `Kernel::from_states` and of `expectation`. Under it,
 //! `trajectory` returns its `Error::NotComposable` on a start whose copy it
 //! refuses, and `table` its `Error::NotParallel` on a policy whose list of
-//! steps it refuses.
+//! steps it refuses. Under it, `filter::step` returns `Error::TooLarge` for
+//! the buffer of its weights and for the buffer of the terms of a sum, and on
+//! inputs whose buffer of weights it refuses, `step` returns its
+//! `Error::NotAState`, its two `Error::NotComposable` and its
+//! `Error::NoSuchObservation`, each before that reservation; on weights with
+//! a left-projection `add` and an input whose weights sum to 0, `step`
+//! returns `Error::NoUniformWeight` with no refusal and `Error::TooLarge`
+//! under it.
 //! `refusing` restores the limit when `op` panics.
 
 use std::alloc::{GlobalAlloc, Layout, System};
@@ -51,6 +58,7 @@ use std::ptr;
 use peluang::conditional::conditional_snd;
 use peluang::error::{Error, Result};
 use peluang::expectation::expectation;
+use peluang::filter::step;
 use peluang::finset::{Factor, FinObj};
 use peluang::independence::is_cond_independent_state;
 use peluang::kernel::Kernel;
@@ -693,6 +701,142 @@ fn expectation_reports_a_refused_reservation() -> Result<()> {
         got.as_ref().is_ok_and(Vec::is_empty),
         "expectation over {REFUSED} outcomes on an empty domain: expected no entry, observed \
          {got:?}"
+    );
+    Ok(())
+}
+
+/// `filter::step` returns `Error::TooLarge` for `1 * REFUSED` on the prior
+/// `I → [1]`, `f : [1] → [REFUSED]` and `g : [REFUSED] → [2]`, the buffer of
+/// its weights, and for `REFUSED * 1` on the prior `I → [REFUSED]`,
+/// `f : [REFUSED] → [2]` and `g = 𝟙 [2]`, the buffer of the terms of a sum.
+#[test]
+fn step_reports_a_refused_reservation() -> Result<()> {
+    let (one, two, wide) = (FinObj::new(1), FinObj::new(2), FinObj::new(REFUSED));
+    let prior = point_mass(one.clone())?;
+    let f = Kernel::<Exact>::from_fn(one, wide.clone(), |_| 0)?;
+    let g = Kernel::<Exact>::from_fn(wide.clone(), two.clone(), |_| 0)?;
+    assert_refused(
+        "step, buffer of the weights",
+        &refusing(|| step(&prior, &f, &g, 0)),
+        1,
+        REFUSED,
+    );
+    let prior = point_mass(wide.clone())?;
+    let f = Kernel::<Exact>::from_fn(wide, two.clone(), |_| 0)?;
+    let g = Kernel::<Exact>::identity(&two)?;
+    assert_refused(
+        "step, buffer of the terms",
+        &refusing(|| step(&prior, &f, &g, 0)),
+        REFUSED,
+        1,
+    );
+    Ok(())
+}
+
+/// With `f : [1] → [REFUSED]` and `g : [REFUSED] → [2]`, on which `step`
+/// refuses the buffer of its weights: `step` returns `Error::NotAState` on
+/// the prior `[1] → [1]`, `Error::NotComposable` on the prior `I → [2]`,
+/// `Error::NotComposable` on the observation kernel `[3] → [2]` and
+/// `Error::NoSuchObservation` on the observation 2, each before that
+/// reservation.
+#[test]
+fn step_rejects_before_it_reserves() -> Result<()> {
+    let (one, two, three) = (FinObj::new(1), FinObj::new(2), FinObj::new(3));
+    let wide = FinObj::new(REFUSED);
+    let prior = point_mass(one.clone())?;
+    let f = Kernel::<Exact>::from_fn(one.clone(), wide.clone(), |_| 0)?;
+    let g = Kernel::<Exact>::from_fn(wide.clone(), two.clone(), |_| 0)?;
+    let not_a_state = Kernel::<Exact>::identity(&one)?;
+    let far = point_mass(two.clone())?;
+    let narrow = Kernel::<Exact>::from_fn(three.clone(), two, |_| 0)?;
+    assert_not_a_state(
+        "step([1] → [1], f, g, 0)",
+        &refusing(|| step(&not_a_state, &f, &g, 0)),
+        &one,
+    );
+    assert_not_composable(
+        "step(I → [2], f, g, 0)",
+        &refusing(|| step(&far, &f, &g, 0)),
+        &FinObj::new(2),
+        &one,
+    );
+    assert_not_composable(
+        "step(prior, f, [3] → [2], 0)",
+        &refusing(|| step(&prior, &f, &narrow, 0)),
+        &wide,
+        &three,
+    );
+    let got = refusing(|| step(&prior, &f, &g, 2));
+    assert!(
+        matches!(
+            got,
+            Err(Error::NoSuchObservation {
+                observation: 2,
+                observations: 2
+            })
+        ),
+        "step(prior, f, g, 2): expected NoSuchObservation {{ observation: 2, observations: 2 }}, \
+         observed {got:?}"
+    );
+    Ok(())
+}
+
+/// Exact weights whose `add` is left projection.
+#[derive(Clone, Debug, PartialEq)]
+struct LeftProj(Exact);
+
+impl Prob for LeftProj {
+    fn zero() -> Self {
+        LeftProj(Exact::zero())
+    }
+
+    fn one() -> Self {
+        LeftProj(Exact::one())
+    }
+
+    fn add(&self, _other: &Self) -> Self {
+        self.clone()
+    }
+
+    fn mul(&self, other: &Self) -> Self {
+        LeftProj(self.0.mul(&other.0))
+    }
+
+    fn div_checked(&self, other: &Self) -> Option<Self> {
+        self.0.div_checked(&other.0).map(LeftProj)
+    }
+
+    fn is_nonneg(&self) -> bool {
+        self.0.is_nonneg()
+    }
+
+    fn approx_eq(&self, other: &Self) -> bool {
+        self.0.approx_eq(&other.0)
+    }
+}
+
+/// On `LeftProj` weights, with the prior the point at 0 of `[1]`, `f` and
+/// `g` the constant kernels `[1] → [REFUSED]` and `[REFUSED] → [2]` at 0,
+/// and the observation 1, whose weights sum to 0: `step` returns
+/// `Error::NoUniformWeight { card: REFUSED }`, and under the refusing
+/// allocator `Error::TooLarge` for `1 * REFUSED`.
+#[test]
+fn step_reports_a_refused_reservation_before_no_uniform_weight() -> Result<()> {
+    let (unit, one, wide) = (FinObj::unit(), FinObj::new(1), FinObj::new(REFUSED));
+    let prior = Kernel::<LeftProj>::from_fn(unit, one.clone(), |_| 0)?;
+    let f = Kernel::<LeftProj>::from_fn(one, wide.clone(), |_| 0)?;
+    let g = Kernel::<LeftProj>::from_fn(wide, FinObj::new(2), |_| 0)?;
+    let got = step(&prior, &f, &g, 1);
+    assert!(
+        matches!(got, Err(Error::NoUniformWeight { card }) if card == REFUSED),
+        "step on left-projection add with no refusal: expected NoUniformWeight {{ card: \
+         {REFUSED} }}, observed {got:?}"
+    );
+    assert_refused(
+        "step on left-projection add, buffer of the weights",
+        &refusing(|| step(&prior, &f, &g, 1)),
+        1,
+        REFUSED,
     );
     Ok(())
 }

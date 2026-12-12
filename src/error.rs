@@ -93,7 +93,7 @@ pub enum Error {
     /// `prob_space::is_state_preserving` or
     /// `independence::is_cond_independent_state` a `psi`, or
     /// `kernel::Kernel::from_states` a state, or `rollout::table` a start
-    /// state, whose domain is not the unit object.
+    /// state, or `filter::step` a `prior`, whose domain is not the unit object.
     #[error("domain {domain:?} is not the unit object")]
     NotAState {
         /// The domain of that kernel.
@@ -129,11 +129,13 @@ pub enum Error {
     },
 
     /// `conditional::conditional` or `conditional::conditional_snd` met a
-    /// zero-mass column and `Prob::div_checked` returned `None` on `P::one()`
-    /// over `P::one()` added `card` times.
+    /// zero-mass column, or `filter::step` a zero sum of its weights, and
+    /// `Prob::div_checked` returned `None` on `P::one()` over `P::one()` added
+    /// `card` times.
     #[error("no uniform weight over {card} outputs")]
     NoUniformWeight {
-        /// The cardinality of the conditional's codomain.
+        /// The cardinality of the codomain of the conditional, or of the
+        /// state that `filter::step` returns.
         card: usize,
     },
 
@@ -196,6 +198,16 @@ pub enum Error {
         action: usize,
         /// The count of transitions of the model.
         actions: usize,
+    },
+
+    /// `filter::step` received an observation that is not below the
+    /// cardinality of the codomain of the observation kernel.
+    #[error("observation {observation} is not below the count {observations} of observations")]
+    NoSuchObservation {
+        /// The observation received.
+        observation: usize,
+        /// The cardinality of the codomain of the observation kernel.
+        observations: usize,
     },
 
     /// `expectation::expectation` received a value that fails
