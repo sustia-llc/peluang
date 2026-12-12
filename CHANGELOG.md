@@ -13,7 +13,7 @@ git tag is the authoritative pin.
   In a Markov category, `IsConditional.filterStep_as` (Prop. 4.2,
   eq. (4.3)) and `IsConditional.filterStep_zero_as` (eq. (4.4)). In a
   copy-discard category, `isBayesianInverse_of_isConditional_filterStep_zero`
-  (eq. (4.4)) and its converse in `isConditional_filterStep_zero_iff`, and
+  (the sentence after eq. (4.4)) and its converse in `isConditional_filterStep_zero_iff`, and
   `IsConditional.instFilterStep`, the step at a deterministic point
   (Prop. 4.7, eq. (4.5)). In a braided category,
   `filterStep_comp_tensorHom`, the evaluation at a point (Def. 4.6).
@@ -66,8 +66,9 @@ git tag is the authoritative pin.
   composite, and `bayes::bayesian_inverse` builds its joint with
   `copy_then` ([#41](https://github.com/sustia-llc/peluang/issues/41)).
   `copy_then`, `copy_comp_natural` and `copy_comp_natural_as` return `Ok`
-  on a point into `[2^19]` and on the discard of `[2^19]`, where the
-  `copy(X)` composite returned `Error::TooLarge`.
+  on a point into `[2^19]`, and `copy_comp_natural` and
+  `copy_comp_natural_as` on the discard of `[2^19]`, where the `copy`
+  composite returned `Error::TooLarge`.
 - `THEOREM_MAP.md` admits anchors of arXiv:2401.14669v3, with the PDF page
   in parentheses.
 - The 26 files that the plugin `lean-bridge` writes are those of version

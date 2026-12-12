@@ -357,7 +357,7 @@ fn witness_of_family_family() -> Result<()> {
     assert_kernel("of_family(family(K))", &observed, &k);
     let other = replace_column(&k, 5, &[r(3, 5), r(2, 5)])?;
     assert_differs(
-        "control: of_family(family(K)) against K with (3/5, 2/5) at (2, 1)",
+        "control: of_family(family(K)) against K with column (3/5, 2/5) at input (2, 1)",
         &observed,
         &other,
     );
