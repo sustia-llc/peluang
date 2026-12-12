@@ -46,8 +46,8 @@
 //! returns `Error::NoUniformWeight` with no refusal and `Error::TooLarge`
 //! under it. Under it, `information_flow::copy_then`,
 //! `information_flow::copy_comp_natural` and `bayes::bayesian_inverse` return
-//! `Error::TooLarge` for the buffer of the result of `copy_then` on
-//! `g : I → [1]` and `h : [1] → [REFUSED]`.
+//! `Error::TooLarge` for the buffer of the result of `copy_then` on the state
+//! `g : I → [8]` at 0 and `h = 𝟙 [8]`, where `8 * 8` is `REFUSED`.
 //! `refusing` restores the limit when `op` panics.
 
 use std::alloc::{GlobalAlloc, Layout, System};
@@ -738,31 +738,32 @@ fn step_reports_a_refused_reservation() -> Result<()> {
     Ok(())
 }
 
-/// With `g` the state `I → [1]` and `h : [1] → [REFUSED]`: `copy_then`,
-/// `copy_comp_natural` and `bayesian_inverse` on `(g, h)` return
-/// `Error::TooLarge` for `1 * REFUSED`, the buffer of the result of
-/// `copy_then`.
+/// With `g` the state `I → [8]` at 0 and `h = 𝟙 [8]`, where `8 * 8` is
+/// `REFUSED`: `copy_then`, `copy_comp_natural` and `bayesian_inverse` on
+/// `(g, h)` return `Error::TooLarge` for `1 * (8 * 8)`, the buffer of the
+/// result of `copy_then`.
 #[test]
 fn copy_then_reports_a_refused_reservation() -> Result<()> {
-    let g = point_mass(FinObj::new(1))?;
-    let h = Kernel::<Exact>::from_fn(FinObj::new(1), FinObj::new(REFUSED), |_| 0)?;
+    let eight = FinObj::new(8);
+    let g = point_mass(eight.clone())?;
+    let h = Kernel::<Exact>::identity(&eight)?;
     assert_refused(
         "copy_then, result buffer",
         &refusing(|| copy_then(&g, &h)),
         1,
-        REFUSED,
+        8 * 8,
     );
     assert_refused(
         "copy_comp_natural, result buffer of copy_then",
         &refusing(|| copy_comp_natural(&g, &h)),
         1,
-        REFUSED,
+        8 * 8,
     );
     assert_refused(
         "bayesian_inverse, result buffer of copy_then",
         &refusing(|| bayesian_inverse(&g, &h)),
         1,
-        REFUSED,
+        8 * 8,
     );
     Ok(())
 }
