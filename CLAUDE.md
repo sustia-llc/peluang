@@ -31,7 +31,9 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
   `python3 -I scripts/test_print_axioms.py`,
   `python3 -I scripts/test_check_lean_source.py`,
   `python3 -I scripts/test_probe_selftest.py`,
-  `python3 -I scripts/test_check_lake_log.py`, then
+  `python3 -I scripts/test_check_lake_log.py`,
+  `python3 -I scripts/test_check_fingerprints.py`,
+  `python3 -I scripts/test_fingerprint_selftest.py`, then
   `python3 -I scripts/check_theorem_map.py`.
   The plugin `lean-bridge` writes these files: the files `scripts/*.py`,
   the linter `lean/PeluangLint.lean`, `Audit.lean`, `Lint.lean` and
@@ -108,6 +110,19 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
      failure for exactly its six kind plants: an `opaque` declaration, two
      `partial def`, an `unsafe def`, a definition with `@[implemented_by]`
      and a definition with `@[extern]` (the tree is restored afterwards).
+  6. `python3 -I scripts/check_fingerprints.py` (needs step 2): one line
+     per statement of the closure of the `THEOREM_MAP.md` rows (the id,
+     the kind, a hash of the statement and its print) equals its line of
+     the tracked file `THEOREM_MAP.lock`; its ok line is
+     `check_fingerprints: ok (<n> line(s))`. Then
+     `python3 -I scripts/fingerprint_selftest.py`: a planted module with a
+     changed hypothesis, binder kind and definition value gives three
+     `changed` lines, and a changed binder name none (the tree is restored
+     afterwards). `THEOREM_MAP.lock` is not edited by hand. A new or
+     changed statement is written with
+     `scripts/check_fingerprints.py --accept <id>[,<id>…]` after its row is
+     read against its anchor and its witness is falsified; `--refresh`
+     rewrites stale lines and the header.
 - Pin: `lean/lean-toolchain` `leanprover/lean4:v4.36.0`; `lean/lakefile.lean`
   Mathlib `@ git "v4.36.0"`; `lean/lake-manifest.json` Mathlib rev
   `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`.
@@ -129,6 +144,8 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
 4. Falsify the witness: perturb the engine, see the test fail with observed vs
    expected in the message, restore.
 5. `scripts/check_theorem_map.py` green.
+6. `scripts/check_fingerprints.py --accept <id>` for each new or changed
+   statement, then gate 6 green.
 
 ## Conventions
 
@@ -160,7 +177,8 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
 - `scripts/print_axioms.py` audits the oleans on disk; it refuses to run
   when `lake build --no-build Peluang PeluangLint` reports the build stale
   (a probe on a stale build audits deleted or edited sources).
-  `scripts/probe_selftest.py` builds `PeluangLint` before it plants its
+  `scripts/check_fingerprints.py` and `scripts/fingerprint_selftest.py`
+  refuse a stale build in the same way. `scripts/probe_selftest.py` builds `PeluangLint` before it plants its
   module.
 - `lean_lib Peluang` takes the default root; an `.andSubmodules` glob
   fails the build while `lean/Peluang/` does not exist. Every file under
