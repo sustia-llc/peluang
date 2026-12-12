@@ -44,7 +44,10 @@
 //! `Error::NoSuchObservation`, each before that reservation; on weights with
 //! a left-projection `add` and an input whose weights sum to 0, `step`
 //! returns `Error::NoUniformWeight` with no refusal and `Error::TooLarge`
-//! under it.
+//! under it. Under it, `information_flow::copy_then`,
+//! `information_flow::copy_comp_natural` and `bayes::bayesian_inverse` return
+//! `Error::TooLarge` for the buffer of the result of `copy_then` on
+//! `g : I → [1]` and `h : [1] → [REFUSED]`.
 //! `refusing` restores the limit when `op` panics.
 
 use std::alloc::{GlobalAlloc, Layout, System};
@@ -55,12 +58,14 @@ use std::fmt::Debug;
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::ptr;
 
+use peluang::bayes::bayesian_inverse;
 use peluang::conditional::conditional_snd;
 use peluang::error::{Error, Result};
 use peluang::expectation::expectation;
 use peluang::filter::step;
 use peluang::finset::{Factor, FinObj};
 use peluang::independence::is_cond_independent_state;
+use peluang::information_flow::{copy_comp_natural, copy_then};
 use peluang::kernel::Kernel;
 use peluang::markov::{Compose, Tensor};
 use peluang::prob::{Exact, Prob};
@@ -729,6 +734,35 @@ fn step_reports_a_refused_reservation() -> Result<()> {
         &refusing(|| step(&prior, &f, &g, 0)),
         REFUSED,
         1,
+    );
+    Ok(())
+}
+
+/// With `g` the state `I → [1]` and `h : [1] → [REFUSED]`: `copy_then`,
+/// `copy_comp_natural` and `bayesian_inverse` on `(g, h)` return
+/// `Error::TooLarge` for `1 * REFUSED`, the buffer of the result of
+/// `copy_then`.
+#[test]
+fn copy_then_reports_a_refused_reservation() -> Result<()> {
+    let g = point_mass(FinObj::new(1))?;
+    let h = Kernel::<Exact>::from_fn(FinObj::new(1), FinObj::new(REFUSED), |_| 0)?;
+    assert_refused(
+        "copy_then, result buffer",
+        &refusing(|| copy_then(&g, &h)),
+        1,
+        REFUSED,
+    );
+    assert_refused(
+        "copy_comp_natural, result buffer of copy_then",
+        &refusing(|| copy_comp_natural(&g, &h)),
+        1,
+        REFUSED,
+    );
+    assert_refused(
+        "bayesian_inverse, result buffer of copy_then",
+        &refusing(|| bayesian_inverse(&g, &h)),
+        1,
+        REFUSED,
     );
     Ok(())
 }

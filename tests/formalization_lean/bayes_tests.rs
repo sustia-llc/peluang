@@ -710,8 +710,7 @@ fn bayesian_inverse_rejects_a_one_element_domain_that_is_not_the_unit() -> Resul
     Ok(())
 }
 
-/// `[2^19]`, where `Kernel::copy` returns `Error::TooLarge` for `2^19 * 2^38`
-/// weights.
+/// `[2^19]`.
 fn wide() -> FinObj {
     FinObj::new(1 << 19)
 }

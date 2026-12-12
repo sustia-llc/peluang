@@ -98,8 +98,7 @@ fn information_flow_functions_return_not_composable_on_a_domain_mismatch() -> Re
     Ok(())
 }
 
-/// `[2^19]`, where `Kernel::copy` returns `Error::TooLarge` for `2^19 * 2^38`
-/// weights.
+/// `[2^19]`.
 fn wide() -> FinObj {
     FinObj::new(1 << 19)
 }

@@ -192,7 +192,7 @@ fn witness_is_conditional_filter_step_as() -> Result<()> {
     );
     let other = replace_column(&b, 0, &[r(1, 1), r(0, 1)])?;
     assert_as_equal(
-        "control: as_equal(Δ[I] ≫ (marginalFst psi' ▷ I), b with (0, 0) at (1, 0), u reordered)",
+        "control: as_equal(Δ[I] ≫ (marginalFst psi' ▷ I), b with (1, 0) at (0, 0), u reordered)",
         &marginal,
         &other,
         &reordered,
