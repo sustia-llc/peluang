@@ -169,6 +169,28 @@ no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
   that is the rollout from `s₀ k` of the transitions `B k u` for the actions
   `u` of `pol π`, followed by `A k`. The table of the policies cut to their
   first `t` actions has the rollout of the first `t` transitions there.
+  `point k` is deterministic, by an instance. `Hom.ofFamily B : U ⊗ S ⟶ S`
+  has at `(u, s)` the column of `B u` at `s`, and `family K u : S ⟶ S` is
+  `K` at the action `u`; the two are inverse to each other. `rolloutParam`
+  and `tableParam` are the rollout and the table over a kernel
+  `U ⊗ S ⟶ S`, and equal the rollout and the table of its family.
+- One step of the Bayes filter of arXiv:2401.14669v3, with the observations
+  before the step as one object `H`. In a Markov category, for a conditional
+  `k` of `ψ : A ⟶ H ⊗ Z` on `H` and a conditional `u` of
+  `k ≫ f ≫ Δ[X] ≫ (g ▷ X)` on `Y`, every conditional of the joint at the
+  next step on `H ⊗ Y` is almost surely equal to `u` with its inputs
+  reordered (Prop. 4.2, eq. (4.3)); at `t = 0`, every conditional of the
+  joint is `f₀ ≫ g`-almost surely equal to it (eq. (4.4)). In a
+  copy-discard category, a conditional of the joint at `t = 0` gives a
+  Bayesian inverse of `g` with respect to `f₀`, and the step precomposed
+  with a deterministic point of `H` is a conditional of the joint at that
+  point (Prop. 4.7, eq. (4.5)). In a braided category, the reordered `u`
+  evaluated at `(h, y)` is `u` evaluated at `y` and `h` (Def. 4.6). In
+  FinStoch, for every conditional `c` of `q ≫ f ≫ Δ[X] ≫ (g ▷ X)` on `Y`
+  and a `y` where the sum `Σ_x g(y|x)·(q ≫ f)(x)` is not 0,
+  `point y ≫ (ρ_ Y).inv ≫ c` has the entries of eq. (4.8) and equals
+  `filterStep q f g y := point y ≫ bayesInv (q ≫ f) g`; where the sum is 0,
+  `filterStep` is the uniform state.
 - In FinStoch, `expectAt f c x` is the sum over `y` of `f.mass x y * c y`, for
   `c : Y.carrier → ℚ`, and `expect p c` is that sum for a state `p`. The
   expectation under `f ≫ g` is the expectation under `f` of the expectations
@@ -182,8 +204,8 @@ no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
   `(x, a)` is `f.mass a (x, y) / ∑ y', f.mass a (x, y')` when that sum is not
   0, and `1 / |Y|` when it is 0 (Example 11.6).
 
-At `v0.5.9`, `THEOREM_MAP.md` has 128 rows that pair a Lean id with a Rust test.
-The crate has 326 tests with all features on.
+At `v0.5.10`, `THEOREM_MAP.md` has 142 rows that pair a Lean id with a Rust test.
+The crate has 353 tests with all features on.
 
 [![Mathlib classes and the main peluang declarations](docs/diagrams/lean-1-classes.svg)](docs/diagrams/lean-1-classes.svg)
 
@@ -202,6 +224,8 @@ The crate has 326 tests with all features on.
   - `almost_sure.rs`: `as_equal`.
   - `conditional.rs`: `conditional` and `conditional_snd`.
   - `bayes.rs`: `bayesian_inverse` and `is_bayesian_inverse`.
+  - `filter.rs`: `step`, one prediction and update step of the Bayes
+    filter.
   - `independence.rs`: `is_independent`, `cond_indep_form` and
     `is_cond_independent_state`.
   - `information_flow.rs`: `copy_then`, `copy_comp_natural` and
@@ -220,6 +244,9 @@ The crate has 326 tests with all features on.
   `tests/fixtures/aif-v0.16.0-policy.tsv`, reference values of the crate
   `aif` 0.16.0 ([`sustia-llc/tira`](https://github.com/sustia-llc/tira), tag
   `aif-v0.16.0`) for 240 models.
+- `tests/oracle_filter.rs`: `filter::step` against
+  `tests/fixtures/aif-v0.16.0-filter.tsv`, 690 beliefs of the same crate
+  after one step of its state update, within `1/10^12`.
 - `tests/table_composite.rs`: `rollout::table` against a composite of
   structure maps at one size.
 - `THEOREM_MAP.md`: Lean theorem → Rust test → anchor.
