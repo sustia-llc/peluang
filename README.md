@@ -260,6 +260,20 @@ The crate has 326 tests with all features on.
 - `scripts/check_lake_log.py`: `warning:` lines, `error:` lines and the
   count of audit lines in a `lake build` log, with the library names from
   `lean/lakefile.lean`.
+- `THEOREM_MAP.lock`: one line per statement of the closure of the
+  `THEOREM_MAP.md` rows, with its id, its kind, a hash of the statement and
+  its print, under a header with the Lean and Mathlib pin.
+- `scripts/check_fingerprints.py`: the lines of the closure, computed from
+  the built library, against `THEOREM_MAP.lock`. A difference is one
+  failure line in the state `no tracked line`, `changed`, `stale`,
+  `no statement` or `malformed`. `--init`, `--accept <id>[,<id>…]` and
+  `--refresh` write the file; `--show <id>[,<id>…]` prints a statement.
+  Its hash functions are from CausalSmith, under Apache-2.0
+  (`THIRD-PARTY.md`).
+- `scripts/fingerprint_selftest.py`: `check_fingerprints.py` against a
+  planted module whose hypothesis, binder kind and definition value are
+  changed, each a `changed` line, and whose binder name is changed, no
+  line.
 - `lean/PeluangLint.lean`: build-time linter for `lean/PeluangTest`. In a
   `PeluangTest` module that imports it, an example with an axiom outside
   the allowlist is a build error. A command that adds a constant is also
@@ -328,6 +342,8 @@ python3 -I scripts/test_print_axioms.py
 python3 -I scripts/test_check_lean_source.py
 python3 -I scripts/test_probe_selftest.py
 python3 -I scripts/test_check_lake_log.py
+python3 -I scripts/test_check_fingerprints.py
+python3 -I scripts/test_fingerprint_selftest.py
 python3 -I scripts/check_lean_source.py
 python3 -I scripts/check_theorem_map.py
 # Lean (every lake command runs with lean/ as the working directory)
@@ -338,6 +354,8 @@ env -C lean lake build > /tmp/lake-build.log 2>&1
 python3 -I scripts/check_lake_log.py /tmp/lake-build.log   # must exit 0
 python3 -I scripts/print_axioms.py
 python3 -I scripts/probe_selftest.py
+python3 -I scripts/check_fingerprints.py
+python3 -I scripts/fingerprint_selftest.py
 ```
 
 ## Examples
