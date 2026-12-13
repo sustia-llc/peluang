@@ -23,7 +23,10 @@
 //! other factors, and for the buffers of the result and of the terms, and
 //! `independence::is_cond_independent_state` returns it for the list of the
 //! indices of its three lists and for the result buffer of its first marginal.
-//! Under it, `rollout::trajectory` returns `Error::TooLarge` for the list of
+//! Under it, `Kernel::select` and `independence::cond_indep_asym_form` return
+//! `Error::TooLarge` for the buffer of the result, and
+//! `independence::is_cond_independent_asym` for the buffer of the result of
+//! its `select`. Under it, `rollout::trajectory` returns `Error::TooLarge` for the list of
 //! its entries and for the copy of the start, `Kernel::from_states` for the
 //! buffer of the result, `rollout::table` for the list of the steps of a
 //! policy and for the list of its columns, and `expectation::expectation` for
@@ -64,7 +67,9 @@ use peluang::error::{Error, Result};
 use peluang::expectation::expectation;
 use peluang::filter::step;
 use peluang::finset::{Factor, FinObj};
-use peluang::independence::is_cond_independent_state;
+use peluang::independence::{
+    cond_indep_asym_form, is_cond_independent_asym, is_cond_independent_state,
+};
 use peluang::information_flow::{copy_comp_natural, copy_then};
 use peluang::kernel::Kernel;
 use peluang::markov::{Compose, Tensor};
@@ -592,6 +597,37 @@ fn trajectory_from_states_table_and_expectation_reject_before_they_reserve() -> 
         ),
         "expectation([REFUSED] → I, no value): expected ValueLength {{ expected: 1, found: 0 }}, \
          observed {got:?}"
+    );
+    Ok(())
+}
+
+/// `Kernel::select` at `[0]` and `is_cond_independent_asym` at `[0]`, `[]`,
+/// `[1]` on `I → [REFUSED] ⊗ [1]`, and `cond_indep_asym_form` on
+/// `b : I → [REFUSED]` and `h : I → [1]`, return `Error::TooLarge` for
+/// `1 * REFUSED`, the buffer of the result of `select` and of
+/// `cond_indep_asym_form`.
+#[test]
+fn select_and_def_20_report_a_refused_reservation() -> Result<()> {
+    let (one, wide) = (FinObj::new(1), FinObj::new(REFUSED));
+    let wide_first = point_mass(wide.tensor(&one)?)?;
+    let (b, h) = (point_mass(wide)?, point_mass(one)?);
+    for (route, got) in [
+        (
+            "select, result buffer",
+            refusing(|| wide_first.select(&[0])),
+        ),
+        (
+            "cond_indep_asym_form, result buffer",
+            refusing(|| cond_indep_asym_form(&b, &h)),
+        ),
+    ] {
+        assert_refused(route, &got, 1, REFUSED);
+    }
+    assert_refused(
+        "is_cond_independent_asym, result buffer of select",
+        &refusing(|| is_cond_independent_asym(&wide_first, &[0], &[], &[1])),
+        1,
+        REFUSED,
     );
     Ok(())
 }

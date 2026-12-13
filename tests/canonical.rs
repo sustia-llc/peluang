@@ -5,7 +5,10 @@
 //! composition and tensor at literals, `is_deterministic`, `is_independent` at
 //! a two-input kernel and at a 3×2 state, the rejection of a
 //! wrong split by `is_independent` and of misaligned domains by
-//! `cond_indep_form`, results across `PAR_THRESHOLD`, size
+//! `cond_indep_form`, the rejections of `Kernel::select`,
+//! `cond_indep_asym_form` and `is_cond_independent_asym` in their order,
+//! `Kernel::select` at an empty domain and at the empty list,
+//! results across `PAR_THRESHOLD`, size
 //! errors, the post's eq. (9), and the rejections of `rollout::trajectory`,
 //! `Kernel::from_states`, `rollout::table`, `expectation::expectation` and
 //! `filter::step`, each with its fields and in the order of its tests, and
@@ -700,7 +703,9 @@ mod kernels {
     use peluang::deterministic::is_deterministic;
     use peluang::error::{Error, Result};
     use peluang::finset::FinObj;
-    use peluang::independence::{cond_indep_form, is_independent};
+    use peluang::independence::{
+        cond_indep_asym_form, cond_indep_form, is_cond_independent_asym, is_independent,
+    };
     use peluang::kernel::Kernel;
     use peluang::markov::{Compose, Tensor};
     use peluang::prob::{Exact, PAR_THRESHOLD, Prob};
@@ -1176,6 +1181,184 @@ mod kernels {
                 "cond_indep_form(h, del, del), {route}: expected NotComposable {{ codomain: {codomain:?}, domain: {domain:?} }}, observed {got:?}"
             );
         }
+        Ok(())
+    }
+
+    /// `TooLarge` for `fst * snd` with no reservation source, naming `call`.
+    #[track_caller]
+    fn assert_overflow<T: std::fmt::Debug>(call: &str, got: &Result<T>, fst: usize, snd: usize) {
+        assert!(
+            matches!(got, Err(Error::TooLarge { fst: a, snd: b, source: None }) if *a == fst && *b == snd),
+            "{call}: expected TooLarge {{ fst: {fst}, snd: {snd}, source: None }}, observed {got:?}"
+        );
+    }
+
+    /// `NotAFactorList` with `cod` and `list`, naming `call`.
+    #[track_caller]
+    fn assert_factor_list<T: std::fmt::Debug>(
+        call: &str,
+        got: &Result<T>,
+        cod: &FinObj,
+        list: &[usize],
+    ) {
+        assert!(
+            matches!(got, Err(Error::NotAFactorList { codomain, list: found })
+                if codomain == cod && found == list),
+            "{call}: expected NotAFactorList {{ codomain: {cod:?}, list: {list:?} }}, observed {got:?}"
+        );
+    }
+
+    /// With `huge = 2^40`: `Kernel::select` returns `Error::NotAFactorList`
+    /// with the codomain and the whole list on `T ⊗ S` at `[1, 2]` and on the
+    /// empty-domain kernel to `[huge]` at `[0, 0, 1]`, where `[0, 0]` alone
+    /// overflows, and `Error::TooLarge` for `huge * huge` on that kernel at
+    /// `[0, 0]`.
+    #[test]
+    fn select_rejects_each_input_in_order() -> Result<()> {
+        let ts = obj_t()?.tensor(&obj_s()?)?;
+        let joint = Kernel::state(ts.clone(), vec![r(1, 4); 4])?;
+        assert_factor_list(
+            "select(I → T ⊗ S, [1, 2])",
+            &joint.select(&[1, 2]),
+            &ts,
+            &[1, 2],
+        );
+        let huge = 1_usize << 40;
+        let wide = FinObj::new(huge);
+        let empty = Kernel::<Exact>::new(FinObj::new(0), wide.clone(), Vec::new())?;
+        assert_factor_list(
+            "select(∅ → [2^40], [0, 0, 1])",
+            &empty.select(&[0, 0, 1]),
+            &wide,
+            &[0, 0, 1],
+        );
+        assert_overflow(
+            "select(∅ → [2^40], [0, 0])",
+            &empty.select(&[0, 0]),
+            huge,
+            huge,
+        );
+        Ok(())
+    }
+
+    /// With `huge = 2^40`: `Kernel::select` on the empty-domain kernel to
+    /// `[huge]` at `[0]` is that kernel, with no weight; on a kernel
+    /// `[2] → [3]` at the empty list it is the kernel into `FinObj::unit()`
+    /// whose weight at each input is 1, its column's sum.
+    #[test]
+    fn select_at_an_empty_domain_and_at_the_empty_list() -> Result<()> {
+        let huge = 1_usize << 40;
+        let empty = Kernel::<Exact>::new(FinObj::new(0), FinObj::new(huge), Vec::new())?;
+        match empty.select(&[0]) {
+            Ok(got) => assert_kernel("select(∅ → [2^40], [0])", &got, &empty),
+            Err(e) => panic!(
+                "select(∅ → [2^40], [0]): expected Ok({}), observed Err({e:?})",
+                show(&empty)
+            ),
+        }
+        let k = lit(
+            FinObj::new(2),
+            FinObj::new(3),
+            &[&[r(1, 2), r(1, 4), r(1, 4)], &[r(0, 1), r(1, 3), r(2, 3)]],
+        )?;
+        let expected = Kernel::new(FinObj::new(2), FinObj::unit(), vec![r(1, 1), r(1, 1)])?;
+        match k.select(&[]) {
+            Ok(got) => assert_kernel("select([2] → [3], [])", &got, &expected),
+            Err(e) => panic!(
+                "select([2] → [3], []): expected Ok({}), observed Err({e:?})",
+                show(&expected)
+            ),
+        }
+        Ok(())
+    }
+
+    /// `cond_indep_asym_form` returns `Error::NotComposable` with the codomain
+    /// of `b` and the domain of `h` on `b : I → T ⊗ S` with `h` on `S`, on `T`
+    /// with an extra factor, and, ahead of an overflow of `2 * 2^63`, on the
+    /// empty-domain `b : ∅ → [2^63]` with `h : [2] → [2]`; then
+    /// `Error::TooLarge` for `2 * 2^63` on that `b` with the state
+    /// `h : I → [2]`.
+    #[test]
+    fn cond_indep_asym_form_rejects_each_input_in_order() -> Result<()> {
+        let (t, sp) = (obj_t()?, obj_s()?);
+        let ts = t.tensor(&sp)?;
+        let b = Kernel::state(ts.clone(), vec![r(1, 4); 4])?;
+        let tsw = ts.tensor(&obj_w()?)?;
+        for (route, h_dom) in [("h on S", &sp), ("h on T ⊗ S ⊗ W", &tsw)] {
+            let hk = Kernel::<Exact>::del(h_dom)?;
+            let got = cond_indep_asym_form(&b, &hk);
+            assert!(
+                matches!(&got, Err(Error::NotComposable { codomain, domain })
+                    if *codomain == ts && domain == h_dom),
+                "cond_indep_asym_form(I → T ⊗ S, del), {route}: expected NotComposable {{ \
+                 codomain: {ts:?}, domain: {h_dom:?} }}, observed {got:?}"
+            );
+        }
+        let (huge, two) = (1_usize << 63, FinObj::new(2));
+        let wide = FinObj::new(huge);
+        let empty = Kernel::<Exact>::new(FinObj::new(0), wide.clone(), Vec::new())?;
+        let got = cond_indep_asym_form(&empty, &Kernel::identity(&two)?);
+        assert!(
+            matches!(&got, Err(Error::NotComposable { codomain, domain })
+                if *codomain == wide && *domain == two),
+            "cond_indep_asym_form(∅ → [2^63], 𝟙 [2]): expected NotComposable {{ codomain: \
+             {wide:?}, domain: {two:?} }} ahead of the overflow, observed {got:?}"
+        );
+        let state = Kernel::state(two, vec![r(1, 2), r(1, 2)])?;
+        assert_overflow(
+            "cond_indep_asym_form(∅ → [2^63], I → [2])",
+            &cond_indep_asym_form(&empty, &state),
+            2,
+            huge,
+        );
+        Ok(())
+    }
+
+    /// `is_cond_independent_asym` on `T ⊗ S ⊗ W` returns
+    /// `Error::NotAFactorList` with the codomain and the first of `xs`, `zs`,
+    /// `ys` with an index not below 3, and on the empty-domain kernel to
+    /// `[2^40]`, `Error::NotAFactorList` at `[0]`, `[0]`, `[1]`, where `[0]`,
+    /// `[0]`, `[]` alone overflows, then `Error::TooLarge` for `2^40 * 2^40` at
+    /// `[0]`, `[0]`, `[]`.
+    #[test]
+    fn is_cond_independent_asym_rejects_each_input_in_order() -> Result<()> {
+        let tsw = obj_t()?.tensor(&obj_s()?)?.tensor(&obj_w()?)?;
+        let state = Kernel::state(tsw.clone(), vec![r(1, 12); 12])?;
+        for (route, xs, zs, ys, list) in [
+            (
+                "xs",
+                &[3_usize, 0][..],
+                &[5_usize][..],
+                &[7_usize][..],
+                &[3_usize, 0][..],
+            ),
+            ("zs", &[0], &[1, 4], &[9], &[1, 4]),
+            ("ys", &[0, 0], &[], &[2, 3], &[2, 3]),
+        ] {
+            assert_factor_list(
+                &format!(
+                    "is_cond_independent_asym(I → T ⊗ S ⊗ W, {xs:?}, {zs:?}, {ys:?}), {route}"
+                ),
+                &is_cond_independent_asym(&state, xs, zs, ys),
+                &tsw,
+                list,
+            );
+        }
+        let huge = 1_usize << 40;
+        let wide = FinObj::new(huge);
+        let empty = Kernel::<Exact>::new(FinObj::new(0), wide.clone(), Vec::new())?;
+        assert_factor_list(
+            "is_cond_independent_asym(∅ → [2^40], [0], [0], [1])",
+            &is_cond_independent_asym(&empty, &[0], &[0], &[1]),
+            &wide,
+            &[1],
+        );
+        assert_overflow(
+            "is_cond_independent_asym(∅ → [2^40], [0], [0], [])",
+            &is_cond_independent_asym(&empty, &[0], &[0], &[]),
+            huge,
+            huge,
+        );
         Ok(())
     }
 

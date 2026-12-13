@@ -104,7 +104,9 @@ pub enum Error {
     /// `independence::is_cond_independent_state` received a list that is not a
     /// strictly increasing list of indices into the factors of the codomain:
     /// it is not strictly increasing, or it holds an index that is not below
-    /// the number of factors.
+    /// the number of factors. `markov::Kernel::select` or
+    /// `independence::is_cond_independent_asym` received a list that holds an
+    /// index that is not below the number of factors of the codomain.
     #[error(
         "{list:?} is not a strictly increasing list of indices into the factors of \
          {codomain:?}"

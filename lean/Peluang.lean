@@ -18,6 +18,7 @@ public import Peluang.Deterministic.Wide
 public import Peluang.Independence
 public import Peluang.Independence.Composition
 public import Peluang.Independence.Semigraphoid
+public import Peluang.Independence.Transitional
 public import Peluang.Instances.FinStoch.AlmostSure
 public import Peluang.Instances.FinStoch.AlmostSureDeterministic
 public import Peluang.Instances.FinStoch.Basic
@@ -38,6 +39,7 @@ public import Peluang.Markov.Derived
 public import Peluang.Markov.Fox
 public import Peluang.Monoidal.Quotient
 public import Peluang.Monoidal.Reorder
+public import Peluang.Monoidal.TensorList
 public import Peluang.Monoidal.Under
 public import Peluang.Positive
 public import Peluang.ProbStoch.Basic
