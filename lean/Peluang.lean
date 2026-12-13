@@ -16,6 +16,7 @@ public import Peluang.Conditional.Snd
 public import Peluang.Deterministic.Lemmas
 public import Peluang.Deterministic.Wide
 public import Peluang.Diagram.Basic
+public import Peluang.Diagram.Classical
 public import Peluang.Diagram.DSeparation
 public import Peluang.Diagram.Reach
 public import Peluang.Independence
