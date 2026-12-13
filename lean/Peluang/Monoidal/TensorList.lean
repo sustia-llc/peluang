@@ -16,9 +16,9 @@ of `idx`, with repeats.
 
 ## Main definitions
 
-* `CopyDiscardCategory.tensorList` - the right-nested tensor of a list of objects, `𝟙_ C` for
+* `MonoidalCategory.tensorList` - the right-nested tensor of a list of objects, `𝟙_ C` for
   the empty list.
-* `CopyDiscardCategory.tensorListAppend` - `tensorList (L ++ L') ≅ tensorList L ⊗ tensorList L'`.
+* `MonoidalCategory.tensorListAppend` - `tensorList (L ++ L') ≅ tensorList L ⊗ tensorList L'`.
 * `CopyDiscardCategory.tensorListProj` - the projection of `tensorList L` to its factor at a
   position.
 * `CopyDiscardCategory.select` - the marginal of `tensorList L` at a list of positions.
@@ -36,26 +36,38 @@ universe v u
 
 namespace CategoryTheory
 
-namespace CopyDiscardCategory
+namespace MonoidalCategory
 
-open MonoidalCategory ComonObj
+variable {C : Type u} [Category.{v} C] [MonoidalCategory.{v} C]
 
-variable {C : Type u} [Category.{v} C] [MonoidalCategory.{v} C] [CopyDiscardCategory C]
-
-omit [CopyDiscardCategory C] in
 /-- For a list `L` of objects of a monoidal category, the right-nested tensor
 `L₀ ⊗ (L₁ ⊗ (⋯ ⊗ 𝟙_ C))` of its entries; `𝟙_ C` for the empty list. -/
 abbrev tensorList : List C → C
   | [] => 𝟙_ C
   | X :: L => X ⊗ tensorList L
 
-omit [CopyDiscardCategory C] in
 /-- For lists `L` and `L'` of objects of a monoidal category, the isomorphism
 `tensorList (L ++ L') ≅ tensorList L ⊗ tensorList L'` built from left unitors and associators. -/
 def tensorListAppend : (L L' : List C) → (tensorList (L ++ L') ≅ tensorList L ⊗ tensorList L')
   | [], L' => (λ_ (tensorList L')).symm
   | X :: L, L' =>
       whiskerLeftIso X (tensorListAppend L L') ≪≫ (α_ X (tensorList L) (tensorList L')).symm
+
+-- WITNESS: none (step of select_comp_select; an `eqToHom` identity)
+/-- For equalities `h₁ : X = X'` and `h₂ : Y = Y'` of objects of a monoidal category,
+`eqToHom h₁ ⊗ₘ eqToHom h₂` is `eqToHom` of the equality `X ⊗ Y = X' ⊗ Y'`. -/
+theorem eqToHom_tensorHom_eqToHom {X X' Y Y' : C} (h₁ : X = X') (h₂ : Y = Y') :
+    eqToHom h₁ ⊗ₘ eqToHom h₂ = eqToHom (by rw [h₁, h₂]) := by
+  subst h₁ h₂
+  simp
+
+end MonoidalCategory
+
+namespace CopyDiscardCategory
+
+open MonoidalCategory ComonObj
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory.{v} C] [CopyDiscardCategory C]
 
 /-- For a list `L` of objects of a copy-discard category and a position `i` of `L`, the morphism
 `tensorList L ⟶ L.get i` that discards every factor of `tensorList L` other than the one at
@@ -117,15 +129,6 @@ theorem map_reidx_map_get {L : List C} (idx : List (Fin L.length))
     (jdx.map (reidx idx)).map L.get = jdx.map (idx.map L.get).get := by
   rw [List.map_map]
   exact List.map_congr_left fun j _ => by simp [reidx]
-
-omit [CopyDiscardCategory C] in
--- WITNESS: none (step of select_comp_select; an `eqToHom` identity)
-/-- For equalities `h₁ : X = X'` and `h₂ : Y = Y'` of objects of a monoidal category,
-`eqToHom h₁ ⊗ₘ eqToHom h₂` is `eqToHom` of the equality `X ⊗ Y = X' ⊗ Y'`. -/
-theorem eqToHom_tensorHom_eqToHom {X X' Y Y' : C} (h₁ : X = X') (h₂ : Y = Y') :
-    eqToHom h₁ ⊗ₘ eqToHom h₂ = eqToHom (by rw [h₁, h₂]) := by
-  subst h₁ h₂
-  simp
 
 -- WITNESS: none (step of select_comp_select; witnessed through it)
 /-- For a list `L` of objects of a copy-discard category, a list `idx` of positions of `L` and
