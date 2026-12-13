@@ -1,14 +1,15 @@
 //! Independence of the two outputs of a kernel into a tensor product
 //! (Fritz 2020, Def. 12.12, in the form of Lemma 12.11 (a)), the composite
-//! of Def. 12.16 that displays conditional independence, and the conditional
+//! of Def. 12.16 that displays conditional independence, the conditional
 //! independence of three lists of factors of a state as an equation between
-//! products of marginals.
+//! products of marginals, and the composite and the check of the conditional
+//! independence of Fritz–Klingler (arXiv:2207.05740), Def. 20.
 
 use crate::error::{Error, Result};
-use crate::finset::{FinObj, reserve};
+use crate::finset::{FinObj, product, reserve};
 use crate::kernel::Kernel;
 use crate::markov::{Compose, factor_list, factor_offsets};
-use crate::prob::Prob;
+use crate::prob::{Prob, sum};
 
 /// Whether `f : A → x ⊗ y` equals `copy(A)` followed by the tensor of the
 /// first and second marginals of `f`, for every kernel `f` and every pair of
@@ -195,4 +196,115 @@ pub fn cond_indep_form<P: Prob>(g: &Kernel<P>, h: &Kernel<P>, k: &Kernel<P>) -> 
         }
     }
     Ok(Kernel::from_parts(a.clone(), cod, data))
+}
+
+/// The composite of Fritz–Klingler, Def. 20, `b ≫ (Δ[Z] ▷ Y) ≫ α[Z, Z, Y] ≫
+/// (h ▷ (Z ⊗ Y))`, for every `b : A → Z ⊗ Y` and `h : Z → X`, with `Z` the
+/// domain of `h` and `Y` the object of the factors of the codomain of `b` after
+/// those of `Z`: the kernel from `A` to `X ⊗ (Z ⊗ Y)`, the factors of `X`, then
+/// those of `Z`, then those of `Y`, whose weight of output `(x, z, y)` on input
+/// `a` is `b((z, y) | a) · h(x | z)`, multiplied in that order, with the first
+/// factor major in every input and output. Returns `Error::NotComposable` with
+/// codomain the codomain of `b` and domain the domain of `h` unless the factors
+/// of the codomain of `b` start with those of the domain of `h`, or
+/// `Error::TooLarge` when a product of cardinalities overflows `usize` or
+/// reserving a `Vec` capacity fails; no other allocation reports an error.
+pub fn cond_indep_asym_form<P: Prob>(b: &Kernel<P>, h: &Kernel<P>) -> Result<Kernel<P>> {
+    let (zy, z) = (b.codomain(), h.domain());
+    if !zy.factors().starts_with(z.factors()) {
+        return Err(Error::NotComposable {
+            codomain: zy.clone(),
+            domain: z.clone(),
+        });
+    }
+    let cod = h.codomain().tensor(zy)?;
+    let ny = zy.factors()[z.factors().len()..]
+        .iter()
+        .try_fold(1_usize, |acc, factor| product(acc, factor.card()))?;
+    let (na, nx, nzy) = (b.domain().card(), h.codomain().card(), zy.card());
+    let mut data = reserve(na, cod.card())?;
+    for ia in 0..na {
+        for ix in 0..nx {
+            for izy in 0..nzy {
+                data.push(b.weight(ia, izy).mul(h.weight(izy / ny, ix)));
+            }
+        }
+    }
+    Ok(Kernel::from_parts(b.domain().clone(), cod, data))
+}
+
+/// Whether `f : A → cod` displays the conditional independence of
+/// Fritz–Klingler, Def. 20, of the factors `xs` and the factors `ys` given the
+/// factors `zs`, for every kernel `f` and every three lists of indices into
+/// `cod.factors()`, in any order and with repeats: with `g` the
+/// `Kernel::select` of `f` at `xs`, then `zs`, then `ys`, read as
+/// `A → X ⊗ (Z ⊗ Y)`, and `m((z, y) | a)` the sum of `g((x, z, y) | a)` over
+/// `x` through `prob::sum`, whether, at every `z`, every `x` and every two
+/// pairs `(a, y)` and `(a', y')`, `g((x, z, y) | a) · m((z, y') | a')` agrees
+/// with `g((x, z, y') | a') · m((z, y) | a)` under `Prob::approx_eq_scaled`
+/// with scale `m((z, y) | a) · m((z, y') | a')`. The scale takes effect only
+/// for a weight type that overrides `Prob::approx_eq_scaled`; with the default
+/// body the comparison is `Prob::approx_eq`. The function divides no weight.
+/// Returns `Error::NotAFactorList` with `cod` and the first of `xs`, `zs`,
+/// `ys` that holds an index not below `cod.factors().len()`, or
+/// `Error::TooLarge` when a product of cardinalities of factors of `cod`
+/// overflows `usize` or reserving a `Vec` capacity fails; no other allocation
+/// reports an error. `prob::sum` states the effect of a parallel run on `f64`
+/// weights.
+pub fn is_cond_independent_asym<P: Prob>(
+    f: &Kernel<P>,
+    xs: &[usize],
+    zs: &[usize],
+    ys: &[usize],
+) -> Result<bool> {
+    let factors = f.codomain().factors();
+    for list in [xs, zs, ys] {
+        if list.iter().any(|&index| index >= factors.len()) {
+            return Err(Error::NotAFactorList {
+                codomain: f.codomain().clone(),
+                list: list.to_vec(),
+            });
+        }
+    }
+    let mut all = reserve(xs.len() + zs.len() + ys.len(), 1)?;
+    for list in [xs, zs, ys] {
+        all.extend_from_slice(list);
+    }
+    let g = f.select(&all)?;
+    let card = |list: &[usize]| {
+        list.iter()
+            .try_fold(1_usize, |acc, &index| product(acc, factors[index].card()))
+    };
+    let (na, nx, nz, ny) = (f.domain().card(), card(xs)?, card(zs)?, card(ys)?);
+    let nzy = product(nz, ny)?;
+    let mut m = reserve(na, nzy)?;
+    let mut terms = reserve(if na == 0 { 0 } else { nx }, 1)?;
+    for a in 0..na {
+        for izy in 0..nzy {
+            terms.clear();
+            terms.extend((0..nx).map(|ix| g.weight(a, ix * nzy + izy).clone()));
+            m.push(sum(&terms));
+        }
+    }
+    let pairs = product(na, ny)?;
+    for iz in 0..nz {
+        for ix in 0..nx {
+            for p in 0..pairs {
+                let (a, iy) = (p / ny, p % ny);
+                let zy = iz * ny + iy;
+                let (g_p, m_p) = (g.weight(a, ix * nzy + zy), &m[a * nzy + zy]);
+                for q in p + 1..pairs {
+                    let (a2, iy2) = (q / ny, q % ny);
+                    let zy2 = iz * ny + iy2;
+                    let (g_q, m_q) = (g.weight(a2, ix * nzy + zy2), &m[a2 * nzy + zy2]);
+                    let lhs = g_p.mul(m_q);
+                    let rhs = g_q.mul(m_p);
+                    if !lhs.approx_eq_scaled(&rhs, &m_p.mul(m_q)) {
+                        return Ok(false);
+                    }
+                }
+            }
+        }
+    }
+    Ok(true)
 }

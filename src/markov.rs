@@ -1,6 +1,6 @@
 //! Markov-category structure on `Kernel`: composition, the tensor product, the
 //! structure maps of a strict symmetric monoidal category with copy and
-//! discard, and marginals.
+//! discard, marginals, and selections of factors in any order with repeats.
 
 use crate::error::{Error, Result};
 use crate::finset::{Factor, FinObj, product, reserve};
@@ -259,6 +259,103 @@ impl<P: Prob> Kernel<P> {
                         .map(|&other| column[kept + other].clone()),
                 );
                 data.push(sum(&terms));
+            }
+        }
+        Ok(Self::from_parts(self.dom().clone(), cod, data))
+    }
+
+    /// The selection of `self : dom → cod` at `idx`, any list of indices into
+    /// `cod.factors()`, in any order and with repeats: the kernel from `dom` to
+    /// the object of the factors of `cod` at `idx[0]`, …, `idx[k - 1]`, in that
+    /// order with their labels, whose weight of output `(o_0, …, o_{k-1})` on
+    /// input `a` is the sum, through `prob::sum` in increasing order of the
+    /// index in `cod`, of `self(c | a)` over the elements `c` of `cod` whose
+    /// digit at factor `idx[j]` is `o_j` for each `j`; an output that gives one
+    /// factor two different digits has weight `P::zero()`. On a strictly
+    /// increasing `idx` the result equals `Kernel::marginal` at `idx`, and the
+    /// empty list gives a kernel into `FinObj::unit()`. Returns
+    /// `Error::NotAFactorList` with `cod` and `idx` when an index of `idx` is
+    /// not below `cod.factors().len()`, or `Error::TooLarge` when a product of
+    /// cardinalities of factors of `cod` overflows `usize` or reserving a
+    /// `Vec` capacity fails; no other allocation reports an error. When
+    /// `dom.card() == 0`, the result is the kernel with no weight from `dom` to
+    /// the object of the selected factors, and the products that return
+    /// `Error::TooLarge` are those of the cardinalities of the selected
+    /// factors, taken in the order of `idx` from the first. `prob::sum` states
+    /// the effect of a parallel run on `f64` weights.
+    pub fn select(&self, idx: &[usize]) -> Result<Self> {
+        let factors = self.cod().factors();
+        if idx.iter().any(|&index| index >= factors.len()) {
+            return Err(Error::NotAFactorList {
+                codomain: self.cod().clone(),
+                list: idx.to_vec(),
+            });
+        }
+        let mut cod = FinObj::unit();
+        for &index in idx {
+            cod = cod.tensor(&single(&factors[index]))?;
+        }
+        let inputs = self.dom().card();
+        if inputs == 0 {
+            return Ok(Self::from_parts(self.dom().clone(), cod, Vec::new()));
+        }
+        let mut cards = reserve(factors.len(), 1)?;
+        cards.extend(factors.iter().map(Factor::card));
+        let mut strides = reserve(factors.len(), 1)?;
+        let mut stride = 1_usize;
+        for &card in cards.iter().rev() {
+            strides.push(stride);
+            stride = product(card, stride)?;
+        }
+        strides.reverse();
+        let mut first = reserve(idx.len(), 1)?;
+        first.extend(idx.iter().map(|index| {
+            idx.iter()
+                .position(|other| other == index)
+                .expect("invariant: each index of idx occurs in idx")
+        }));
+        let mut dropped = reserve(factors.len(), 1)?;
+        dropped.extend((0..factors.len()).filter(|index| !idx.contains(index)));
+        let mut digits = reserve(idx.len(), 1)?;
+        let mut bases: Vec<Option<usize>> = reserve(cod.card(), 1)?;
+        for output in 0..cod.card() {
+            digits.clear();
+            let mut rest = output;
+            for &index in idx.iter().rev() {
+                digits.push(rest % cards[index]);
+                rest /= cards[index];
+            }
+            digits.reverse();
+            let mut base = Some(0_usize);
+            for (j, &index) in idx.iter().enumerate() {
+                if first[j] == j {
+                    base = base.map(|b| b + digits[j] * strides[index]);
+                } else if digits[j] != digits[first[j]] {
+                    base = None;
+                }
+            }
+            bases.push(base);
+        }
+        let dropped_offsets = factor_offsets(&cards, &dropped)?;
+        let mut data = reserve(inputs, cod.card())?;
+        let mut terms = terms_buffer(inputs, dropped_offsets.len())?;
+        for a in 0..inputs {
+            let column = self
+                .column(a)
+                .expect("invariant: a < dom.card() has a column");
+            for base in &bases {
+                match base {
+                    Some(base) => {
+                        terms.clear();
+                        terms.extend(
+                            dropped_offsets
+                                .iter()
+                                .map(|&other| column[base + other].clone()),
+                        );
+                        data.push(sum(&terms));
+                    }
+                    None => data.push(P::zero()),
+                }
             }
         }
         Ok(Self::from_parts(self.dom().clone(), cod, data))
