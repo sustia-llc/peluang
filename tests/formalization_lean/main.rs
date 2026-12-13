@@ -6,6 +6,7 @@ mod composition_tests;
 mod conditional_rewrite_tests;
 mod conditional_tests;
 mod deterministic_tests;
+mod diagram_tests;
 mod expectation_tests;
 mod filter_tests;
 mod finstoch_tests;

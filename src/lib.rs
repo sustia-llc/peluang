@@ -7,6 +7,7 @@ pub mod almost_sure;
 pub mod bayes;
 pub mod conditional;
 pub mod deterministic;
+pub mod diagram;
 pub mod error;
 #[cfg(feature = "async")]
 pub mod exec;

@@ -216,7 +216,7 @@ impl<P: Prob> Kernel<P> {
     /// increasing order of the index in `cod`, through `prob::sum`. The empty
     /// list gives a kernel into `FinObj::unit()`, and the list of every index
     /// gives a kernel equal to `self`. Returns `Error::NotAFactorList` with
-    /// `cod` and `keep` when `keep` is not strictly increasing or holds an
+    /// `"keep"`, `cod` and `keep` when `keep` is not strictly increasing or holds an
     /// index that is not below `cod.factors().len()`, or `Error::TooLarge`
     /// when a product of cardinalities of factors of `cod` overflows `usize`
     /// or reserving a `Vec` capacity fails; no other allocation reports an
@@ -226,7 +226,7 @@ impl<P: Prob> Kernel<P> {
     /// factors, taken in order from the first. `prob::sum` states the effect
     /// of a parallel run on `f64` weights.
     pub fn marginal(&self, keep: &[usize]) -> Result<Self> {
-        factor_list(self.cod(), keep)?;
+        factor_list(self.cod(), "keep", keep)?;
         let factors = self.cod().factors();
         let mut cod = FinObj::unit();
         let mut cards = reserve(factors.len(), 1)?;
@@ -274,7 +274,7 @@ impl<P: Prob> Kernel<P> {
     /// factor two different digits has weight `P::zero()`. On a strictly
     /// increasing `idx` the result equals `Kernel::marginal` at `idx`, and the
     /// empty list gives a kernel into `FinObj::unit()`. Returns
-    /// `Error::NotAFactorList` with `cod` and `idx` when an index of `idx` is
+    /// `Error::NotAFactorList` with `"idx"`, `cod` and `idx` when an index of `idx` is
     /// not below `cod.factors().len()`, or `Error::TooLarge` when a product of
     /// cardinalities of factors of `cod` overflows `usize` or reserving a
     /// `Vec` capacity fails; no other allocation reports an error. When
@@ -287,6 +287,7 @@ impl<P: Prob> Kernel<P> {
         let factors = self.cod().factors();
         if idx.iter().any(|&index| index >= factors.len()) {
             return Err(Error::NotAFactorList {
+                arg: "idx",
                 codomain: self.cod().clone(),
                 list: idx.to_vec(),
             });
@@ -382,15 +383,16 @@ impl<P: Prob> Kernel<P> {
 }
 
 /// `Ok` exactly when `list` is strictly increasing and each of its indices is
-/// below `cod.factors().len()`; otherwise `Error::NotAFactorList` with `cod`
-/// and `list`.
-pub(crate) fn factor_list(cod: &FinObj, list: &[usize]) -> Result<()> {
+/// below `cod.factors().len()`; otherwise `Error::NotAFactorList` with `arg`,
+/// `cod` and `list`.
+pub(crate) fn factor_list(cod: &FinObj, arg: &'static str, list: &[usize]) -> Result<()> {
     let increasing = list.windows(2).all(|pair| pair[0] < pair[1]);
     let in_range = list.iter().all(|&index| index < cod.factors().len());
     if increasing && in_range {
         Ok(())
     } else {
         Err(Error::NotAFactorList {
+            arg,
             codomain: cod.clone(),
             list: list.to_vec(),
         })

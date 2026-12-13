@@ -200,3 +200,15 @@ of the environment of its probe, which imports `Peluang` and `PeluangLint`.
 | FinStoch.rolloutParam_eq_rollout | tests/formalization_lean/table_tests.rs::witness_rollout_param_eq_rollout | no paper anchor |
 | FinStoch.tableParam_eq_table | tests/formalization_lean/table_tests.rs::witness_table_param_eq_table | no paper anchor |
 | FinStoch.table_eq_tableParam | tests/formalization_lean/table_tests.rs::witness_table_eq_table_param | no paper anchor |
+| CategoryTheory.GsDiagram.isNormalized_normalize | tests/formalization_lean/diagram_tests.rs::witness_is_normalized_normalize | arXiv:2207.05740v3 Def. 7 (p. 18) |
+| CategoryTheory.GsDiagram.normalize_of_isNormalized | tests/formalization_lean/diagram_tests.rs::witness_normalize_of_is_normalized | arXiv:2207.05740v3 Def. 7 (p. 18) |
+| CategoryTheory.GsDiagram.isCausalModel_marginal | tests/formalization_lean/diagram_tests.rs::witness_is_causal_model_marginal | arXiv:2207.05740v3 Def. 24 (p. 25) |
+| CategoryTheory.GsDiagram.isGsDiagram_marginal | tests/formalization_lean/diagram_tests.rs::witness_is_gs_diagram_marginal | arXiv:2207.05740v3 Def. 24 (p. 25) |
+| CategoryTheory.GsDiagram.DSeparates.symm | tests/formalization_lean/diagram_tests.rs::witness_d_separates_symm | arXiv:2207.05740v3 Def. 24 (p. 25) |
+| CategoryTheory.GsDiagram.fork_dSeparates | tests/formalization_lean/diagram_tests.rs::witness_fork_d_separates | arXiv:2207.05740v3 Example 25 (p. 26) |
+| CategoryTheory.GsDiagram.chain_dSeparates | tests/formalization_lean/diagram_tests.rs::witness_chain_d_separates | arXiv:2207.05740v3 Example 25 (p. 26) |
+| CategoryTheory.GsDiagram.collider_not_dSeparates_Z | tests/formalization_lean/diagram_tests.rs::witness_collider_not_d_separates_z | arXiv:2207.05740v3 Example 25 (p. 27) |
+| CategoryTheory.GsDiagram.collider_not_dSeparates_W | tests/formalization_lean/diagram_tests.rs::witness_collider_not_d_separates_w | arXiv:2207.05740v3 Example 25 (p. 27) |
+| CategoryTheory.GsDiagram.collider_not_dSeparates_WZ | tests/formalization_lean/diagram_tests.rs::witness_collider_not_d_separates_wz | arXiv:2207.05740v3 Example 25 (p. 27) |
+| CategoryTheory.GsDiagram.collider_dSeparates_empty | tests/formalization_lean/diagram_tests.rs::witness_collider_d_separates_empty | arXiv:2207.05740v3 Example 25 (p. 27) |
+| CategoryTheory.GsDiagram.forkInput_dSeparates | tests/formalization_lean/diagram_tests.rs::witness_fork_input_d_separates | arXiv:2207.05740v3 Example 25 (p. 27), (p. 28) |

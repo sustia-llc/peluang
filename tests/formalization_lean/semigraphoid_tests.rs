@@ -688,20 +688,21 @@ fn f_w_bs() -> Result<Kernel<Exact>> {
     )
 }
 
-/// Asserts that `got` is `Error::NotAFactorList` with `cod` and `list`,
-/// naming `call`.
+/// Asserts that `got` is `Error::NotAFactorList` with `arg`, `cod` and
+/// `list`, naming `call`.
 #[track_caller]
 fn assert_not_a_factor_list<T: std::fmt::Debug>(
     call: &str,
     got: &Result<T>,
+    arg: &str,
     cod: &FinObj,
     list: &[usize],
 ) {
     assert!(
-        matches!(got, Err(Error::NotAFactorList { codomain, list: found })
-            if codomain == cod && found == list),
-        "{call}: expected NotAFactorList {{ codomain: {cod:?}, list: {list:?} }}, observed \
-         {got:?}"
+        matches!(got, Err(Error::NotAFactorList { arg: name, codomain, list: found })
+            if *name == arg && codomain == cod && found == list),
+        "{call}: expected NotAFactorList {{ arg: {arg:?}, codomain: {cod:?}, list: {list:?} }}, \
+         observed {got:?}"
     );
 }
 
@@ -1870,6 +1871,7 @@ fn marginal_keeps_the_listed_factors() -> Result<()> {
         assert_not_a_factor_list(
             &format!("k.marginal({list:?}), {name}"),
             &k.marginal(list),
+            "keep",
             &cod,
             list,
         );
@@ -1877,6 +1879,7 @@ fn marginal_keeps_the_listed_factors() -> Result<()> {
     assert_not_a_factor_list(
         "ε[T].marginal([0]), a codomain with no factor",
         &Kernel::<Exact>::del(&t)?.marginal(&[0]),
+        "keep",
         &FinObj::unit(),
         &[0],
     );
@@ -1975,21 +1978,37 @@ fn is_cond_independent_state_sums_out_a_factor_in_no_list() -> Result<()> {
     assert_cond_independent_state("control: ψ_A", &psi_a, &[0], &[1], &[3], false);
 
     let cod = wsts()?;
-    for (name, xs, ws, ys, list) in [
+    for (name, xs, ws, ys, arg, list) in [
         (
             "xs decreasing",
             &[1, 0][..],
             &[2][..],
             &[3][..],
+            "xs",
             &[1, 0][..],
         ),
-        ("ws out of range", &[0][..], &[4][..], &[3][..], &[4][..]),
-        ("ys repeated", &[0][..], &[2][..], &[3, 3][..], &[3, 3][..]),
+        (
+            "ws out of range",
+            &[0][..],
+            &[4][..],
+            &[3][..],
+            "ws",
+            &[4][..],
+        ),
+        (
+            "ys repeated",
+            &[0][..],
+            &[2][..],
+            &[3, 3][..],
+            "ys",
+            &[3, 3][..],
+        ),
         (
             "xs decreasing before ws out of range",
             &[1, 0][..],
             &[4][..],
             &[3][..],
+            "xs",
             &[1, 0][..],
         ),
         (
@@ -1997,6 +2016,7 @@ fn is_cond_independent_state_sums_out_a_factor_in_no_list() -> Result<()> {
             &[0][..],
             &[4][..],
             &[0][..],
+            "ws",
             &[4][..],
         ),
         (
@@ -2004,6 +2024,7 @@ fn is_cond_independent_state_sums_out_a_factor_in_no_list() -> Result<()> {
             &[0][..],
             &[4][..],
             &[3, 3][..],
+            "ws",
             &[4][..],
         ),
         (
@@ -2011,12 +2032,14 @@ fn is_cond_independent_state_sums_out_a_factor_in_no_list() -> Result<()> {
             &[1, 0][..],
             &[2][..],
             &[3, 3][..],
+            "xs",
             &[1, 0][..],
         ),
     ] {
         assert_not_a_factor_list(
             &format!("is_cond_independent_state(ψ5, {xs:?}, {ws:?}, {ys:?}), {name}"),
             &is_cond_independent_state(&psi, xs, ws, ys),
+            arg,
             &cod,
             list,
         );
@@ -2076,11 +2099,13 @@ fn is_cond_independent_state_sums_out_a_factor_in_no_list() -> Result<()> {
     for (error, expected) in [
         (
             Error::NotAFactorList {
+                arg: "xs",
                 codomain: unit.clone(),
                 list: vec![1, 0],
             },
-            "[1, 0] is not a strictly increasing list of indices into the factors of FinObj { \
-             factors: [], card: 1 }",
+            "xs = [1, 0] is refused as a list of factor indices of FinObj { factors: [], card: \
+             1 }: it holds an index not below the factor count, or, in marginal and \
+             is_cond_independent_state, it is not strictly increasing",
         ),
         (
             Error::SharedFactorIndex {

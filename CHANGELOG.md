@@ -6,6 +6,40 @@ git tag is the authoritative pin.
 
 ## [Unreleased]
 
+### Added
+
+- `lean/Peluang/Diagram/Reach.lean`: `Relation.reachSet r a`, the `Finset`
+  of the elements that `a` reaches under a decidable relation `r` on a
+  `Fintype`, with `mem_reachSet_iff` against `ReflTransGen`.
+- `lean/Peluang/Diagram/Basic.lean`: `GsDiagram`, a gs-monoidal string
+  diagram with ordered port lists (arXiv:2207.05740v3, Def. 4);
+  `IsAcyclic`, `IsLeftMonogamous` and `IsGsDiagram`; `Eliminable`,
+  `IsNormalized` and `normalize` (Def. 7), with `isNormalized_normalize`
+  and `normalize_of_isNormalized`; `IsCausalModel` and `IsPureBloom`
+  (Defs. 9, 10); `marginal`, the marginal `φ_W` of p. 25, with
+  `isGsDiagram_marginal` and `isCausalModel_marginal`.
+- `lean/Peluang/Diagram/DSeparation.lean`: `cut` (`Cut_Z`), `UPath`,
+  `Arrow` and `Ancestor` (Def. 23), `DSeparates` (Def. 24) with
+  `DSeparates.symm`; the fork, chain, collider and fork with an input of
+  Example 25, and its seven d-separation results.
+- `diagram::GsDiagram` with `validate`, `is_eliminable`, `is_normalized`,
+  `is_causal_model`, `is_pure_bloom`, `normalize`, `marginal`, `cut`,
+  `u_path` and `d_separates`, which returns an error for a diagram that is
+  not a causal model, a wire that is not a global output, and a wire in two
+  of its three sets, in that order.
+- `Error` variants `BoxOutOfRange`, `WireOutOfDiagram`, `DiagramCyclic`,
+  `NotLeftMonogamous`, `DiagramNotNormalized`, `DuplicateOutput`,
+  `NotAnOutput` and `WireSetsMeet`.
+- 12 `THEOREM_MAP.md` rows (164 in all) and their witnesses in
+  `tests/formalization_lean/diagram_tests.rs`.
+
+### Changed
+
+- `Error::NotAFactorList` has a field `arg`, the name of the argument that
+  holds the list, and its text states both refusals: an index not below
+  the factor count, and, for `marginal` and `is_cond_independent_state`, a
+  list that is not strictly increasing.
+
 ## [0.5.11] - 2026-12-13
 
 ### Added
