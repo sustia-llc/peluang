@@ -698,7 +698,7 @@ mod diagrams {
     use std::fmt::Debug;
 
     use peluang::diagram::GsDiagram;
-    use peluang::error::Error;
+    use peluang::error::{Error, FactorListFault};
     use peluang::finset::FinObj;
 
     /// A diagram from its six fields.
@@ -756,28 +756,35 @@ mod diagrams {
         );
     }
 
+    /// A box id not below `inp.len()` has no input wire, and one not below
+    /// `out.len()` has no output wire, in `validate` as in the rest of the
+    /// module.
     #[test]
-    fn validate_rejects_a_box_out_of_range() {
-        let mut d = fork(&[0, 1, 2]);
-        d.boxes.insert(3);
-        assert_debug(
-            "fork with box 3",
-            &d.validate(),
-            "Err(BoxOutOfRange { box_id: 3, inp_len: 3, out_len: 3 })",
+    fn validate_reads_a_box_past_the_port_lists_as_portless() {
+        let no_inp = GsDiagram {
+            wires: [0].into(),
+            boxes: [0].into(),
+            inp: vec![],
+            out: vec![vec![0]],
+            ins: vec![],
+            outs: vec![0],
+        };
+        assert_debug("inp = [], box 0", &no_inp.validate(), "Ok(())");
+        assert!(
+            no_inp.is_causal_model(),
+            "inp = [], box 0 producing the output wire 0: is_causal_model observed false, \
+             expected true"
         );
-        let mut longer_inp = d.clone();
-        longer_inp.inp.push(Vec::new());
-        assert_debug(
-            "fork with box 3 and inp[3]",
-            &longer_inp.validate(),
-            "Err(BoxOutOfRange { box_id: 3, inp_len: 4, out_len: 3 })",
+        let extra_box = diagram(&[0], &[0, 5], &[&[]], &[&[0]], &[], &[0]);
+        assert_debug("box 5 past inp and out", &extra_box.validate(), "Ok(())");
+        assert!(
+            !extra_box.is_normalized(),
+            "box 5 past inp and out: is_normalized observed true, expected false"
         );
-        let mut longer_out = d;
-        longer_out.out.push(Vec::new());
         assert_debug(
-            "fork with box 3 and out[3]",
-            &longer_out.validate(),
-            "Err(BoxOutOfRange { box_id: 3, inp_len: 3, out_len: 4 })",
+            "box 5 past inp and out, d_separates([0], [], [])",
+            &extra_box.d_separates(&[0], &[], &[]),
+            "Err(DiagramNotNormalized { box_id: 5 })",
         );
     }
 
@@ -915,8 +922,6 @@ mod diagrams {
     /// On inputs that fail two checks, the earlier check's error.
     #[test]
     fn diagram_checks_run_in_order() {
-        let mut box_and_wire = fork(&[0, 1, 2, 5]);
-        box_and_wire.boxes.insert(3);
         let mut wire_and_cycle = cyclic();
         wire_and_cycle.outs.push(9);
         let mut cycle_and_count = cyclic();
@@ -924,11 +929,6 @@ mod diagrams {
         let mut count_and_normal = fork(&[1]);
         count_and_normal.wires.insert(3);
         let cases = [
-            (
-                "box 3 out of range, outs [.., 5]",
-                box_and_wire.validate(),
-                "Err(BoxOutOfRange { box_id: 3, inp_len: 3, out_len: 3 })",
-            ),
             (
                 "outs [.., 9], a cycle",
                 wire_and_cycle.validate(),
@@ -1013,19 +1013,20 @@ mod diagrams {
                     arg: "idx",
                     codomain: FinObj::new(2),
                     list: vec![1],
+                    reason: FactorListFault::OutOfRange,
                 },
                 "idx = [1] is refused as a list of factor indices of FinObj { factors: [Factor \
-                 { card: 2, labels: None }], card: 2 }: it holds an index not below the factor \
-                 count, or, in marginal and is_cond_independent_state, it is not strictly \
-                 increasing",
+                 { card: 2, labels: None }], card: 2 }: an index is not below the factor count",
             ),
             (
-                Error::BoxOutOfRange {
-                    box_id: 3,
-                    inp_len: 4,
-                    out_len: 3,
+                Error::NotAFactorList {
+                    arg: "keep",
+                    codomain: FinObj::new(2),
+                    list: vec![0, 0],
+                    reason: FactorListFault::NotIncreasing,
                 },
-                "box 3 has no port lists: inp has length 4, out has length 3",
+                "keep = [0, 0] is refused as a list of factor indices of FinObj { factors: \
+                 [Factor { card: 2, labels: None }], card: 2 }: it is not strictly increasing",
             ),
             (
                 Error::WireOutOfDiagram { wire: 5 },
@@ -1075,7 +1076,7 @@ mod kernels {
         assert_kernel, c, d, e, f, h, labels, lit, obj_s, obj_t, obj_w, points, psi_t, r, s, show,
     };
     use peluang::deterministic::is_deterministic;
-    use peluang::error::{Error, Result};
+    use peluang::error::{Error, FactorListFault, Result};
     use peluang::finset::FinObj;
     use peluang::independence::{
         cond_indep_asym_form, cond_indep_form, is_cond_independent_asym, is_independent,
@@ -1567,7 +1568,8 @@ mod kernels {
         );
     }
 
-    /// `NotAFactorList` with `arg`, `cod` and `list`, naming `call`.
+    /// `NotAFactorList` with `arg`, `cod`, `list` and the reason
+    /// `FactorListFault::OutOfRange`, naming `call`.
     #[track_caller]
     fn assert_factor_list<T: std::fmt::Debug>(
         call: &str,
@@ -1577,10 +1579,11 @@ mod kernels {
         list: &[usize],
     ) {
         assert!(
-            matches!(got, Err(Error::NotAFactorList { arg: name, codomain, list: found })
-                if *name == arg && codomain == cod && found == list),
-            "{call}: expected NotAFactorList {{ arg: {arg:?}, codomain: {cod:?}, list: {list:?} }}, \
-             observed {got:?}"
+            matches!(got, Err(Error::NotAFactorList { arg: name, codomain, list: found, reason })
+                if *name == arg && codomain == cod && found == list
+                    && *reason == FactorListFault::OutOfRange),
+            "{call}: expected NotAFactorList {{ arg: {arg:?}, codomain: {cod:?}, list: {list:?}, \
+             reason: OutOfRange }}, observed {got:?}"
         );
     }
 

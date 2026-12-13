@@ -71,12 +71,12 @@ impl GsDiagram {
     }
 
     /// `Ok` exactly when the diagram is a gs-monoidal string diagram of
-    /// Def. 4 with its ports inside `wires`, for every value of the fields.
-    /// The checks run in this order and the first failure is returned:
-    /// `Error::BoxOutOfRange` for the smallest box of `boxes` whose id is not
-    /// below `inp.len()` or not below `out.len()`; `Error::WireOutOfDiagram`
-    /// for the first wire not in `wires` among the input then output wires of
-    /// the boxes of `boxes` in increasing order, then `ins`, then `outs`;
+    /// Def. 4 with its ports inside `wires`, for every value of the fields. A
+    /// box id not below `inp.len()` has no input wire, and one not below
+    /// `out.len()` has no output wire. The checks run in this order and the
+    /// first failure is returned: `Error::WireOutOfDiagram` for the first wire
+    /// not in `wires` among the input then output wires of the boxes of
+    /// `boxes` in increasing order, then `ins`, then `outs`;
     /// `Error::DiagramCyclic` for the smallest wire that reaches itself by one
     /// or more arrows, an arrow `A → C` being a box of `boxes` with `A` among
     /// its inputs and `C` among its outputs (Def. 4 (i), with the
@@ -84,17 +84,6 @@ impl GsDiagram {
     /// of `wires` whose count in `ins` plus its count in the output lists of
     /// the boxes of `boxes` is not 1 (Def. 4 (ii)).
     pub fn validate(&self) -> Result<()> {
-        if let Some(&box_id) = self
-            .boxes
-            .iter()
-            .find(|&&b| b >= self.inp.len() || b >= self.out.len())
-        {
-            return Err(Error::BoxOutOfRange {
-                box_id,
-                inp_len: self.inp.len(),
-                out_len: self.out.len(),
-            });
-        }
         let box_ports = self.boxes.iter().flat_map(|&b| self.ports(b));
         let globals = self.ins.iter().chain(&self.outs).copied();
         if let Some(wire) = box_ports
@@ -210,9 +199,10 @@ impl GsDiagram {
         self.outs.iter().copied().find(|&wire| !seen.insert(wire))
     }
 
-    /// The marginal `φ_W` on the wires `keep` (p. 25, D6): the diagram with
-    /// `outs` reduced to its wires in `keep`, in their order, then
-    /// `GsDiagram::normalize`, for every value of the fields and every `keep`.
+    /// The marginal `φ_W` on the wires `keep` (p. 25), for every value of the
+    /// fields and every `keep`: the diagram with the global outputs outside
+    /// `keep` dropped from `outs`, the others in their order, normalized by
+    /// `GsDiagram::normalize`.
     #[must_use]
     pub fn marginal(&self, keep: &[usize]) -> Self {
         let mut kept = self.clone();

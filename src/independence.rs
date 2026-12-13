@@ -5,7 +5,7 @@
 //! products of marginals, and the composite and the check of the conditional
 //! independence of Fritz–Klingler (arXiv:2207.05740), Def. 20.
 
-use crate::error::{Error, Result};
+use crate::error::{Error, FactorListFault, Result};
 use crate::finset::{FinObj, product, reserve};
 use crate::kernel::Kernel;
 use crate::markov::{Compose, factor_list, factor_offsets};
@@ -55,9 +55,10 @@ pub fn is_independent<P: Prob>(f: &Kernel<P>, x: &FinObj, y: &FinObj) -> Result<
 /// Returns `Error::NotAState` unless the
 /// domain of `psi` is `FinObj::unit()`, then `Error::NotAFactorList` with the
 /// name of the argument, the codomain of `psi` and the first of `xs`, `ws`,
-/// `ys` that is not strictly
-/// increasing or holds an index that is not below the number of factors of
-/// that codomain, then `Error::SharedFactorIndex` with that codomain and, as
+/// `ys` that holds an index that is not below the number of factors of that
+/// codomain (`FactorListFault::OutOfRange`) or, with every index below it, is
+/// not strictly increasing (`FactorListFault::NotIncreasing`), then
+/// `Error::SharedFactorIndex` with that codomain and, as
 /// `fst` and `snd`, the first of the pairs `(xs, ws)`, `(xs, ys)`, `(ws, ys)`
 /// that share an index, or `Error::TooLarge` when a product of cardinalities
 /// of factors of that codomain overflows `usize` or reserving a `Vec`
@@ -249,8 +250,9 @@ pub fn cond_indep_asym_form<P: Prob>(b: &Kernel<P>, h: &Kernel<P>) -> Result<Ker
 /// where `F64_TOLERANCE · (m((z, y) | a) · m((z, y') | a'))` is 0 in `f64`
 /// arithmetic, the comparison is `g((x, z, y) | a) · m((z, y') | a') ==
 /// g((x, z, y') | a') · m((z, y) | a)`. The function divides no weight.
-/// Returns `Error::NotAFactorList` with the name of the argument, `cod` and
-/// the first of `xs`, `zs`, `ys` that holds an index not below
+/// Returns `Error::NotAFactorList` with the name of the argument, `cod`,
+/// `FactorListFault::OutOfRange` and the first of `xs`, `zs`, `ys` that
+/// holds an index not below
 /// `cod.factors().len()`, or
 /// `Error::TooLarge` when a product of cardinalities of factors of `cod`
 /// overflows `usize` or reserving a `Vec` capacity fails; no other allocation
@@ -269,6 +271,7 @@ pub fn is_cond_independent_asym<P: Prob>(
                 arg,
                 codomain: f.codomain().clone(),
                 list: list.to_vec(),
+                reason: FactorListFault::OutOfRange,
             });
         }
     }

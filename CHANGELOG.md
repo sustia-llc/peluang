@@ -27,18 +27,21 @@ git tag is the authoritative pin.
   `u_path` and `d_separates`, which returns an error for a diagram that is
   not a causal model, a wire that is not a global output, and a wire in two
   of its three sets, in that order.
-- `Error` variants `BoxOutOfRange`, `WireOutOfDiagram`, `DiagramCyclic`,
+- `Error` variants `WireOutOfDiagram`, `DiagramCyclic`,
   `NotLeftMonogamous`, `DiagramNotNormalized`, `DuplicateOutput`,
   `NotAnOutput` and `WireSetsMeet`.
+- `error::FactorListFault`, the reason of `Error::NotAFactorList`:
+  `OutOfRange` or `NotIncreasing`.
 - 12 `THEOREM_MAP.md` rows (164 in all) and their witnesses in
   `tests/formalization_lean/diagram_tests.rs`.
 
 ### Changed
 
 - `Error::NotAFactorList` has a field `arg`, the name of the argument that
-  holds the list, and its text states both refusals: an index not below
-  the factor count, and, for `marginal` and `is_cond_independent_state`, a
-  list that is not strictly increasing.
+  holds the list, and a field `reason`, a `FactorListFault`: `OutOfRange`
+  when an index is not below the factor count, else `NotIncreasing` when
+  the list is not strictly increasing (`marginal` and
+  `is_cond_independent_state` only). Its text states that reason.
 
 ## [0.5.11] - 2026-12-13
 

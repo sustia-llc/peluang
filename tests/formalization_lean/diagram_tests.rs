@@ -6,7 +6,7 @@
 use std::collections::BTreeSet;
 
 use peluang::diagram::GsDiagram;
-use peluang::error::Result;
+use peluang::error::{Error, Result};
 
 /// A diagram from its six fields.
 fn diagram(
@@ -336,11 +336,15 @@ fn witness_is_gs_diagram_marginal() -> Result<()> {
             );
         }
     }
-    let raw = with_outs(&collider(), &[0, 1]);
+    let dropped = GsDiagram {
+        boxes: [0, 1].into(),
+        ..with_outs(&collider(), &[0, 1])
+    };
+    let got = dropped.validate();
     assert!(
-        !raw.is_normalized(),
-        "control, collider with outs filtered to [X, Y] and no normalize: expected not \
-         normalized, observed {raw:?}"
+        matches!(got, Err(Error::NotLeftMonogamous { wire: 2, count: 0 })),
+        "control, collider with outs [X, Y] and boxes 2 and 3 dropped with their output wires \
+         kept: expected Err(NotLeftMonogamous {{ wire: 2, count: 0 }}), observed {got:?}"
     );
     Ok(())
 }

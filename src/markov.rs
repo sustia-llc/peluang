@@ -2,7 +2,7 @@
 //! structure maps of a strict symmetric monoidal category with copy and
 //! discard, marginals, and selections of factors in any order with repeats.
 
-use crate::error::{Error, Result};
+use crate::error::{Error, FactorListFault, Result};
 use crate::finset::{Factor, FinObj, product, reserve};
 use crate::kernel::Kernel;
 use crate::prob::{Prob, sum};
@@ -216,8 +216,10 @@ impl<P: Prob> Kernel<P> {
     /// increasing order of the index in `cod`, through `prob::sum`. The empty
     /// list gives a kernel into `FinObj::unit()`, and the list of every index
     /// gives a kernel equal to `self`. Returns `Error::NotAFactorList` with
-    /// `"keep"`, `cod` and `keep` when `keep` is not strictly increasing or holds an
-    /// index that is not below `cod.factors().len()`, or `Error::TooLarge`
+    /// `"keep"`, `cod`, `keep` and `FactorListFault::OutOfRange` when `keep`
+    /// holds an index that is not below `cod.factors().len()`, and with
+    /// `FactorListFault::NotIncreasing` when every index is below it and
+    /// `keep` is not strictly increasing, or `Error::TooLarge`
     /// when a product of cardinalities of factors of `cod` overflows `usize`
     /// or reserving a `Vec` capacity fails; no other allocation reports an
     /// error. When `dom.card() == 0`, the result is the kernel with no weight
@@ -274,7 +276,8 @@ impl<P: Prob> Kernel<P> {
     /// factor two different digits has weight `P::zero()`. On a strictly
     /// increasing `idx` the result equals `Kernel::marginal` at `idx`, and the
     /// empty list gives a kernel into `FinObj::unit()`. Returns
-    /// `Error::NotAFactorList` with `"idx"`, `cod` and `idx` when an index of `idx` is
+    /// `Error::NotAFactorList` with `"idx"`, `cod`, `idx` and
+    /// `FactorListFault::OutOfRange` when an index of `idx` is
     /// not below `cod.factors().len()`, or `Error::TooLarge` when a product of
     /// cardinalities of factors of `cod` overflows `usize` or reserving a
     /// `Vec` capacity fails; no other allocation reports an error. When
@@ -290,6 +293,7 @@ impl<P: Prob> Kernel<P> {
                 arg: "idx",
                 codomain: self.cod().clone(),
                 list: idx.to_vec(),
+                reason: FactorListFault::OutOfRange,
             });
         }
         let mut cod = FinObj::unit();
@@ -384,19 +388,25 @@ impl<P: Prob> Kernel<P> {
 
 /// `Ok` exactly when `list` is strictly increasing and each of its indices is
 /// below `cod.factors().len()`; otherwise `Error::NotAFactorList` with `arg`,
-/// `cod` and `list`.
+/// `cod`, `list` and the reason `FactorListFault::OutOfRange` when an index is
+/// not below `cod.factors().len()`, `FactorListFault::NotIncreasing`
+/// otherwise.
 pub(crate) fn factor_list(cod: &FinObj, arg: &'static str, list: &[usize]) -> Result<()> {
     let increasing = list.windows(2).all(|pair| pair[0] < pair[1]);
     let in_range = list.iter().all(|&index| index < cod.factors().len());
-    if increasing && in_range {
-        Ok(())
+    let reason = if !in_range {
+        FactorListFault::OutOfRange
+    } else if !increasing {
+        FactorListFault::NotIncreasing
     } else {
-        Err(Error::NotAFactorList {
-            arg,
-            codomain: cod.clone(),
-            list: list.to_vec(),
-        })
-    }
+        return Ok(());
+    };
+    Err(Error::NotAFactorList {
+        arg,
+        codomain: cod.clone(),
+        list: list.to_vec(),
+        reason,
+    })
 }
 
 /// For `cards` the factor cardinalities of an object and `keep` a strictly

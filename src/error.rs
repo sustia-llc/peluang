@@ -105,12 +105,10 @@ pub enum Error {
     /// strictly increasing or holds an index that is not below the number of
     /// factors of the codomain. `markov::Kernel::select` or
     /// `independence::is_cond_independent_asym` received a list that holds an
-    /// index that is not below the number of factors of the codomain.
-    #[error(
-        "{arg} = {list:?} is refused as a list of factor indices of {codomain:?}: it holds \
-         an index not below the factor count, or, in marginal and \
-         is_cond_independent_state, it is not strictly increasing"
-    )]
+    /// index that is not below the number of factors of the codomain. `reason`
+    /// is `FactorListFault::OutOfRange` when an index is not below the number
+    /// of factors, and `FactorListFault::NotIncreasing` otherwise.
+    #[error("{arg} = {list:?} is refused as a list of factor indices of {codomain:?}: {reason}")]
     NotAFactorList {
         /// The name of the argument that holds the list: `keep` of
         /// `markov::Kernel::marginal`, `idx` of `markov::Kernel::select`,
@@ -121,6 +119,8 @@ pub enum Error {
         codomain: FinObj,
         /// The list received.
         list: Vec<usize>,
+        /// Why the list is refused.
+        reason: FactorListFault,
     },
 
     /// `independence::is_cond_independent_state` received two lists that
@@ -226,19 +226,6 @@ pub enum Error {
     },
 
     /// `diagram::GsDiagram::validate`, or `diagram::GsDiagram::d_separates`
-    /// through it, met a box of `boxes` whose id is not below the length of
-    /// `inp` or not below the length of `out`.
-    #[error("box {box_id} has no port lists: inp has length {inp_len}, out has length {out_len}")]
-    BoxOutOfRange {
-        /// The smallest such box id.
-        box_id: usize,
-        /// The length of `inp`.
-        inp_len: usize,
-        /// The length of `out`.
-        out_len: usize,
-    },
-
-    /// `diagram::GsDiagram::validate`, or `diagram::GsDiagram::d_separates`
     /// through it, met a wire that is a port of a box of `boxes`, a global
     /// input or a global output, and is not in `wires`.
     #[error("wire {wire} is a port or a global input or output, and is not in wires")]
@@ -298,6 +285,28 @@ pub enum Error {
         /// The smallest such wire.
         wire: usize,
     },
+}
+
+/// Why `Error::NotAFactorList` refuses a list of factor indices.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FactorListFault {
+    /// Some index of the list is not below the number of factors of the
+    /// codomain.
+    OutOfRange,
+    /// Every index of the list is below the number of factors of the
+    /// codomain, and the list is not strictly increasing. Only
+    /// `markov::Kernel::marginal` and
+    /// `independence::is_cond_independent_state` return it.
+    NotIncreasing,
+}
+
+impl core::fmt::Display for FactorListFault {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Self::OutOfRange => "an index is not below the factor count",
+            Self::NotIncreasing => "it is not strictly increasing",
+        })
+    }
 }
 
 /// Result alias over the crate's `Error`.
