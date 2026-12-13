@@ -244,7 +244,10 @@ pub fn cond_indep_asym_form<P: Prob>(b: &Kernel<P>, h: &Kernel<P>) -> Result<Ker
 /// with `g((x, z, y') | a') · m((z, y) | a)` under `Prob::approx_eq_scaled`
 /// with scale `m((z, y) | a) · m((z, y') | a')`. The scale takes effect only
 /// for a weight type that overrides `Prob::approx_eq_scaled`; with the default
-/// body the comparison is `Prob::approx_eq`. The function divides no weight.
+/// body the comparison is `Prob::approx_eq`. On `f64` weights, at two pairs
+/// where `F64_TOLERANCE · (m((z, y) | a) · m((z, y') | a'))` is 0 in `f64`
+/// arithmetic, the comparison is `g((x, z, y) | a) · m((z, y') | a') ==
+/// g((x, z, y') | a') · m((z, y) | a)`. The function divides no weight.
 /// Returns `Error::NotAFactorList` with `cod` and the first of `xs`, `zs`,
 /// `ys` that holds an index not below `cod.factors().len()`, or
 /// `Error::TooLarge` when a product of cardinalities of factors of `cod`
