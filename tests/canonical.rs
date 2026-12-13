@@ -7,13 +7,16 @@
 //! wrong split by `is_independent` and of misaligned domains by
 //! `cond_indep_form`, results across `PAR_THRESHOLD`, size
 //! errors, the post's eq. (9), and the rejections of `rollout::trajectory`,
-//! `Kernel::from_states`, `rollout::table` and `expectation::expectation`,
-//! each with its fields and in the order of its tests, and `rollout::table`
-//! with no policy returning the kernel with no column on a model that it
-//! rejects with `Error::NotAState` under one policy. In every feature lane: the `FinObj` object
-//! laws and rejections, and on weights with a left-projection `add`,
-//! `verify_prob_axioms` returning `AxiomViolation { law: "add_comm" }` and
-//! `bayesian_inverse` returning `Error::NoUniformWeight`. On `f64` weights
+//! `Kernel::from_states`, `rollout::table`, `expectation::expectation` and
+//! `filter::step`, each with its fields and in the order of its tests, and
+//! `rollout::table` with no policy returning the kernel with no column on a
+//! model that it rejects with `Error::NotAState` under one policy. In every
+//! feature lane: the `FinObj` object laws and rejections, and on weights with
+//! a left-projection `add`, `verify_prob_axioms` returning
+//! `AxiomViolation { law: "add_comm" }`, `bayesian_inverse` returning
+//! `Error::NoUniformWeight`, and `filter::step` returning
+//! `Error::NoUniformWeight` and, on inputs that also fail a test before it,
+//! the error of that test. On `f64` weights
 //! under `f64-prob`: the `Prob` trait,
 //! `Kernel::approx_eq`, the input tests of `Kernel::new`, worked `compose`,
 //! `tensor`, marginals and `is_deterministic` under `Kernel::approx_eq`,
@@ -36,6 +39,7 @@ mod rejection {
     use peluang::bayes::bayesian_inverse;
     use peluang::error::{Error, Result};
     use peluang::expectation::expectation;
+    use peluang::filter::step;
     use peluang::finset::FinObj;
     use peluang::kernel::Kernel;
     use peluang::prob::{Exact, Prob, verify_prob_axioms};
@@ -279,6 +283,84 @@ mod rejection {
         Ok(())
     }
 
+    /// Asserts `got` is `Error::NoSuchObservation` with the two fields, naming
+    /// `call`.
+    #[track_caller]
+    fn assert_no_such_observation<T: Debug>(
+        call: &str,
+        got: &Result<T>,
+        observation: usize,
+        observations: usize,
+    ) {
+        assert!(
+            matches!(got, Err(Error::NoSuchObservation { observation: o, observations: n })
+                if *o == observation && *n == observations),
+            "{call}: expected NoSuchObservation {{ observation: {observation}, observations: \
+             {observations} }}, observed {got:?}"
+        );
+    }
+
+    /// With `prior = I → [2]`, `f = [2] → [3]`, `g = [3] → [2]` and the
+    /// observation 0, `step` returns `Ok`. Each of its four tests fails on
+    /// one change of these inputs: the prior `[2] → [2]`, the prior
+    /// `I → [4]`, the observation kernel `[5] → [2]`, the observation 2. On
+    /// each pair of these changes, `step` returns the error of the test that
+    /// comes first.
+    #[test]
+    fn step_rejects_each_input_in_order() -> Result<()> {
+        let (prior, f, g) = (state(2)?, constant(2, 3)?, constant(3, 2)?);
+        let (not_a_state, far, wide) = (constant(2, 2)?, state(4)?, constant(5, 2)?);
+        let both = constant(4, 4)?;
+        assert_not_a_state(
+            "step([2] → [2], f, g, 0)",
+            &step(&not_a_state, &f, &g, 0),
+            2,
+        );
+        assert_not_composable("step(I → [4], f, g, 0)", &step(&far, &f, &g, 0), 4, 2);
+        assert_not_composable(
+            "step(prior, f, [5] → [2], 0)",
+            &step(&prior, &f, &wide, 0),
+            3,
+            5,
+        );
+        assert_no_such_observation("step(prior, f, g, 2)", &step(&prior, &f, &g, 2), 2, 2);
+
+        assert_not_a_state(
+            "step([4] → [4], f, g, 0), not a state and not composable with f",
+            &step(&both, &f, &g, 0),
+            4,
+        );
+        assert_not_a_state(
+            "step([2] → [2], f, [5] → [2], 0)",
+            &step(&not_a_state, &f, &wide, 0),
+            2,
+        );
+        assert_not_a_state(
+            "step([2] → [2], f, g, 2)",
+            &step(&not_a_state, &f, &g, 2),
+            2,
+        );
+        assert_not_composable(
+            "step(I → [4], f, [5] → [2], 0)",
+            &step(&far, &f, &wide, 0),
+            4,
+            2,
+        );
+        assert_not_composable("step(I → [4], f, g, 2)", &step(&far, &f, &g, 2), 4, 2);
+        assert_not_composable(
+            "step(prior, f, [5] → [2], 2)",
+            &step(&prior, &f, &wide, 2),
+            3,
+            5,
+        );
+        let got = step(&prior, &f, &g, 0);
+        assert!(
+            got.is_ok(),
+            "step(I → [2], [2] → [3], [3] → [2], 0): expected Ok, observed {got:?}"
+        );
+        Ok(())
+    }
+
     #[test]
     fn expectation_rejects_a_value_slice_of_another_length() -> Result<()> {
         let f = constant(2, 3)?;
@@ -359,6 +441,51 @@ mod rejection {
             matches!(got, Err(Error::NoUniformWeight { card: 3 })),
             "bayesian_inverse(point at 0 of [3], constant 0 : [3] → [2]) on left-projection add: \
              expected Err(NoUniformWeight {{ card: 3 }}), observed {got:?}"
+        );
+        Ok(())
+    }
+
+    /// On `LeftProj` weights, with `prior` the point at 0 of `[2]`, `f` and
+    /// `g` the constant kernels `[2] → [3]` and `[3] → [2]` at 0, and the
+    /// observation 1, whose weights sum to 0: `step` returns
+    /// `Error::NoUniformWeight { card: 3 }`. With the prior on the domain
+    /// `[1]` it returns `Error::NotAState`, with the prior `I → [3]`
+    /// `Error::NotComposable`, and with `g` on the domain `[4]`
+    /// `Error::NotComposable`.
+    #[test]
+    fn step_reports_no_uniform_weight_after_its_tests_on_left_projection_add() -> Result<()> {
+        let unit = FinObj::unit();
+        let on =
+            |dom: FinObj, cod: usize| Kernel::<LeftProj>::from_fn(dom, FinObj::new(cod), |_| 0);
+        let (prior, f, g) = (
+            on(unit.clone(), 2)?,
+            on(FinObj::new(2), 3)?,
+            on(FinObj::new(3), 2)?,
+        );
+        let got = step(&prior, &f, &g, 1);
+        assert!(
+            matches!(got, Err(Error::NoUniformWeight { card: 3 })),
+            "step(point at 0 of [2], constant 0 : [2] → [3], constant 0 : [3] → [2], 1) on \
+             left-projection add: expected Err(NoUniformWeight {{ card: 3 }}), observed {got:?}"
+        );
+        let (one_domain, far, wide) =
+            (on(FinObj::new(1), 2)?, on(unit, 3)?, on(FinObj::new(4), 2)?);
+        assert_not_a_state(
+            "step([1] → [2], f, g, 1) on left-projection add",
+            &step(&one_domain, &f, &g, 1),
+            1,
+        );
+        assert_not_composable(
+            "step(I → [3], f, g, 1) on left-projection add",
+            &step(&far, &f, &g, 1),
+            3,
+            2,
+        );
+        assert_not_composable(
+            "step(prior, f, [4] → [2], 1) on left-projection add",
+            &step(&prior, &f, &wide, 1),
+            3,
+            4,
         );
         Ok(())
     }

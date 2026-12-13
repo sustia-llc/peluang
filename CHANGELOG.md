@@ -6,13 +6,47 @@ git tag is the authoritative pin.
 
 ## [Unreleased]
 
+## [0.5.10] - 2026-12-12
+
 ### Added
 
-- `THEOREM_MAP.lock`: 188 lines, one per statement of the closure of the
+- `lean/Peluang/BayesFilter.lean`: one step of the Bayes filter of
+  arXiv:2401.14669v3 with the observations before the step as one object.
+  In a Markov category, `IsConditional.filterStep_as` (Prop. 4.2,
+  eq. (4.3)) and `IsConditional.filterStep_zero_as` (eq. (4.4)). In a
+  copy-discard category, `isBayesianInverse_of_isConditional_filterStep_zero`
+  (the sentence after eq. (4.4)) and its converse in `isConditional_filterStep_zero_iff`, and
+  `IsConditional.instFilterStep`, the step at a deterministic point
+  (Prop. 4.7, eq. (4.5)). In a braided category,
+  `filterStep_comp_tensorHom`, the evaluation at a point (Def. 4.6).
+- `lean/Peluang/Instances/FinStoch/BayesFilter.lean`: `filterStep q f g y`,
+  the state `point y ≫ bayesInv (q ≫ f) g`.
+  `point_comp_isConditional_mass_of_sum_ne_zero` (eq. (4.8)) and
+  `filterStep_eq_of_isConditional` (Prop. 4.7, eq. (4.5)) hold for every
+  conditional where the sum of eq. (4.8) is not 0, and
+  `filterStep_mass_of_sum_eq_zero` gives the uniform state where it is 0.
+  `copy_unit_comp_whiskerRight_mass` in `AlmostSure.lean`.
+- `lean/Peluang/Instances/FinStoch/Table.lean`: `Hom.ofFamily` and
+  `family` with their two round trips, `rolloutParam` and `tableParam`
+  with their equalities to `rollout` and `table`, and the instance
+  `Deterministic (point k)`.
+- `filter::step(prior, f, g, observation)`: the state after one prediction
+  and update step, with the weights `g(y|x)·q(x)` for `q = prior ≫ f` over
+  their sum, and the uniform state when the sum is zero. The new variant
+  `Error::NoSuchObservation`.
+- 14 `THEOREM_MAP.md` rows (142 in all) and their witnesses in
+  `tests/formalization_lean/filter_tests.rs` and `table_tests.rs`.
+- `tests/fixtures/aif-v0.16.0-filter.tsv` (sha256
+  `320e9aa09f993082f6edbce9d5f9ef5b7c7befddaeb3380462bef0b369ecf3ea`), 690
+  beliefs of the crate `aif` 0.16.0 after one step of its state update,
+  and `tests/oracle_filter.rs`, which compares `filter::step` with each
+  within `1/10^12` in every feature lane.
+- `THEOREM_MAP.lock`: 207 lines, one per statement of the closure of the
   `THEOREM_MAP.md` rows, each with its id, its kind, a hash of the
   statement and its print, under a header with the Lean and Mathlib pin.
-  Its first write is `scripts/check_fingerprints.py --init`, and each line
-  is accepted as found.
+  Its first write is `scripts/check_fingerprints.py --init`, which accepts
+  188 lines as found; the 19 lines of the statements above are written by
+  `--accept`.
 - `scripts/check_fingerprints.py`: compares the lines of the closure, from
   the built library, with `THEOREM_MAP.lock`. Its ok line is
   `check_fingerprints: ok (<n> line(s))`. `--init`, `--accept` and
@@ -28,6 +62,17 @@ git tag is the authoritative pin.
 
 ### Changed
 
+- `information_flow::copy_then` and the right side of
+  `copy_comp_natural` and `copy_comp_natural_as` compute their weights
+  into one reservation of the size of their result, with no `copy(X)`
+  composite, and `bayes::bayesian_inverse` builds its joint with
+  `copy_then` ([#41](https://github.com/sustia-llc/peluang/issues/41)).
+  `copy_then`, `copy_comp_natural` and `copy_comp_natural_as` return `Ok`
+  on a point into `[2^19]`, and `copy_comp_natural` and
+  `copy_comp_natural_as` on the discard of `[2^19]`, where the `copy`
+  composite returned `Error::TooLarge`.
+- `THEOREM_MAP.md` admits anchors of arXiv:2401.14669v3, with the PDF page
+  in parentheses.
 - The 26 files that the plugin `lean-bridge` writes are those of version
   0.8.0 (`scripts/lean-bridge.sha256`), from 22 files of 0.6.0.
 - `.github/workflows/lean.yml` runs `check_fingerprints.py` and
@@ -827,7 +872,8 @@ git tag is the authoritative pin.
 - `CLAUDE.md` (build and gate commands, gotchas), `README.md`, `LICENSE`
   (MIT), `THIRD-PARTY.md`, `rust-toolchain.toml`.
 
-[Unreleased]: https://github.com/sustia-llc/peluang/compare/v0.5.9...HEAD
+[Unreleased]: https://github.com/sustia-llc/peluang/compare/v0.5.10...HEAD
+[0.5.10]: https://github.com/sustia-llc/peluang/compare/v0.5.9...v0.5.10
 [0.5.9]: https://github.com/sustia-llc/peluang/compare/v0.5.8...v0.5.9
 [0.5.8]: https://github.com/sustia-llc/peluang/compare/v0.5.7...v0.5.8
 [0.5.7]: https://github.com/sustia-llc/peluang/compare/v0.5.6...v0.5.7

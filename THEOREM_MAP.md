@@ -32,8 +32,12 @@ Anchor format: `Fritz 2020 Def./Prop./Thm./Lemma/Remark/Notation/Example N.M`
 (arXiv:1908.07021), which can carry a part letter, a footnote number or "the
 sentence after it", `Cho–Jacobs Example N.M`
 (arXiv:1709.00322),
-`arXiv:2211.02507 Remark N.M` and/or the
+`arXiv:2211.02507 Remark N.M`,
+`arXiv:2401.14669v3 Def./Prop. N.M`, which can carry a part number in
+parentheses, or `eq. (N.M)`, and/or the
 Café post's `D`/`T` id, or `no paper anchor` for a row that cites no paper.
+A page in parentheses after a number, as in `Prop. 4.2, eq. (4.3) (p. 26)`,
+is the PDF page of the statement.
 A row can name an
 instance. `scripts/print_axioms.py` fails when the Lean id of a row that is
 not prefixed `mathlib:` is not a constant of a `Peluang` / `Peluang.*` module.
@@ -170,3 +174,17 @@ of the environment of its probe, which imports `Peluang` and `PeluangLint`.
 | FinStoch.comp_ofFun_mass_eq_sum | tests/formalization_lean/finstoch_tests.rs::witness_comp_of_fun_mass_eq_sum | no paper anchor |
 | FinStoch.cond_mass_of_sum_ne_zero | tests/formalization_lean/conditional_tests.rs::witness_cond_mass_of_sum_ne_zero | Fritz 2020 Example 11.6 |
 | FinStoch.cond_mass_of_sum_eq_zero | tests/formalization_lean/conditional_tests.rs::witness_cond_mass_of_sum_eq_zero | Fritz 2020 Example 11.6 |
+| CategoryTheory.MarkovCategory.IsConditional.filterStep_as | tests/formalization_lean/filter_tests.rs::witness_is_conditional_filter_step_as | arXiv:2401.14669v3 Prop. 4.2, eq. (4.3) (p. 26), Prop. 3.7 (iv), eq. (3.5) (p. 23) |
+| CategoryTheory.MarkovCategory.IsConditional.filterStep_zero_as | tests/formalization_lean/filter_tests.rs::witness_is_conditional_filter_step_zero_as | arXiv:2401.14669v3 Prop. 4.2, eq. (4.4) (p. 26) |
+| CategoryTheory.CopyDiscardCategory.isConditional_filterStep_zero_iff | tests/formalization_lean/filter_tests.rs::witness_is_conditional_filter_step_zero_iff | no paper anchor |
+| CategoryTheory.CopyDiscardCategory.isBayesianInverse_of_isConditional_filterStep_zero | tests/formalization_lean/filter_tests.rs::witness_is_bayesian_inverse_of_is_conditional_filter_step_zero | arXiv:2401.14669v3 Prop. 4.2, eq. (4.4) (p. 26), the sentence after it |
+| CategoryTheory.CopyDiscardCategory.IsConditional.instFilterStep | tests/formalization_lean/filter_tests.rs::witness_is_conditional_inst_filter_step | arXiv:2401.14669v3 Prop. 4.7, eq. (4.5) (p. 29) |
+| CategoryTheory.BraidedCategory.filterStep_comp_tensorHom | tests/formalization_lean/filter_tests.rs::witness_filter_step_comp_tensor_hom | arXiv:2401.14669v3 Def. 4.6 (p. 29) |
+| FinStoch.point_comp_isConditional_mass_of_sum_ne_zero | tests/formalization_lean/filter_tests.rs::witness_point_comp_is_conditional_mass_of_sum_ne_zero | arXiv:2401.14669v3 eq. (4.8) (p. 31) |
+| FinStoch.filterStep_mass_of_sum_eq_zero | tests/formalization_lean/filter_tests.rs::witness_filter_step_mass_of_sum_eq_zero | no paper anchor |
+| FinStoch.filterStep_eq_of_isConditional | tests/formalization_lean/filter_tests.rs::witness_filter_step_eq_of_is_conditional | arXiv:2401.14669v3 Prop. 4.7, eq. (4.5) (p. 29) |
+| FinStoch.family_ofFamily | tests/formalization_lean/table_tests.rs::witness_family_of_family | no paper anchor |
+| FinStoch.ofFamily_family | tests/formalization_lean/table_tests.rs::witness_of_family_family | no paper anchor |
+| FinStoch.rolloutParam_eq_rollout | tests/formalization_lean/table_tests.rs::witness_rollout_param_eq_rollout | no paper anchor |
+| FinStoch.tableParam_eq_table | tests/formalization_lean/table_tests.rs::witness_table_param_eq_table | no paper anchor |
+| FinStoch.table_eq_tableParam | tests/formalization_lean/table_tests.rs::witness_table_eq_table_param | no paper anchor |

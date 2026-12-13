@@ -11,6 +11,7 @@ pub mod error;
 #[cfg(feature = "async")]
 pub mod exec;
 pub mod expectation;
+pub mod filter;
 pub mod finset;
 pub mod independence;
 pub mod information_flow;

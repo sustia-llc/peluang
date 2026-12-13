@@ -4,10 +4,10 @@
 //! `as_equal`, `is_deterministic` and `is_as_deterministic`. Also, untagged:
 //! `copy_comp_natural` and `copy_comp_natural_as` on `(c, g0)` and on
 //! `(c, dd)`; the `Error::NotComposable` of the three functions on the
-//! running example, on `[2^19]` and on an empty domain; their
-//! `Error::TooLarge` on `I → [2^19]`; the `Error::TooLarge` of the two boolean
-//! functions on `[2^19] → I`, where `copy_then` returns `Ok`; and `Ok(true)`
-//! of the two boolean functions on `0 → [2^19]`.
+//! running example, on `[2^19]` and on an empty domain; `copy_then` against
+//! literals and `Ok(true)` of the two boolean functions on the point
+//! `I → [2^19]` followed by `ε[2^19]` and on `ε[2^19]` followed by a point of
+//! `S`; and `Ok(true)` of the two boolean functions on `0 → [2^19]`.
 
 use std::fmt::Debug;
 
@@ -98,26 +98,9 @@ fn information_flow_functions_return_not_composable_on_a_domain_mismatch() -> Re
     Ok(())
 }
 
-/// `[2^19]`, where `Kernel::copy` returns `Error::TooLarge` for `2^19 * 2^38`
-/// weights.
+/// `[2^19]`.
 fn wide() -> FinObj {
     FinObj::new(1 << 19)
-}
-
-/// Asserts that `got` is `Err(Error::TooLarge { fst: 2^19, snd: 2^38, source:
-/// Some(_) })`, naming the call `name`.
-#[track_caller]
-fn assert_too_large<T: Debug>(name: &str, got: &Result<T>) {
-    assert!(
-        matches!(
-            got,
-            Err(Error::TooLarge { fst, snd, source: Some(_) })
-                if u64::try_from(*fst).ok() == Some(1 << 19)
-                    && u64::try_from(*snd).ok() == Some(1 << 38)
-        ),
-        "{name}: expected Err(TooLarge {{ fst: 2^19, snd: 2^38, source: Some(_) }}), observed \
-         {got:?}"
-    );
 }
 
 /// With `into_wide : I → [2^19]` and `ε[2^19] : [2^19] → I`: `copy_then` and
@@ -159,55 +142,60 @@ fn information_flow_functions_reject_before_they_build_a_kernel() -> Result<()> 
     Ok(())
 }
 
-/// With `into_wide : I → [2^19]` and `ε[2^19] : [2^19] → I`: `copy_then` and
-/// `copy_comp_natural` on `(into_wide, ε[2^19])` and `copy_comp_natural_as` on
-/// `(𝟙 I, into_wide, ε[2^19])` return `Error::TooLarge` with `fst` `2^19`,
-/// `snd` `2^38` and a source.
+/// With `into_wide : I → [2^19]`, the point at 0, and `ε[2^19] : [2^19] → I`:
+/// `copy_then(into_wide, ε[2^19])` is the state `I → I ⊗ [2^19]` with weight
+/// 1 at 0, and `copy_comp_natural` on `(into_wide, ε[2^19])` and
+/// `copy_comp_natural_as` on `(𝟙 I, into_wide, ε[2^19])` return `Ok(true)`.
 #[test]
-fn information_flow_functions_return_too_large_on_a_composable_pair_through_2_pow_19() -> Result<()>
-{
+fn information_flow_functions_hold_on_a_point_into_2_pow_19() -> Result<()> {
     let (wide, unit) = (wide(), FinObj::unit());
     let into_wide = Kernel::<Exact>::from_fn(unit.clone(), wide.clone(), |_| 0)?;
     let del = Kernel::<Exact>::del(&wide)?;
     let id = Kernel::<Exact>::identity(&unit)?;
-    assert_too_large(
+    assert_kernel(
         "copy_then(I → [2^19], ε[2^19])",
-        &copy_then(&into_wide, &del),
+        &copy_then(&into_wide, &del)?,
+        &Kernel::from_fn(unit.clone(), unit.tensor(&wide)?, |_| 0)?,
     );
-    assert_too_large(
+    assert_copy_comp_natural(
         "copy_comp_natural(I → [2^19], ε[2^19])",
-        &copy_comp_natural(&into_wide, &del),
+        &into_wide,
+        &del,
+        true,
     );
-    assert_too_large(
+    assert_copy_comp_natural_as(
         "copy_comp_natural_as(𝟙 I, I → [2^19], ε[2^19])",
-        &copy_comp_natural_as(&id, &into_wide, &del),
+        &id,
+        &into_wide,
+        &del,
+        true,
     );
     Ok(())
 }
 
-/// With `ε[2^19] : [2^19] → I`, `on : I → S` and `into_wide : I → [2^19]`:
-/// `copy_then` on `(ε[2^19], on)` returns `Ok`. `copy_comp_natural` on
-/// `(ε[2^19], on)` and `copy_comp_natural_as` on `(into_wide, ε[2^19], on)`
-/// return `Error::TooLarge` with `fst` `2^19`, `snd` `2^38` and a source.
+/// With `ε[2^19] : [2^19] → I`, `on : I → S`, the point at `on`, and
+/// `into_wide : I → [2^19]`: `copy_then(ε[2^19], on)` is the kernel
+/// `[2^19] → S ⊗ I` that sends every input to `on`, and `copy_comp_natural`
+/// on `(ε[2^19], on)` and `copy_comp_natural_as` on
+/// `(into_wide, ε[2^19], on)` return `Ok(true)`.
 #[test]
-fn copy_comp_natural_and_its_as_form_return_too_large_where_copy_then_returns_ok() -> Result<()> {
-    let (wide, unit) = (wide(), FinObj::unit());
-    let into_wide = Kernel::<Exact>::from_fn(unit, wide.clone(), |_| 0)?;
+fn information_flow_functions_hold_on_the_discard_of_2_pow_19() -> Result<()> {
+    let (wide, unit, sp) = (wide(), FinObj::unit(), obj_s()?);
+    let into_wide = Kernel::<Exact>::from_fn(unit.clone(), wide.clone(), |_| 0)?;
     let del = Kernel::<Exact>::del(&wide)?;
-    let on = point(obj_s()?, 0)?;
-    let lhs = copy_then(&del, &on);
-    assert!(
-        lhs.is_ok(),
-        "copy_then(ε[2^19], on): expected Ok(_), observed Err({:?})",
-        lhs.as_ref().err()
+    let on = point(sp.clone(), 0)?;
+    assert_kernel(
+        "copy_then(ε[2^19], on)",
+        &copy_then(&del, &on)?,
+        &Kernel::from_fn(wide, sp.tensor(&unit)?, |_| 0)?,
     );
-    assert_too_large(
-        "copy_comp_natural(ε[2^19], on)",
-        &copy_comp_natural(&del, &on),
-    );
-    assert_too_large(
+    assert_copy_comp_natural("copy_comp_natural(ε[2^19], on)", &del, &on, true);
+    assert_copy_comp_natural_as(
         "copy_comp_natural_as(I → [2^19], ε[2^19], on)",
-        &copy_comp_natural_as(&into_wide, &del, &on),
+        &into_wide,
+        &del,
+        &on,
+        true,
     );
     Ok(())
 }

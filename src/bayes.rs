@@ -4,6 +4,7 @@
 use crate::conditional::conditional;
 use crate::error::{Error, Result};
 use crate::finset::FinObj;
+use crate::information_flow::copy_then;
 use crate::kernel::Kernel;
 use crate::markov::Compose;
 use crate::prob::Prob;
@@ -11,7 +12,9 @@ use crate::prob::Prob;
 /// For a state `p : FinObj::unit() → X` and `f : X → Y`, the kernel `Y → X`
 /// that `conditional::conditional` returns on the joint
 /// `p ≫ copy(X) ≫ whisker_right(f, X) : FinObj::unit() → Y ⊗ X` with the
-/// factors `(Y, X)`: the column at `y` has weight `p(x) · f(y|x) / s` at output
+/// factors `(Y, X)`, built as `information_flow::copy_then(p, f)` in one
+/// reservation of `Y.card() * X.card()` weights: the column at `y` has weight
+/// `p(x) · f(y|x) / s` at output
 /// `x`, where `s = Σ_x' p(x') · f(y|x')`, and the uniform weight
 /// `1 / X.card()` at every output when `s == P::zero()` (Cho–Jacobs,
 /// Example 3.8). Returns `Error::NotAState` when the domain of `p` is not
@@ -28,12 +31,8 @@ pub fn bayesian_inverse<P: Prob>(p: &Kernel<P>, f: &Kernel<P>) -> Result<Kernel<
             domain: p.domain().clone(),
         });
     }
-    p.composable(f)?;
-    let (x, y) = (f.domain(), f.codomain());
-    let joint = p
-        .compose(&Kernel::copy(x)?)?
-        .compose(&Kernel::whisker_right(f, x)?)?;
-    conditional(&joint, y, x)
+    let joint = copy_then(p, f)?;
+    conditional(&joint, f.codomain(), f.domain())
 }
 
 /// For `p : A → X`, `f : X → Y` and `g : Y → X`, whether
