@@ -7,6 +7,7 @@
 //! wrong split by `is_independent` and of misaligned domains by
 //! `cond_indep_form`, the rejections of `Kernel::select`,
 //! `cond_indep_asym_form` and `is_cond_independent_asym` in their order,
+//! `Kernel::select` at an empty domain and at the empty list,
 //! results across `PAR_THRESHOLD`, size
 //! errors, the post's eq. (9), and the rejections of `rollout::trajectory`,
 //! `Kernel::from_states`, `rollout::table`, `expectation::expectation` and
@@ -1237,6 +1238,37 @@ mod kernels {
             huge,
             huge,
         );
+        Ok(())
+    }
+
+    /// With `huge = 2^40`: `Kernel::select` on the empty-domain kernel to
+    /// `[huge]` at `[0]` is that kernel, with no weight; on a kernel
+    /// `[2] → [3]` at the empty list it is the kernel into `FinObj::unit()`
+    /// whose weight at each input is 1, its column's sum.
+    #[test]
+    fn select_at_an_empty_domain_and_at_the_empty_list() -> Result<()> {
+        let huge = 1_usize << 40;
+        let empty = Kernel::<Exact>::new(FinObj::new(0), FinObj::new(huge), Vec::new())?;
+        match empty.select(&[0]) {
+            Ok(got) => assert_kernel("select(∅ → [2^40], [0])", &got, &empty),
+            Err(e) => panic!(
+                "select(∅ → [2^40], [0]): expected Ok({}), observed Err({e:?})",
+                show(&empty)
+            ),
+        }
+        let k = lit(
+            FinObj::new(2),
+            FinObj::new(3),
+            &[&[r(1, 2), r(1, 4), r(1, 4)], &[r(0, 1), r(1, 3), r(2, 3)]],
+        )?;
+        let expected = Kernel::new(FinObj::new(2), FinObj::unit(), vec![r(1, 1), r(1, 1)])?;
+        match k.select(&[]) {
+            Ok(got) => assert_kernel("select([2] → [3], [])", &got, &expected),
+            Err(e) => panic!(
+                "select([2] → [3], []): expected Ok({}), observed Err({e:?})",
+                show(&expected)
+            ),
+        }
         Ok(())
     }
 

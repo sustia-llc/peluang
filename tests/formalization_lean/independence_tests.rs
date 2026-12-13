@@ -790,6 +790,12 @@ fn witness_displays_cond_indep_asym_marginal() -> Result<()> {
 /// `f5` displays at `[0, 1]`, `[2]`, `[3, 4]`, and so at `[1]`, `[2]`,
 /// `[4, 3]`, positions of `xs` and of `ys` read through them. The control
 /// moves the wire `Y1` into `Z`: `[1]`, `[3]`, `[4]`.
+/// The state `x_eq_y2` on `[2] ⊗ [2] ⊗ [2]`, with `x = y2` and `y1` uniform
+/// and independent, does not display at `[0]`, `[]`, `[1, 2]` nor at
+/// `[1, 0]`, `[]`, `[2]`: the second position of `ys`, and of `xs`, decides.
+/// The state `x_eq_z2` on `[2] ⊗ [2] ⊗ [2] ⊗ [2]`, with `x = z2 = y` and `z1`
+/// uniform and independent, displays at `[0]`, `[1, 2]`, `[3]` and not at
+/// `[0]`, `[1]`, `[3]`: given only `z1`, `x` and `y` are equal and uniform.
 /// THEOREM_MAP: CategoryTheory.CopyDiscardCategory.DisplaysCondIndepAt.reidx
 #[test]
 fn witness_displays_cond_indep_at_reidx() -> Result<()> {
@@ -798,13 +804,32 @@ fn witness_displays_cond_indep_at_reidx() -> Result<()> {
     assert_asym("f5", &f, &[1], &[2], &[4, 3], true);
 
     assert_asym("control: f5", &f, &[1], &[3], &[4], false);
+
+    let two = FinObj::new(2);
+    let mut weights = vec![r(0, 1); 8];
+    for index in [0, 2, 5, 7] {
+        weights[index] = r(1, 4);
+    }
+    let x_eq_y2 = Kernel::state(two.tensor(&two)?.tensor(&two)?, weights)?;
+    assert_asym("control: x_eq_y2", &x_eq_y2, &[0], &[], &[1, 2], false);
+    assert_asym("control: x_eq_y2", &x_eq_y2, &[1, 0], &[], &[2], false);
+
+    let mut weights = vec![r(0, 1); 16];
+    for index in [0, 4, 11, 15] {
+        weights[index] = r(1, 4);
+    }
+    let x_eq_z2 = Kernel::state(two.tensor(&two)?.tensor(&two)?.tensor(&two)?, weights)?;
+    assert_asym("x_eq_z2", &x_eq_z2, &[0], &[1, 2], &[3], true);
+    assert_asym("control: x_eq_z2", &x_eq_z2, &[0], &[1], &[3], false);
     Ok(())
 }
 
 /// `copyUnits : B → B ⊗ (I ⊗ I)` is the identity of `B` in the flat engine,
 /// codomain factors `[B]`. It displays Def. 12.16, as
 /// `cond_indep_form(del_B, ρ_B, λ_B ≫ del_B)` and as the form read off it,
-/// and not Def. 20 at `[0]`, `[]`, `[]`.
+/// and not Def. 20 at `[0]`, `[]`, `[]`. The control `f : [2] → [3]`, the
+/// point 1 at input 0 and the point 2 at input 1, does not display at `[0]`,
+/// `[]`, `[]`: its output determines its input.
 /// THEOREM_MAP: FinStoch.exists_displaysCondIndep_not_displaysCondIndepAsym
 #[test]
 fn witness_exists_displays_cond_indep_not_displays_cond_indep_asym() -> Result<()> {
@@ -825,6 +850,17 @@ fn witness_exists_displays_cond_indep_not_displays_cond_indep_asym() -> Result<(
         &copy_units,
     );
     assert_asym("copyUnits", &copy_units, &[0], &[], &[], false);
+
+    let zero = r(0, 1);
+    let one_two = lit(
+        FinObj::new(2),
+        FinObj::new(3),
+        &[
+            &[zero.clone(), r(1, 1), zero.clone()],
+            &[zero.clone(), zero, r(1, 1)],
+        ],
+    )?;
+    assert_asym("control: one_two", &one_two, &[0], &[], &[], false);
     Ok(())
 }
 
