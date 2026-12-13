@@ -6,6 +6,8 @@ git tag is the authoritative pin.
 
 ## [Unreleased]
 
+## [0.5.12] - 2026-12-13
+
 ### Added
 
 - `lean/Peluang/Diagram/Reach.lean`: `Relation.reachSet r a`, the `Finset`
@@ -936,7 +938,8 @@ git tag is the authoritative pin.
 - `CLAUDE.md` (build and gate commands, gotchas), `README.md`, `LICENSE`
   (MIT), `THIRD-PARTY.md`, `rust-toolchain.toml`.
 
-[Unreleased]: https://github.com/sustia-llc/peluang/compare/v0.5.11...HEAD
+[Unreleased]: https://github.com/sustia-llc/peluang/compare/v0.5.12...HEAD
+[0.5.12]: https://github.com/sustia-llc/peluang/compare/v0.5.11...v0.5.12
 [0.5.11]: https://github.com/sustia-llc/peluang/compare/v0.5.10...v0.5.11
 [0.5.10]: https://github.com/sustia-llc/peluang/compare/v0.5.9...v0.5.10
 [0.5.9]: https://github.com/sustia-llc/peluang/compare/v0.5.8...v0.5.9

@@ -12,7 +12,7 @@ arXiv:1908.07021. Citations use definition and theorem numbers. A row of
 
 ## Results
 
-Release `v0.5.11` proves these statements under `lean/Peluang/`. The proofs have
+Release `v0.5.12` proves these statements under `lean/Peluang/`. The proofs have
 no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
 `Quot.sound`.
 
@@ -227,8 +227,8 @@ no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
   `Y`, and it decides the fork, chain, collider and fork with an input of
   Example 25 as the paper does.
 
-At `v0.5.11`, `THEOREM_MAP.md` has 152 rows that pair a Lean id with a Rust test.
-The crate has 369 tests with all features on.
+At `v0.5.12`, `THEOREM_MAP.md` has 164 rows that pair a Lean id with a Rust test.
+The crate has 392 tests with all features on.
 
 [![Mathlib classes and the main peluang declarations](docs/diagrams/lean-1-classes.svg)](docs/diagrams/lean-1-classes.svg)
 
