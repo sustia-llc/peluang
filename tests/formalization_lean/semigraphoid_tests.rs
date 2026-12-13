@@ -21,7 +21,7 @@
 //! `Kernel::right_unitor` for `ρ`.
 
 use peluang::conditional::conditional_snd;
-use peluang::error::{Error, Result};
+use peluang::error::{Error, FactorListFault, Result};
 use peluang::finset::FinObj;
 use peluang::independence::{cond_indep_form, is_cond_independent_state};
 use peluang::kernel::Kernel;
@@ -688,20 +688,22 @@ fn f_w_bs() -> Result<Kernel<Exact>> {
     )
 }
 
-/// Asserts that `got` is `Error::NotAFactorList` with `cod` and `list`,
-/// naming `call`.
+/// Asserts that `got` is `Error::NotAFactorList` with `arg`, `cod`, `list`
+/// and `reason`, naming `call`.
 #[track_caller]
 fn assert_not_a_factor_list<T: std::fmt::Debug>(
     call: &str,
     got: &Result<T>,
+    arg: &str,
     cod: &FinObj,
     list: &[usize],
+    reason: FactorListFault,
 ) {
     assert!(
-        matches!(got, Err(Error::NotAFactorList { codomain, list: found })
-            if codomain == cod && found == list),
-        "{call}: expected NotAFactorList {{ codomain: {cod:?}, list: {list:?} }}, observed \
-         {got:?}"
+        matches!(got, Err(Error::NotAFactorList { arg: name, codomain, list: found, reason: why })
+            if *name == arg && codomain == cod && found == list && *why == reason),
+        "{call}: expected NotAFactorList {{ arg: {arg:?}, codomain: {cod:?}, list: {list:?}, \
+         reason: {reason:?} }}, observed {got:?}"
     );
 }
 
@@ -1860,26 +1862,51 @@ fn marginal_keeps_the_listed_factors() -> Result<()> {
     );
 
     let cod = ws.tensor(&sp)?;
-    for (name, list) in [
-        ("decreasing", &[1, 0][..]),
-        ("repeated", &[0, 0][..]),
-        ("out of range", &[3][..]),
-        ("last out of range", &[0, 3][..]),
-        ("first out of range and decreasing", &[5, 1][..]),
+    let (out_of_range, not_increasing) =
+        (FactorListFault::OutOfRange, FactorListFault::NotIncreasing);
+    for (name, list, reason) in [
+        ("decreasing", &[1, 0][..], not_increasing),
+        ("repeated", &[0, 0][..], not_increasing),
+        ("out of range", &[3][..], out_of_range),
+        ("last out of range", &[0, 3][..], out_of_range),
+        (
+            "first out of range and decreasing",
+            &[5, 1][..],
+            out_of_range,
+        ),
     ] {
         assert_not_a_factor_list(
             &format!("k.marginal({list:?}), {name}"),
             &k.marginal(list),
+            "keep",
             &cod,
             list,
+            reason,
         );
     }
     assert_not_a_factor_list(
         "ε[T].marginal([0]), a codomain with no factor",
         &Kernel::<Exact>::del(&t)?.marginal(&[0]),
+        "keep",
         &FinObj::unit(),
         &[0],
+        out_of_range,
     );
+    let ts = t.tensor(&sp)?;
+    let joint = Kernel::state(ts.clone(), vec![r(1, 4); 4])?;
+    for (name, list, reason) in [
+        ("decreasing", &[1, 0][..], not_increasing),
+        ("out of range and decreasing", &[3, 1][..], out_of_range),
+    ] {
+        assert_not_a_factor_list(
+            &format!("(I → T ⊗ S).marginal({list:?}), {name}"),
+            &joint.marginal(list),
+            "keep",
+            &ts,
+            list,
+            reason,
+        );
+    }
 
     let (empty, huge) = (FinObj::new(0), FinObj::new(usize::MAX));
     let wide = Kernel::<Exact>::new(
@@ -1975,50 +2002,80 @@ fn is_cond_independent_state_sums_out_a_factor_in_no_list() -> Result<()> {
     assert_cond_independent_state("control: ψ_A", &psi_a, &[0], &[1], &[3], false);
 
     let cod = wsts()?;
-    for (name, xs, ws, ys, list) in [
+    let (out_of_range, not_increasing) =
+        (FactorListFault::OutOfRange, FactorListFault::NotIncreasing);
+    for (name, xs, ws, ys, arg, list, reason) in [
         (
             "xs decreasing",
             &[1, 0][..],
             &[2][..],
             &[3][..],
+            "xs",
             &[1, 0][..],
+            not_increasing,
         ),
-        ("ws out of range", &[0][..], &[4][..], &[3][..], &[4][..]),
-        ("ys repeated", &[0][..], &[2][..], &[3, 3][..], &[3, 3][..]),
+        (
+            "ws out of range",
+            &[0][..],
+            &[4][..],
+            &[3][..],
+            "ws",
+            &[4][..],
+            out_of_range,
+        ),
+        (
+            "ys repeated",
+            &[0][..],
+            &[2][..],
+            &[3, 3][..],
+            "ys",
+            &[3, 3][..],
+            not_increasing,
+        ),
         (
             "xs decreasing before ws out of range",
             &[1, 0][..],
             &[4][..],
             &[3][..],
+            "xs",
             &[1, 0][..],
+            not_increasing,
         ),
         (
             "ws out of range before xs and ys share 0",
             &[0][..],
             &[4][..],
             &[0][..],
+            "ws",
             &[4][..],
+            out_of_range,
         ),
         (
             "ws out of range before ys repeated",
             &[0][..],
             &[4][..],
             &[3, 3][..],
+            "ws",
             &[4][..],
+            out_of_range,
         ),
         (
             "xs decreasing before ys repeated",
             &[1, 0][..],
             &[2][..],
             &[3, 3][..],
+            "xs",
             &[1, 0][..],
+            not_increasing,
         ),
     ] {
         assert_not_a_factor_list(
             &format!("is_cond_independent_state(ψ5, {xs:?}, {ws:?}, {ys:?}), {name}"),
             &is_cond_independent_state(&psi, xs, ws, ys),
+            arg,
             &cod,
             list,
+            reason,
         );
     }
     for (name, xs, ws, ys, fst, snd) in [
@@ -2076,11 +2133,13 @@ fn is_cond_independent_state_sums_out_a_factor_in_no_list() -> Result<()> {
     for (error, expected) in [
         (
             Error::NotAFactorList {
+                arg: "xs",
                 codomain: unit.clone(),
                 list: vec![1, 0],
+                reason: FactorListFault::OutOfRange,
             },
-            "[1, 0] is not a strictly increasing list of indices into the factors of FinObj { \
-             factors: [], card: 1 }",
+            "xs = [1, 0] is refused as a list of factor indices of FinObj { factors: [], card: \
+             1 }: an index is not below the factor count",
         ),
         (
             Error::SharedFactorIndex {

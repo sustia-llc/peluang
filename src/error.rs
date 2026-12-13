@@ -101,21 +101,26 @@ pub enum Error {
     },
 
     /// `markov::Kernel::marginal` or
-    /// `independence::is_cond_independent_state` received a list that is not a
-    /// strictly increasing list of indices into the factors of the codomain:
-    /// it is not strictly increasing, or it holds an index that is not below
-    /// the number of factors. `markov::Kernel::select` or
+    /// `independence::is_cond_independent_state` received a list that is not
+    /// strictly increasing or holds an index that is not below the number of
+    /// factors of the codomain. `markov::Kernel::select` or
     /// `independence::is_cond_independent_asym` received a list that holds an
-    /// index that is not below the number of factors of the codomain.
-    #[error(
-        "{list:?} is not a strictly increasing list of indices into the factors of \
-         {codomain:?}"
-    )]
+    /// index that is not below the number of factors of the codomain. `reason`
+    /// is `FactorListFault::OutOfRange` when an index is not below the number
+    /// of factors, and `FactorListFault::NotIncreasing` otherwise.
+    #[error("{arg} = {list:?} is refused as a list of factor indices of {codomain:?}: {reason}")]
     NotAFactorList {
+        /// The name of the argument that holds the list: `keep` of
+        /// `markov::Kernel::marginal`, `idx` of `markov::Kernel::select`,
+        /// `xs`, `ws` or `ys` of `independence::is_cond_independent_state`,
+        /// `xs`, `zs` or `ys` of `independence::is_cond_independent_asym`.
+        arg: &'static str,
         /// The codomain of the kernel.
         codomain: FinObj,
         /// The list received.
         list: Vec<usize>,
+        /// Why the list is refused.
+        reason: FactorListFault,
     },
 
     /// `independence::is_cond_independent_state` received two lists that
@@ -219,6 +224,89 @@ pub enum Error {
         /// The index of the first such value in the slice.
         index: usize,
     },
+
+    /// `diagram::GsDiagram::validate`, or `diagram::GsDiagram::d_separates`
+    /// through it, met a wire that is a port of a box of `boxes`, a global
+    /// input or a global output, and is not in `wires`.
+    #[error("wire {wire} is a port or a global input or output, and is not in wires")]
+    WireOutOfDiagram {
+        /// The first such wire, in the order of `GsDiagram::validate`.
+        wire: usize,
+    },
+
+    /// `diagram::GsDiagram::validate`, or `diagram::GsDiagram::d_separates`
+    /// through it, met a wire that reaches itself by one or more arrows of
+    /// the boxes of `boxes`.
+    #[error("wire {wire} reaches itself by one or more arrows of the boxes")]
+    DiagramCyclic {
+        /// The smallest such wire.
+        wire: usize,
+    },
+
+    /// `diagram::GsDiagram::validate`, or `diagram::GsDiagram::d_separates`
+    /// through it, met a wire of `wires` whose count in `ins` plus its count
+    /// in the output lists of the boxes of `boxes` is not 1.
+    #[error("wire {wire} is a global input or a box output {count} times, expected once")]
+    NotLeftMonogamous {
+        /// The smallest such wire.
+        wire: usize,
+        /// Its count in `ins` and in the output lists of the boxes.
+        count: usize,
+    },
+
+    /// `diagram::GsDiagram::d_separates` received a diagram with an
+    /// eliminable box in `boxes`.
+    #[error("box {box_id} is eliminable, so the diagram is not normalized")]
+    DiagramNotNormalized {
+        /// The smallest such box id.
+        box_id: usize,
+    },
+
+    /// `diagram::GsDiagram::d_separates` received a diagram with a wire that
+    /// occurs more than once in `outs`.
+    #[error("wire {wire} occurs more than once among the global outputs")]
+    DuplicateOutput {
+        /// The first wire of `outs` that occurs earlier in `outs`.
+        wire: usize,
+    },
+
+    /// `diagram::GsDiagram::d_separates` received in `x`, `y` or `z` a wire
+    /// that is not in `outs`.
+    #[error("wire {wire} is not a global output")]
+    NotAnOutput {
+        /// The first such wire of `x`, then of `y`, then of `z`.
+        wire: usize,
+    },
+
+    /// `diagram::GsDiagram::d_separates` received a wire in two of `x`, `y`
+    /// and `z`.
+    #[error("wire {wire} lies in two of x, y and z")]
+    WireSetsMeet {
+        /// The smallest such wire.
+        wire: usize,
+    },
+}
+
+/// Why `Error::NotAFactorList` refuses a list of factor indices.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FactorListFault {
+    /// Some index of the list is not below the number of factors of the
+    /// codomain.
+    OutOfRange,
+    /// Every index of the list is below the number of factors of the
+    /// codomain, and the list is not strictly increasing. Only
+    /// `markov::Kernel::marginal` and
+    /// `independence::is_cond_independent_state` return it.
+    NotIncreasing,
+}
+
+impl core::fmt::Display for FactorListFault {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Self::OutOfRange => "an index is not below the factor count",
+            Self::NotIncreasing => "it is not strictly increasing",
+        })
+    }
 }
 
 /// Result alias over the crate's `Error`.

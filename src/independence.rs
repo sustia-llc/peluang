@@ -5,7 +5,7 @@
 //! products of marginals, and the composite and the check of the conditional
 //! independence of Fritz–Klingler (arXiv:2207.05740), Def. 20.
 
-use crate::error::{Error, Result};
+use crate::error::{Error, FactorListFault, Result};
 use crate::finset::{FinObj, product, reserve};
 use crate::kernel::Kernel;
 use crate::markov::{Compose, factor_list, factor_offsets};
@@ -54,9 +54,11 @@ pub fn is_independent<P: Prob>(f: &Kernel<P>, x: &FinObj, y: &FinObj) -> Result<
 /// A factor in no list is summed out, and the function divides no weight.
 /// Returns `Error::NotAState` unless the
 /// domain of `psi` is `FinObj::unit()`, then `Error::NotAFactorList` with the
-/// codomain of `psi` and the first of `xs`, `ws`, `ys` that is not strictly
-/// increasing or holds an index that is not below the number of factors of
-/// that codomain, then `Error::SharedFactorIndex` with that codomain and, as
+/// name of the argument, the codomain of `psi` and the first of `xs`, `ws`,
+/// `ys` that holds an index that is not below the number of factors of that
+/// codomain (`FactorListFault::OutOfRange`) or, with every index below it, is
+/// not strictly increasing (`FactorListFault::NotIncreasing`), then
+/// `Error::SharedFactorIndex` with that codomain and, as
 /// `fst` and `snd`, the first of the pairs `(xs, ws)`, `(xs, ys)`, `(ws, ys)`
 /// that share an index, or `Error::TooLarge` when a product of cardinalities
 /// of factors of that codomain overflows `usize` or reserving a `Vec`
@@ -74,8 +76,8 @@ pub fn is_cond_independent_state<P: Prob>(
         });
     }
     let cod = psi.codomain();
-    for list in [xs, ws, ys] {
-        factor_list(cod, list)?;
+    for (arg, list) in [("xs", xs), ("ws", ws), ("ys", ys)] {
+        factor_list(cod, arg, list)?;
     }
     for (fst, snd) in [(xs, ws), (xs, ys), (ws, ys)] {
         if fst.iter().any(|index| snd.binary_search(index).is_ok()) {
@@ -248,8 +250,10 @@ pub fn cond_indep_asym_form<P: Prob>(b: &Kernel<P>, h: &Kernel<P>) -> Result<Ker
 /// where `F64_TOLERANCE · (m((z, y) | a) · m((z, y') | a'))` is 0 in `f64`
 /// arithmetic, the comparison is `g((x, z, y) | a) · m((z, y') | a') ==
 /// g((x, z, y') | a') · m((z, y) | a)`. The function divides no weight.
-/// Returns `Error::NotAFactorList` with `cod` and the first of `xs`, `zs`,
-/// `ys` that holds an index not below `cod.factors().len()`, or
+/// Returns `Error::NotAFactorList` with the name of the argument, `cod`,
+/// `FactorListFault::OutOfRange` and the first of `xs`, `zs`, `ys` that
+/// holds an index not below
+/// `cod.factors().len()`, or
 /// `Error::TooLarge` when a product of cardinalities of factors of `cod`
 /// overflows `usize` or reserving a `Vec` capacity fails; no other allocation
 /// reports an error. `prob::sum` states the effect of a parallel run on `f64`
@@ -261,11 +265,13 @@ pub fn is_cond_independent_asym<P: Prob>(
     ys: &[usize],
 ) -> Result<bool> {
     let factors = f.codomain().factors();
-    for list in [xs, zs, ys] {
+    for (arg, list) in [("xs", xs), ("zs", zs), ("ys", ys)] {
         if list.iter().any(|&index| index >= factors.len()) {
             return Err(Error::NotAFactorList {
+                arg,
                 codomain: f.codomain().clone(),
                 list: list.to_vec(),
+                reason: FactorListFault::OutOfRange,
             });
         }
     }

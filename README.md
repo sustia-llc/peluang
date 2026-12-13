@@ -12,7 +12,7 @@ arXiv:1908.07021. Citations use definition and theorem numbers. A row of
 
 ## Results
 
-Release `v0.5.11` proves these statements under `lean/Peluang/`. The proofs have
+Release `v0.5.12` proves these statements under `lean/Peluang/`. The proofs have
 no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
 `Quot.sound`.
 
@@ -216,9 +216,19 @@ no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
   and so by their marginals (the proof of Corollary 32), also at three lists
   of positions of a tensor of a list (the convention of Corollary 32). In
   FinStoch, Def. 12.16 does not give it, and it is not symmetric (Remark 21).
+- `GsDiagram W B` is a gs-monoidal string diagram with ordered port lists
+  (arXiv:2207.05740v3, Def. 4), on concrete wires and boxes, with no labels.
+  `normalize` removes eliminable boxes until none is left, and fixes a
+  normalized diagram (Def. 7). The marginal at a set of outputs normalizes
+  after dropping the others, and keeps gs-monoidal string diagrams and
+  generalized causal models (Def. 9). `DSeparates φ X Y Z` says that in the
+  cut at `Z` of the marginal at `X ∪ Y ∪ Z`, no wire of `X` has an
+  undirected path to a wire of `Y` (Def. 24); it is symmetric in `X` and
+  `Y`, and it decides the fork, chain, collider and fork with an input of
+  Example 25 as the paper does.
 
-At `v0.5.11`, `THEOREM_MAP.md` has 152 rows that pair a Lean id with a Rust test.
-The crate has 369 tests with all features on.
+At `v0.5.12`, `THEOREM_MAP.md` has 164 rows that pair a Lean id with a Rust test.
+The crate has 392 tests with all features on.
 
 [![Mathlib classes and the main peluang declarations](docs/diagrams/lean-1-classes.svg)](docs/diagrams/lean-1-classes.svg)
 
@@ -248,6 +258,8 @@ The crate has 369 tests with all features on.
   - `prob_space.rs`: `is_state_preserving` and `coupling`.
   - `rollout.rs`: `trajectory`, `table` and the alias `ModelRefs`.
   - `expectation.rs`: `expectation`.
+  - `diagram.rs`: `GsDiagram`, with `validate`, `normalize`, `marginal`,
+    `cut`, `u_path` and `d_separates`.
   - `exec.rs` (behind `async`) and `error.rs`.
 - `lean/`: the Lake project (`Peluang`), pinned by `lean/lean-toolchain`,
   `lean/lakefile.lean` and `lean/lake-manifest.json`; `lean/Peluang.lean` is

@@ -7,8 +7,11 @@
 //! wrong split by `is_independent` and of misaligned domains by
 //! `cond_indep_form`, the rejections of `Kernel::select`,
 //! `cond_indep_asym_form` and `is_cond_independent_asym` in their order,
-//! `Kernel::select` at an empty domain and at the empty list,
-//! results across `PAR_THRESHOLD`, size
+//! `Kernel::select` at an empty domain and at the empty list, the rejections
+//! of `GsDiagram::validate` and `GsDiagram::d_separates` and their order,
+//! `GsDiagram::is_causal_model` and `GsDiagram::is_pure_bloom` at five
+//! diagrams, the `Display` texts of `Error::NotAFactorList` and of the
+//! diagram errors, results across `PAR_THRESHOLD`, size
 //! errors, the post's eq. (9), and the rejections of `rollout::trajectory`,
 //! `Kernel::from_states`, `rollout::table`, `expectation::expectation` and
 //! `filter::step`, each with its fields and in the order of its tests, and
@@ -691,6 +694,378 @@ mod objects {
     }
 }
 
+mod diagrams {
+    use std::fmt::Debug;
+
+    use peluang::diagram::GsDiagram;
+    use peluang::error::{Error, FactorListFault};
+    use peluang::finset::FinObj;
+
+    /// A diagram from its six fields.
+    fn diagram(
+        wires: &[usize],
+        boxes: &[usize],
+        inp: &[&[usize]],
+        out: &[&[usize]],
+        ins: &[usize],
+        outs: &[usize],
+    ) -> GsDiagram {
+        GsDiagram {
+            wires: wires.iter().copied().collect(),
+            boxes: boxes.iter().copied().collect(),
+            inp: inp.iter().map(|list| list.to_vec()).collect(),
+            out: out.iter().map(|list| list.to_vec()).collect(),
+            ins: ins.to_vec(),
+            outs: outs.to_vec(),
+        }
+    }
+
+    /// The fork of Fritz–Klingler, Example 25 (i), wires `X = 0`, `Z = 1`,
+    /// `Y = 2`, with the global outputs `outs`.
+    fn fork(outs: &[usize]) -> GsDiagram {
+        diagram(
+            &[0, 1, 2],
+            &[0, 1, 2],
+            &[&[], &[1], &[1]],
+            &[&[1], &[0], &[2]],
+            &[],
+            outs,
+        )
+    }
+
+    /// Wire 0 from a box with no input, and wires 1 and 2 on a cycle of the
+    /// boxes 1 and 2; every wire a global output.
+    fn cyclic() -> GsDiagram {
+        diagram(
+            &[0, 1, 2],
+            &[0, 1, 2],
+            &[&[], &[2], &[1]],
+            &[&[0], &[1], &[2]],
+            &[],
+            &[0, 1, 2],
+        )
+    }
+
+    /// Asserts that the `Debug` text of `got` is `expected`, naming `call`.
+    #[track_caller]
+    fn assert_debug<T: Debug>(call: &str, got: &T, expected: &str) {
+        let observed = format!("{got:?}");
+        assert_eq!(
+            observed, expected,
+            "{call}: observed on the left, expected on the right"
+        );
+    }
+
+    /// A box id not below `inp.len()` has no input wire, and one not below
+    /// `out.len()` has no output wire, in `validate` as in the rest of the
+    /// module.
+    #[test]
+    fn validate_reads_a_box_past_the_port_lists_as_portless() {
+        let no_inp = GsDiagram {
+            wires: [0].into(),
+            boxes: [0].into(),
+            inp: vec![],
+            out: vec![vec![0]],
+            ins: vec![],
+            outs: vec![0],
+        };
+        assert_debug("inp = [], box 0", &no_inp.validate(), "Ok(())");
+        assert!(
+            no_inp.is_causal_model(),
+            "inp = [], box 0 producing the output wire 0: is_causal_model observed false, \
+             expected true"
+        );
+        let extra_box = diagram(&[0], &[0, 5], &[&[]], &[&[0]], &[], &[0]);
+        assert_debug("box 5 past inp and out", &extra_box.validate(), "Ok(())");
+        assert!(
+            !extra_box.is_normalized(),
+            "box 5 past inp and out: is_normalized observed true, expected false"
+        );
+        assert_debug(
+            "box 5 past inp and out, d_separates([0], [], [])",
+            &extra_box.d_separates(&[0], &[], &[]),
+            "Err(DiagramNotNormalized { box_id: 5 })",
+        );
+    }
+
+    #[test]
+    fn validate_rejects_a_wire_out_of_the_diagram() {
+        let mut d = fork(&[0, 1, 2, 5]);
+        assert_debug(
+            "fork with outs [0, 1, 2, 5]",
+            &d.validate(),
+            "Err(WireOutOfDiagram { wire: 5 })",
+        );
+        d.ins.push(7);
+        assert_debug(
+            "fork with ins [7] and outs [0, 1, 2, 5]",
+            &d.validate(),
+            "Err(WireOutOfDiagram { wire: 7 })",
+        );
+        d.out[2].push(8);
+        assert_debug(
+            "fork with out[2] = [2, 8], ins [7]",
+            &d.validate(),
+            "Err(WireOutOfDiagram { wire: 8 })",
+        );
+        d.inp[1].push(6);
+        assert_debug(
+            "fork with inp[1] = [1, 6], out[2] = [2, 8]",
+            &d.validate(),
+            "Err(WireOutOfDiagram { wire: 6 })",
+        );
+    }
+
+    #[test]
+    fn validate_rejects_a_cycle() {
+        assert_debug(
+            "wires 1 and 2 on a cycle",
+            &cyclic().validate(),
+            "Err(DiagramCyclic { wire: 1 })",
+        );
+        let self_loop = diagram(&[0], &[0], &[&[0]], &[&[0]], &[], &[0]);
+        assert_debug(
+            "a box from wire 0 to wire 0",
+            &self_loop.validate(),
+            "Err(DiagramCyclic { wire: 0 })",
+        );
+    }
+
+    #[test]
+    fn validate_rejects_a_wire_not_produced_once() {
+        let two_producers = diagram(&[0], &[0, 1], &[&[], &[]], &[&[0], &[0]], &[], &[0]);
+        assert_debug(
+            "two boxes producing wire 0",
+            &two_producers.validate(),
+            "Err(NotLeftMonogamous { wire: 0, count: 2 })",
+        );
+        let mut unproduced = fork(&[0, 1, 2]);
+        unproduced.wires.insert(3);
+        assert_debug(
+            "fork with wire 3",
+            &unproduced.validate(),
+            "Err(NotLeftMonogamous { wire: 3, count: 0 })",
+        );
+        let input_and_output = diagram(&[0], &[0], &[&[]], &[&[0]], &[0], &[0]);
+        assert_debug(
+            "wire 0 a global input and a box output",
+            &input_and_output.validate(),
+            "Err(NotLeftMonogamous { wire: 0, count: 2 })",
+        );
+    }
+
+    #[test]
+    fn d_separates_rejects_a_diagram_not_normalized() {
+        assert_debug(
+            "fork with outs [1]",
+            &fork(&[1]).d_separates(&[1], &[], &[]),
+            "Err(DiagramNotNormalized { box_id: 1 })",
+        );
+    }
+
+    #[test]
+    fn d_separates_rejects_a_duplicate_output() {
+        assert_debug(
+            "fork with outs [0, 1, 2, 1, 0]",
+            &fork(&[0, 1, 2, 1, 0]).d_separates(&[0], &[2], &[1]),
+            "Err(DuplicateOutput { wire: 1 })",
+        );
+    }
+
+    #[test]
+    fn d_separates_rejects_a_wire_not_an_output() {
+        assert_debug(
+            "fork with outs [0, 2], z = [1]",
+            &fork(&[0, 2]).d_separates(&[0], &[2], &[1]),
+            "Err(NotAnOutput { wire: 1 })",
+        );
+        let d = fork(&[0, 1, 2]);
+        for (x, y, z, expected) in [
+            (
+                &[0, 5][..],
+                &[3][..],
+                &[4][..],
+                "Err(NotAnOutput { wire: 5 })",
+            ),
+            (&[0], &[3], &[4], "Err(NotAnOutput { wire: 3 })"),
+            (&[0], &[2], &[1, 4], "Err(NotAnOutput { wire: 4 })"),
+        ] {
+            assert_debug(
+                &format!("fork.d_separates({x:?}, {y:?}, {z:?})"),
+                &d.d_separates(x, y, z),
+                expected,
+            );
+        }
+    }
+
+    #[test]
+    fn d_separates_rejects_sets_that_meet() {
+        let d = fork(&[0, 1, 2]);
+        for (x, y, z, expected) in [
+            (
+                &[0][..],
+                &[2][..],
+                &[2][..],
+                "Err(WireSetsMeet { wire: 2 })",
+            ),
+            (&[0, 2], &[2], &[1, 0], "Err(WireSetsMeet { wire: 0 })"),
+            (&[1], &[1], &[], "Err(WireSetsMeet { wire: 1 })"),
+        ] {
+            assert_debug(
+                &format!("fork.d_separates({x:?}, {y:?}, {z:?})"),
+                &d.d_separates(x, y, z),
+                expected,
+            );
+        }
+    }
+
+    /// On inputs that fail two checks, the earlier check's error.
+    #[test]
+    fn diagram_checks_run_in_order() {
+        let mut wire_and_cycle = cyclic();
+        wire_and_cycle.outs.push(9);
+        let mut cycle_and_count = cyclic();
+        cycle_and_count.wires.insert(3);
+        let mut count_and_normal = fork(&[1]);
+        count_and_normal.wires.insert(3);
+        let cases = [
+            (
+                "outs [.., 9], a cycle",
+                wire_and_cycle.validate(),
+                "Err(WireOutOfDiagram { wire: 9 })",
+            ),
+            (
+                "a cycle, wire 3 not produced",
+                cycle_and_count.validate(),
+                "Err(DiagramCyclic { wire: 1 })",
+            ),
+        ];
+        for (call, got, expected) in &cases {
+            assert_debug(call, got, expected);
+        }
+        let cases = [
+            (
+                "wire 3 not produced, not normalized",
+                count_and_normal.d_separates(&[1], &[], &[]),
+                "Err(NotLeftMonogamous { wire: 3, count: 0 })",
+            ),
+            (
+                "not normalized, outs [1, 1]",
+                fork(&[1, 1]).d_separates(&[1], &[], &[]),
+                "Err(DiagramNotNormalized { box_id: 1 })",
+            ),
+            (
+                "outs [0, 1, 2, 0], x = [5]",
+                fork(&[0, 1, 2, 0]).d_separates(&[5], &[2], &[1]),
+                "Err(DuplicateOutput { wire: 0 })",
+            ),
+            (
+                "z = [5], x and y meet",
+                fork(&[0, 1, 2]).d_separates(&[0], &[0], &[5]),
+                "Err(NotAnOutput { wire: 5 })",
+            ),
+        ];
+        for (call, got, expected) in &cases {
+            assert_debug(call, got, expected);
+        }
+    }
+
+    #[test]
+    fn causal_model_and_pure_bloom() {
+        let pure = fork(&[0, 1, 2]);
+        let with_input = diagram(
+            &[0, 1, 2, 3, 4],
+            &[0, 1, 2, 3],
+            &[&[], &[1], &[1], &[3]],
+            &[&[1], &[0], &[2], &[4]],
+            &[3],
+            &[0, 1, 2, 4],
+        );
+        let observed = [
+            (pure.is_causal_model(), pure.is_pure_bloom()),
+            (with_input.is_causal_model(), with_input.is_pure_bloom()),
+            (cyclic().is_causal_model(), cyclic().is_pure_bloom()),
+            (fork(&[1]).is_causal_model(), fork(&[1]).is_pure_bloom()),
+            (
+                fork(&[0, 1, 2, 1]).is_causal_model(),
+                fork(&[0, 1, 2, 1]).is_pure_bloom(),
+            ),
+        ];
+        let expected = [
+            (true, true),
+            (true, false),
+            (false, false),
+            (false, false),
+            (false, false),
+        ];
+        assert_eq!(
+            observed, expected,
+            "(is_causal_model, is_pure_bloom) of fork, forkInput, a cycle, fork with outs [1], \
+             fork with outs [0, 1, 2, 1]: observed on the left"
+        );
+    }
+
+    #[test]
+    fn diagram_and_factor_list_errors_name_their_fields() {
+        for (error, expected) in [
+            (
+                Error::NotAFactorList {
+                    arg: "idx",
+                    codomain: FinObj::new(2),
+                    list: vec![1],
+                    reason: FactorListFault::OutOfRange,
+                },
+                "idx = [1] is refused as a list of factor indices of FinObj { factors: [Factor \
+                 { card: 2, labels: None }], card: 2 }: an index is not below the factor count",
+            ),
+            (
+                Error::NotAFactorList {
+                    arg: "keep",
+                    codomain: FinObj::new(2),
+                    list: vec![0, 0],
+                    reason: FactorListFault::NotIncreasing,
+                },
+                "keep = [0, 0] is refused as a list of factor indices of FinObj { factors: \
+                 [Factor { card: 2, labels: None }], card: 2 }: it is not strictly increasing",
+            ),
+            (
+                Error::WireOutOfDiagram { wire: 5 },
+                "wire 5 is a port or a global input or output, and is not in wires",
+            ),
+            (
+                Error::DiagramCyclic { wire: 1 },
+                "wire 1 reaches itself by one or more arrows of the boxes",
+            ),
+            (
+                Error::NotLeftMonogamous { wire: 0, count: 2 },
+                "wire 0 is a global input or a box output 2 times, expected once",
+            ),
+            (
+                Error::DiagramNotNormalized { box_id: 1 },
+                "box 1 is eliminable, so the diagram is not normalized",
+            ),
+            (
+                Error::DuplicateOutput { wire: 1 },
+                "wire 1 occurs more than once among the global outputs",
+            ),
+            (
+                Error::NotAnOutput { wire: 4 },
+                "wire 4 is not a global output",
+            ),
+            (
+                Error::WireSetsMeet { wire: 2 },
+                "wire 2 lies in two of x, y and z",
+            ),
+        ] {
+            let shown = error.to_string();
+            assert_eq!(
+                shown, expected,
+                "Display of {error:?}: observed on the left, expected on the right"
+            );
+        }
+    }
+}
+
 mod kernels {
     use std::collections::TryReserveError;
     use std::error::Error as StdError;
@@ -701,7 +1076,7 @@ mod kernels {
         assert_kernel, c, d, e, f, h, labels, lit, obj_s, obj_t, obj_w, points, psi_t, r, s, show,
     };
     use peluang::deterministic::is_deterministic;
-    use peluang::error::{Error, Result};
+    use peluang::error::{Error, FactorListFault, Result};
     use peluang::finset::FinObj;
     use peluang::independence::{
         cond_indep_asym_form, cond_indep_form, is_cond_independent_asym, is_independent,
@@ -1193,23 +1568,27 @@ mod kernels {
         );
     }
 
-    /// `NotAFactorList` with `cod` and `list`, naming `call`.
+    /// `NotAFactorList` with `arg`, `cod`, `list` and the reason
+    /// `FactorListFault::OutOfRange`, naming `call`.
     #[track_caller]
     fn assert_factor_list<T: std::fmt::Debug>(
         call: &str,
         got: &Result<T>,
+        arg: &str,
         cod: &FinObj,
         list: &[usize],
     ) {
         assert!(
-            matches!(got, Err(Error::NotAFactorList { codomain, list: found })
-                if codomain == cod && found == list),
-            "{call}: expected NotAFactorList {{ codomain: {cod:?}, list: {list:?} }}, observed {got:?}"
+            matches!(got, Err(Error::NotAFactorList { arg: name, codomain, list: found, reason })
+                if *name == arg && codomain == cod && found == list
+                    && *reason == FactorListFault::OutOfRange),
+            "{call}: expected NotAFactorList {{ arg: {arg:?}, codomain: {cod:?}, list: {list:?}, \
+             reason: OutOfRange }}, observed {got:?}"
         );
     }
 
     /// With `huge = 2^40`: `Kernel::select` returns `Error::NotAFactorList`
-    /// with the codomain and the whole list on `T ⊗ S` at `[1, 2]` and on the
+    /// with `"idx"`, the codomain and the whole list on `T ⊗ S` at `[1, 2]` and on the
     /// empty-domain kernel to `[huge]` at `[0, 0, 1]`, where `[0, 0]` alone
     /// overflows, and `Error::TooLarge` for `huge * huge` on that kernel at
     /// `[0, 0]`.
@@ -1220,6 +1599,7 @@ mod kernels {
         assert_factor_list(
             "select(I → T ⊗ S, [1, 2])",
             &joint.select(&[1, 2]),
+            "idx",
             &ts,
             &[1, 2],
         );
@@ -1229,6 +1609,7 @@ mod kernels {
         assert_factor_list(
             "select(∅ → [2^40], [0, 0, 1])",
             &empty.select(&[0, 0, 1]),
+            "idx",
             &wide,
             &[0, 0, 1],
         );
@@ -1315,9 +1696,10 @@ mod kernels {
     }
 
     /// `is_cond_independent_asym` on `T ⊗ S ⊗ W` returns
-    /// `Error::NotAFactorList` with the codomain and the first of `xs`, `zs`,
-    /// `ys` with an index not below 3, and on the empty-domain kernel to
-    /// `[2^40]`, `Error::NotAFactorList` at `[0]`, `[0]`, `[1]`, where `[0]`,
+    /// `Error::NotAFactorList` with the name, the codomain and the list of the
+    /// first of `xs`, `zs`, `ys` with an index not below 3, and on the
+    /// empty-domain kernel to `[2^40]`, `Error::NotAFactorList` with `"ys"` at
+    /// `[0]`, `[0]`, `[1]`, where `[0]`,
     /// `[0]`, `[]` alone overflows, then `Error::TooLarge` for `2^40 * 2^40` at
     /// `[0]`, `[0]`, `[]`.
     #[test]
@@ -1340,6 +1722,7 @@ mod kernels {
                     "is_cond_independent_asym(I → T ⊗ S ⊗ W, {xs:?}, {zs:?}, {ys:?}), {route}"
                 ),
                 &is_cond_independent_asym(&state, xs, zs, ys),
+                route,
                 &tsw,
                 list,
             );
@@ -1350,6 +1733,7 @@ mod kernels {
         assert_factor_list(
             "is_cond_independent_asym(∅ → [2^40], [0], [0], [1])",
             &is_cond_independent_asym(&empty, &[0], &[0], &[1]),
+            "ys",
             &wide,
             &[1],
         );
