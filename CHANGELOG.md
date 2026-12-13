@@ -6,6 +6,31 @@ git tag is the authoritative pin.
 
 ## [Unreleased]
 
+### Added
+
+- `lean/Peluang/Monoidal/TensorList.lean`: `tensorList`, the right-nested
+  tensor of a list of objects, and `tensorListAppend`, in a monoidal
+  category; `tensorListProj`, `select L idx`, the marginal at a list of
+  positions in their order, `reidx`, and `select_comp_select`, in a
+  copy-discard category.
+- `lean/Peluang/Independence/Transitional.lean`: `DisplaysCondIndepAsym`
+  (arXiv:2207.05740v3, Def. 20) in a copy-discard category;
+  `displaysCondIndepAsym_iff_exists` (Remark 21) and
+  `DisplaysCondIndepAsym.displaysCondIndep` (Fritz 2020, Def. 12.16) with
+  conditionals; `displaysCondIndepAsym_iff_state` (Def. 17) with
+  conditionals and `DisplaysCondIndepState.displaysCondIndepAsym` without;
+  `DisplaysCondIndepAsym.comp_tensorHom` and `.marginal` (Corollary 32,
+  proof); `sel3`, `DisplaysCondIndepAt` and `DisplaysCondIndepAt.reidx`
+  (the convention of Corollary 32).
+- `lean/Peluang/Instances/FinStoch/Independence.lean`:
+  `exists_displaysCondIndep_not_displaysCondIndepAsym` and
+  `exists_displaysCondIndepAsym_not_symm` (Remark 21).
+- `Kernel::select(idx)`, `independence::cond_indep_asym_form(b, h)` and
+  `independence::is_cond_independent_asym(f, xs, zs, ys)`.
+- 10 `THEOREM_MAP.md` rows (152 in all) and their witnesses in
+  `tests/formalization_lean/independence_tests.rs`; arXiv:2207.05740v3 in
+  the anchor format.
+
 ## [0.5.10] - 2026-12-12
 
 ### Added

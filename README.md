@@ -203,9 +203,22 @@ no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
   `f.mass x y` over the `y` with `g y = z`. The entry of `cond f` at the row
   `(x, a)` is `f.mass a (x, y) / ∑ y', f.mass a (x, y')` when that sum is not
   0, and `1 / |Y|` when it is 0 (Example 11.6).
+- In a monoidal category, `tensorList L` is the right-nested tensor of a list
+  of objects. In a copy-discard category, `select L idx` is its marginal at a
+  list of positions, in their order, with repeats, and selecting twice is
+  selecting once.
+- In a copy-discard category, `f : A ⟶ X ⊗ (Z ⊗ Y)` displays
+  `X ⊥ Y | Z` in the sense of Fritz–Klingler (arXiv:2207.05740v3, Def. 20)
+  when `f` is some `b : A ⟶ Z ⊗ Y` with its `Z` output copied and some
+  `h : Z ⟶ X` on one copy. With conditionals, this is the form of Remark 21,
+  and Def. 12.16 follows; at `A = I` it is Def. 17 of that paper, and without
+  conditionals Def. 17 gives it. It is kept by a morphism on `X` and on `Y`,
+  and so by their marginals (the proof of Corollary 32), also at three lists
+  of positions of a tensor of a list (the convention of Corollary 32). In
+  FinStoch, Def. 12.16 does not give it, and it is not symmetric (Remark 21).
 
-At `v0.5.10`, `THEOREM_MAP.md` has 142 rows that pair a Lean id with a Rust test.
-The crate has 354 tests with all features on.
+At `v0.5.11`, `THEOREM_MAP.md` has 152 rows that pair a Lean id with a Rust test.
+The crate has 368 tests with all features on.
 
 [![Mathlib classes and the main peluang declarations](docs/diagrams/lean-1-classes.svg)](docs/diagrams/lean-1-classes.svg)
 
@@ -219,15 +232,17 @@ The crate has 354 tests with all features on.
   - `finset.rs`: finite objects, with `tensor` as concatenation of factors.
   - `kernel.rs`: `Kernel<P>`, a stochastic matrix. `Kernel::new` tests its input.
     `Kernel::from_states` joins a list of states into one kernel.
-  - `markov.rs`: `Compose`, `Tensor`, the structure maps and the marginals.
+  - `markov.rs`: `Compose`, `Tensor`, the structure maps, the marginals and
+    `Kernel::select`, the marginal at a list of positions in their order.
   - `deterministic.rs`: `is_deterministic` and `is_as_deterministic`.
   - `almost_sure.rs`: `as_equal`.
   - `conditional.rs`: `conditional` and `conditional_snd`.
   - `bayes.rs`: `bayesian_inverse` and `is_bayesian_inverse`.
   - `filter.rs`: `step`, one prediction and update step of the Bayes
     filter.
-  - `independence.rs`: `is_independent`, `cond_indep_form` and
-    `is_cond_independent_state`.
+  - `independence.rs`: `is_independent`, `cond_indep_form`,
+    `is_cond_independent_state`, `cond_indep_asym_form` and
+    `is_cond_independent_asym`.
   - `information_flow.rs`: `copy_then`, `copy_comp_natural` and
     `copy_comp_natural_as`.
   - `prob_space.rs`: `is_state_preserving` and `coupling`.

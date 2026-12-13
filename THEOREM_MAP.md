@@ -34,7 +34,9 @@ sentence after it", `Cho–Jacobs Example N.M`
 (arXiv:1709.00322),
 `arXiv:2211.02507 Remark N.M`,
 `arXiv:2401.14669v3 Def./Prop. N.M`, which can carry a part number in
-parentheses, or `eq. (N.M)`, and/or the
+parentheses, or `eq. (N.M)`,
+`arXiv:2207.05740v3 Def./Remark/Corollary N`, which can carry "proof",
+and/or the
 Café post's `D`/`T` id, or `no paper anchor` for a row that cites no paper.
 A page in parentheses after a number, as in `Prop. 4.2, eq. (4.3) (p. 26)`,
 is the PDF page of the statement.
@@ -98,6 +100,16 @@ of the environment of its probe, which imports `Peluang` and `PeluangLint`.
 | CategoryTheory.MarkovCategory.displaysCondIndep_unit_iff | tests/formalization_lean/independence_tests.rs::witness_displays_cond_indep_unit_iff | Fritz 2020 Def. 12.16, Def. 12.12 |
 | CategoryTheory.CopyDiscardCategory.displaysCondIndep_iff_state | tests/formalization_lean/independence_tests.rs::witness_displays_cond_indep_iff_state | Fritz 2020 Def. 12.16, Def. 12.1 |
 | FinStoch.not_displaysIndep_coin_copy | tests/formalization_lean/independence_tests.rs::witness_not_displays_indep_coin_copy | Fritz 2020 Def. 12.12, Lemma 12.11 |
+| CategoryTheory.CopyDiscardCategory.select_comp_select | tests/formalization_lean/independence_tests.rs::witness_select_comp_select | no paper anchor |
+| CategoryTheory.CopyDiscardCategory.displaysCondIndepAsym_iff_exists | tests/formalization_lean/independence_tests.rs::witness_displays_cond_indep_asym_iff_exists | arXiv:2207.05740v3 Def. 20, Remark 21 (p. 24) |
+| CategoryTheory.CopyDiscardCategory.DisplaysCondIndepAsym.displaysCondIndep | tests/formalization_lean/independence_tests.rs::witness_displays_cond_indep_asym_displays_cond_indep | no paper anchor |
+| CategoryTheory.CopyDiscardCategory.DisplaysCondIndepState.displaysCondIndepAsym | tests/formalization_lean/independence_tests.rs::witness_displays_cond_indep_state_displays_cond_indep_asym | arXiv:2207.05740v3 Remark 21 (p. 24) |
+| CategoryTheory.CopyDiscardCategory.displaysCondIndepAsym_iff_state | tests/formalization_lean/independence_tests.rs::witness_displays_cond_indep_asym_iff_state | arXiv:2207.05740v3 Def. 20, Remark 21 (p. 24) |
+| CategoryTheory.CopyDiscardCategory.DisplaysCondIndepAsym.comp_tensorHom | tests/formalization_lean/independence_tests.rs::witness_displays_cond_indep_asym_comp_tensor_hom | no paper anchor |
+| CategoryTheory.CopyDiscardCategory.DisplaysCondIndepAsym.marginal | tests/formalization_lean/independence_tests.rs::witness_displays_cond_indep_asym_marginal | arXiv:2207.05740v3 Corollary 32, proof (p. 35) |
+| CategoryTheory.CopyDiscardCategory.DisplaysCondIndepAt.reidx | tests/formalization_lean/independence_tests.rs::witness_displays_cond_indep_at_reidx | arXiv:2207.05740v3 Corollary 32 (p. 34), proof (p. 35) |
+| FinStoch.exists_displaysCondIndep_not_displaysCondIndepAsym | tests/formalization_lean/independence_tests.rs::witness_exists_displays_cond_indep_not_displays_cond_indep_asym | no paper anchor |
+| FinStoch.exists_displaysCondIndepAsym_not_symm | tests/formalization_lean/independence_tests.rs::witness_exists_displays_cond_indep_asym_not_symm | arXiv:2207.05740v3 Remark 21 (p. 24) |
 | CategoryTheory.CopyDiscardCategory.IsBayesianInverse.unique_as | tests/formalization_lean/bayes_tests.rs::witness_is_bayesian_inverse_unique_as | Fritz 2020 Remark 13.10 |
 | CategoryTheory.CopyDiscardCategory.isBayesianInverse_id | tests/formalization_lean/bayes_tests.rs::witness_is_bayesian_inverse_id | Fritz 2020 Remark 13.10 |
 | CategoryTheory.CopyDiscardCategory.IsBayesianInverse.comp | tests/formalization_lean/bayes_tests.rs::witness_is_bayesian_inverse_comp | Fritz 2020 Remark 13.10 |
