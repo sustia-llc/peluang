@@ -6,6 +6,8 @@ git tag is the authoritative pin.
 
 ## [Unreleased]
 
+## [0.5.10] - 2026-12-12
+
 ### Added
 
 - `lean/Peluang/BayesFilter.lean`: one step of the Bayes filter of
@@ -870,7 +872,8 @@ git tag is the authoritative pin.
 - `CLAUDE.md` (build and gate commands, gotchas), `README.md`, `LICENSE`
   (MIT), `THIRD-PARTY.md`, `rust-toolchain.toml`.
 
-[Unreleased]: https://github.com/sustia-llc/peluang/compare/v0.5.9...HEAD
+[Unreleased]: https://github.com/sustia-llc/peluang/compare/v0.5.10...HEAD
+[0.5.10]: https://github.com/sustia-llc/peluang/compare/v0.5.9...v0.5.10
 [0.5.9]: https://github.com/sustia-llc/peluang/compare/v0.5.8...v0.5.9
 [0.5.8]: https://github.com/sustia-llc/peluang/compare/v0.5.7...v0.5.8
 [0.5.7]: https://github.com/sustia-llc/peluang/compare/v0.5.6...v0.5.7
