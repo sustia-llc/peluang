@@ -156,7 +156,9 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
   `examples/` and `tests/`.
 - Lean/Mathlib move together as a pair, pinned in `lean/lean-toolchain`,
   `lean/lakefile.lean` and `lean/lake-manifest.json`; never `lake update`.
-- Anchors cite Fritz 2020 (arXiv:1908.07021) by definition/theorem number.
+- Anchors cite Fritz 2020 (arXiv:1908.07021) by definition/theorem number,
+  and Fritz–Klingler 2022 (arXiv:2207.05740 v3) by definition/remark/
+  corollary number with its PDF page (`Def. 20, Remark 21 (p. 24)`).
   A `THEOREM_MAP.md` row that cites no paper has the anchor cell
   `no paper anchor`.
 - PR per phase; tags `vX.Y.Z` are pins; `CHANGELOG.md` follows Keep a
