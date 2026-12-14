@@ -1000,6 +1000,27 @@ mod diagrams {
     }
 
     #[test]
+    fn classical_d_separates_rejects_sets_that_meet() {
+        let d = fork(&[0, 1, 2]);
+        for (x, y, z, expected) in [
+            (
+                &[0][..],
+                &[2][..],
+                &[2][..],
+                "Err(WireSetsMeet { wire: 2 })",
+            ),
+            (&[0, 2], &[2], &[1, 0], "Err(WireSetsMeet { wire: 0 })"),
+            (&[1], &[1], &[], "Err(WireSetsMeet { wire: 1 })"),
+        ] {
+            assert_debug(
+                &format!("fork.classical_d_separates({x:?}, {y:?}, {z:?})"),
+                &d.classical_d_separates(x, y, z),
+                expected,
+            );
+        }
+    }
+
+    #[test]
     fn u_path_joins_each_wire_to_itself() {
         let d = fork(&[0, 1, 2]);
         for wire in [0, 1, 2, 7] {
@@ -1286,6 +1307,29 @@ mod diagrams {
             assert_eq!(
                 observed, expected,
                 "0 → 5 → 1 with wire 5 not in wires, s = {s:?}: (descendants, ancestors) \
+                 observed on the left, expected on the right"
+            );
+        }
+        let looped = diagram(
+            &[0, 1, 2],
+            &[0, 1, 2],
+            &[&[0], &[1], &[1]],
+            &[&[1], &[0], &[2]],
+            &[],
+            &[0, 1, 2],
+        );
+        for (s, dec, an) in [
+            (&[0][..], &[0, 1, 2][..], &[0, 1][..]),
+            (&[2], &[2], &[0, 1, 2]),
+        ] {
+            let observed = (looped.descendants(s), looped.ancestors(s));
+            let expected = (
+                dec.iter().copied().collect::<BTreeSet<_>>(),
+                an.iter().copied().collect::<BTreeSet<_>>(),
+            );
+            assert_eq!(
+                observed, expected,
+                "0 → 1 → 0 and 1 → 2, a cycle, s = {s:?}: (descendants, ancestors) \
                  observed on the left, expected on the right"
             );
         }
