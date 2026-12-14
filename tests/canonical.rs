@@ -1381,6 +1381,8 @@ mod diagrams {
         for (name, d) in [
             ("box 1 past out.len()", past_out),
             ("chain 0 → 1 with outs [1]", latent),
+            ("wires 1 and 2 on a cycle", cyclic()),
+            ("fork with outs [0, 1, 2, 1]", fork(&[0, 1, 2, 1])),
         ] {
             let observed = (d.is_pure_bloom(), d.is_dag_model());
             assert_eq!(
