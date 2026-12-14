@@ -14,6 +14,7 @@ public import PeluangTest.Conditional.Snd
 public import PeluangTest.Deterministic.Lemmas
 public import PeluangTest.Deterministic.Wide
 public import PeluangTest.Diagram.Basic
+public import PeluangTest.Diagram.Classical
 public import PeluangTest.Diagram.DSeparation
 public import PeluangTest.Diagram.Reach
 public import PeluangTest.Independence

@@ -212,3 +212,13 @@ of the environment of its probe, which imports `Peluang` and `PeluangLint`.
 | CategoryTheory.GsDiagram.collider_not_dSeparates_WZ | tests/formalization_lean/diagram_tests.rs::witness_collider_not_d_separates_wz | arXiv:2207.05740v3 Example 25 (p. 27) |
 | CategoryTheory.GsDiagram.collider_dSeparates_empty | tests/formalization_lean/diagram_tests.rs::witness_collider_d_separates_empty | arXiv:2207.05740v3 Example 25 (p. 27) |
 | CategoryTheory.GsDiagram.forkInput_dSeparates | tests/formalization_lean/diagram_tests.rs::witness_fork_input_d_separates | arXiv:2207.05740v3 Example 25 (p. 27), (p. 28) |
+| CategoryTheory.GsDiagram.mem_marginal_boxes_iff | tests/formalization_lean/diagram_tests.rs::witness_mem_marginal_boxes_iff | arXiv:2207.05740v3 Lemma 27 (p. 29) |
+| CategoryTheory.GsDiagram.not_mem_marginal_boxes_iff | tests/formalization_lean/diagram_tests.rs::witness_not_mem_marginal_boxes_iff | arXiv:2207.05740v3 Lemma 27 (p. 29) |
+| CategoryTheory.GsDiagram.classicalDSeparatesWalk_iff_classicalDSeparates | tests/formalization_lean/diagram_tests.rs::witness_classical_d_separates_walk_iff_classical_d_separates | arXiv:2207.05740v3 Def. 26 (p. 28) |
+| CategoryTheory.GsDiagram.dSeparates_iff_classicalDSeparates | tests/formalization_lean/diagram_tests.rs::witness_d_separates_iff_classical_d_separates | arXiv:2207.05740v3 Prop. 28 (p. 29) |
+| CategoryTheory.GsDiagram.fork_classicalDSeparates | tests/formalization_lean/diagram_tests.rs::witness_fork_classical_d_separates | arXiv:2207.05740v3 Def. 26 (p. 28), Example 25 (p. 26) |
+| CategoryTheory.GsDiagram.chain_classicalDSeparates | tests/formalization_lean/diagram_tests.rs::witness_chain_classical_d_separates | arXiv:2207.05740v3 Def. 26 (p. 28), Example 25 (p. 26) |
+| CategoryTheory.GsDiagram.collider_not_classicalDSeparates_Z | tests/formalization_lean/diagram_tests.rs::witness_collider_not_classical_d_separates_z | arXiv:2207.05740v3 Def. 26 (p. 28), Example 25 (p. 27) |
+| CategoryTheory.GsDiagram.collider_not_classicalDSeparates_W | tests/formalization_lean/diagram_tests.rs::witness_collider_not_classical_d_separates_w | arXiv:2207.05740v3 Def. 26 (p. 28), Example 25 (p. 27) |
+| CategoryTheory.GsDiagram.collider_not_classicalDSeparates_WZ | tests/formalization_lean/diagram_tests.rs::witness_collider_not_classical_d_separates_wz | arXiv:2207.05740v3 Def. 26 (p. 28), Example 25 (p. 27) |
+| CategoryTheory.GsDiagram.collider_classicalDSeparates_empty | tests/formalization_lean/diagram_tests.rs::witness_collider_classical_d_separates_empty | arXiv:2207.05740v3 Def. 26 (p. 28), Example 25 (p. 27) |

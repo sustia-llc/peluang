@@ -98,40 +98,62 @@ CategoryTheory.Deterministic.instWhiskerLeft	instance	8535272807247554906	∀ {C
 CategoryTheory.Deterministic.instWhiskerRight	instance	8043514951223909756	∀ {C : Type u} [inst : CategoryTheory.Category.{v, u} C] [inst_1 : CategoryTheory.MonoidalCategory C] [inst_2 : CategoryTheory.CopyDiscardCategory C] {X Y : C} (f : X ⟶ Y) [CategoryTheory.Deterministic f] (Z : C), CategoryTheory.Deterministic (CategoryTheory.MonoidalCategoryStruct.whiskerRight f Z)
 CategoryTheory.GsDiagram	structure	5993310938646802403	Type u_1 → Type u_2 → Type (max u_1 u_2)
 CategoryTheory.GsDiagram.Adj	def	13154045817431180043	{W : Type u_1} → {B : Type u_2} → CategoryTheory.GsDiagram W B → W → W → Prop
+CategoryTheory.GsDiagram.Ancestor	def	906714586906372913	{W : Type u_1} → {B : Type u_2} → [DecidableEq W] → CategoryTheory.GsDiagram W B → W → W → Prop
 CategoryTheory.GsDiagram.Arrow	def	10953789442143124660	{W : Type u_1} → {B : Type u_2} → [DecidableEq W] → CategoryTheory.GsDiagram W B → W → W → Prop
+CategoryTheory.GsDiagram.Blocked	def	4139382680148915435	{W : Type u_1} → {B : Type u_2} → [DecidableEq W] → CategoryTheory.GsDiagram W B → [Fintype W] → Finset W → List W → Prop
+CategoryTheory.GsDiagram.BlocksAt	def	17909211573217978957	{W : Type u_1} → {B : Type u_2} → [DecidableEq W] → CategoryTheory.GsDiagram W B → [Fintype W] → Finset W → W → W → W → Prop
+CategoryTheory.GsDiagram.ClassicalDSeparates	def	13595617843871598404	{W : Type u_1} → {B : Type u_2} → [DecidableEq W] → CategoryTheory.GsDiagram W B → [Fintype W] → Finset W → Finset W → Finset W → Prop
+CategoryTheory.GsDiagram.ClassicalDSeparatesWalk	def	6242926584906081763	{W : Type u_1} → {B : Type u_2} → [DecidableEq W] → CategoryTheory.GsDiagram W B → [Fintype W] → Finset W → Finset W → Finset W → Prop
 CategoryTheory.GsDiagram.DSeparates	def	13179543031273313898	{W : Type u_1} → {B : Type u_2} → [DecidableEq W] → CategoryTheory.GsDiagram W B → Finset W → Finset W → Finset W → Prop
 CategoryTheory.GsDiagram.DSeparates.symm	theorem	8834513085141745533	∀ {W : Type u_1} {B : Type u_2} [inst : DecidableEq W] {φ : CategoryTheory.GsDiagram W B} {X Y Z : Finset W}, φ.DSeparates X Y Z → φ.DSeparates Y X Z
+CategoryTheory.GsDiagram.DagAdj	def	13139640092885803364	{W : Type u_1} → {B : Type u_2} → [DecidableEq W] → CategoryTheory.GsDiagram W B → W → W → Prop
 CategoryTheory.GsDiagram.Eliminable	def	1789010082961016460	{W : Type u_1} → {B : Type u_2} → CategoryTheory.GsDiagram W B → B → Prop
 CategoryTheory.GsDiagram.IsAcyclic	def	2558482271077151071	{W : Type u_1} → {B : Type u_2} → [DecidableEq W] → CategoryTheory.GsDiagram W B → Prop
 CategoryTheory.GsDiagram.IsCausalModel	def	3576405138167051023	{W : Type u_1} → {B : Type u_2} → [DecidableEq W] → CategoryTheory.GsDiagram W B → Prop
+CategoryTheory.GsDiagram.IsCollider	def	12407886465939851793	{W : Type u_1} → {B : Type u_2} → [DecidableEq W] → CategoryTheory.GsDiagram W B → W → W → W → Prop
+CategoryTheory.GsDiagram.IsDagModel	def	10194345722418745783	{W : Type u_1} → {B : Type u_2} → [DecidableEq W] → CategoryTheory.GsDiagram W B → Prop
 CategoryTheory.GsDiagram.IsGsDiagram	def	11711022670524299742	{W : Type u_1} → {B : Type u_2} → [DecidableEq W] → CategoryTheory.GsDiagram W B → Prop
 CategoryTheory.GsDiagram.IsLeftMonogamous	def	9645871012062736080	{W : Type u_1} → {B : Type u_2} → [DecidableEq W] → CategoryTheory.GsDiagram W B → Prop
 CategoryTheory.GsDiagram.IsNormalized	def	2530641235421895163	{W : Type u_1} → {B : Type u_2} → CategoryTheory.GsDiagram W B → Prop
+CategoryTheory.GsDiagram.IsPureBloom	def	4708701355076298507	{W : Type u_1} → {B : Type u_2} → [DecidableEq W] → CategoryTheory.GsDiagram W B → Prop
 CategoryTheory.GsDiagram.UPath	def	14497447117930080058	{W : Type u_1} → {B : Type u_2} → CategoryTheory.GsDiagram W B → W → W → Prop
 CategoryTheory.GsDiagram.WellFormed	def	8147435492821338848	{W : Type u_1} → {B : Type u_2} → CategoryTheory.GsDiagram W B → Prop
+CategoryTheory.GsDiagram.ancestors	def	16402281985981778087	{W : Type u_1} → {B : Type u_2} → [DecidableEq W] → CategoryTheory.GsDiagram W B → [Fintype W] → Finset W → Finset W
 CategoryTheory.GsDiagram.chain	def	8316953271667976856	CategoryTheory.GsDiagram (Fin 3) (Fin 3)
+CategoryTheory.GsDiagram.chain_classicalDSeparates	theorem	15596436635717335095	CategoryTheory.GsDiagram.chain.ClassicalDSeparates {0} {2} {1}
 CategoryTheory.GsDiagram.chain_dSeparates	theorem	18119890556310282373	CategoryTheory.GsDiagram.chain.DSeparates {0} {2} {1}
+CategoryTheory.GsDiagram.classicalDSeparatesWalk_iff_classicalDSeparates	theorem	16512852259539466249	∀ {W : Type u_1} {B : Type u_2} [inst : DecidableEq W] (φ : CategoryTheory.GsDiagram W B) [inst_1 : Fintype W], φ.IsAcyclic → φ.WellFormed → ∀ {X Y Z : Finset W}, φ.ClassicalDSeparatesWalk X Y Z ↔ φ.ClassicalDSeparates X Y Z
 CategoryTheory.GsDiagram.collider	def	6171650837180242703	CategoryTheory.GsDiagram (Fin 4) (Fin 4)
+CategoryTheory.GsDiagram.collider_classicalDSeparates_empty	theorem	13794523606332126500	CategoryTheory.GsDiagram.collider.ClassicalDSeparates {0} {1} ∅
 CategoryTheory.GsDiagram.collider_dSeparates_empty	theorem	15561809678125395798	CategoryTheory.GsDiagram.collider.DSeparates {0} {1} ∅
+CategoryTheory.GsDiagram.collider_not_classicalDSeparates_W	theorem	4906912553113072755	¬CategoryTheory.GsDiagram.collider.ClassicalDSeparates {0} {1} {2}
+CategoryTheory.GsDiagram.collider_not_classicalDSeparates_WZ	theorem	1473381726991370907	¬CategoryTheory.GsDiagram.collider.ClassicalDSeparates {0} {1} {2, 3}
+CategoryTheory.GsDiagram.collider_not_classicalDSeparates_Z	theorem	329495625063512082	¬CategoryTheory.GsDiagram.collider.ClassicalDSeparates {0} {1} {3}
 CategoryTheory.GsDiagram.collider_not_dSeparates_W	theorem	14357576222658263987	¬CategoryTheory.GsDiagram.collider.DSeparates {0} {1} {2}
 CategoryTheory.GsDiagram.collider_not_dSeparates_WZ	theorem	3755145777671003410	¬CategoryTheory.GsDiagram.collider.DSeparates {0} {1} {2, 3}
 CategoryTheory.GsDiagram.collider_not_dSeparates_Z	theorem	13604652631953703132	¬CategoryTheory.GsDiagram.collider.DSeparates {0} {1} {3}
 CategoryTheory.GsDiagram.cut	def	703124664487761432	{W : Type u_1} → {B : Type u_2} → [DecidableEq W] → CategoryTheory.GsDiagram W B → Finset W → CategoryTheory.GsDiagram W B
+CategoryTheory.GsDiagram.dSeparates_iff_classicalDSeparates	theorem	8428813943924497587	∀ {W : Type u_1} {B : Type u_2} [inst : DecidableEq W] (φ : CategoryTheory.GsDiagram W B) [inst_1 : Fintype W], φ.IsDagModel → ∀ {X Y Z : Finset W}, X ∪ Y ∪ Z ⊆ φ.outs.toFinset → Disjoint X Z → Disjoint Y Z → (φ.DSeparates X Y Z ↔ φ.ClassicalDSeparates X Y Z)
 CategoryTheory.GsDiagram.eliminableBoxes	def	1121506057106129485	{W : Type u_1} → {B : Type u_2} → [DecidableEq W] → CategoryTheory.GsDiagram W B → Finset B
 CategoryTheory.GsDiagram.fork	def	5048300265743905613	CategoryTheory.GsDiagram (Fin 3) (Fin 3)
 CategoryTheory.GsDiagram.forkInput	def	5866455629369983269	CategoryTheory.GsDiagram (Fin 5) (Fin 4)
 CategoryTheory.GsDiagram.forkInput_dSeparates	theorem	3645105821349187204	CategoryTheory.GsDiagram.forkInput.DSeparates {0} {2} {1}
+CategoryTheory.GsDiagram.fork_classicalDSeparates	theorem	2999399822324655076	CategoryTheory.GsDiagram.fork.ClassicalDSeparates {0} {2} {1}
 CategoryTheory.GsDiagram.fork_dSeparates	theorem	3594610441043910825	CategoryTheory.GsDiagram.fork.DSeparates {0} {2} {1}
 CategoryTheory.GsDiagram.inCount	def	10023688257566583272	{W : Type u_1} → {B : Type u_2} → [DecidableEq W] → CategoryTheory.GsDiagram W B → B → W → ℕ
 CategoryTheory.GsDiagram.instDecidableIsNormalized	instance	1080506634183312890	{W : Type u_1} → {B : Type u_2} → [DecidableEq W] → (φ : CategoryTheory.GsDiagram W B) → Decidable φ.IsNormalized
 CategoryTheory.GsDiagram.instDecidablePredEliminable	instance	8917814704652331494	{W : Type u_1} → {B : Type u_2} → [DecidableEq W] → (φ : CategoryTheory.GsDiagram W B) → DecidablePred φ.Eliminable
+CategoryTheory.GsDiagram.instDecidableRelAncestor	instance	10992755099171673642	{W : Type u_1} → {B : Type u_2} → [inst : DecidableEq W] → (φ : CategoryTheory.GsDiagram W B) → [Fintype W] → DecidableRel φ.Ancestor
+CategoryTheory.GsDiagram.instDecidableRelArrow	instance	14338734788328925231	{W : Type u_1} → {B : Type u_2} → [inst : DecidableEq W] → (φ : CategoryTheory.GsDiagram W B) → DecidableRel φ.Arrow
 CategoryTheory.GsDiagram.isCausalModel_marginal	theorem	14620382994321156371	∀ {W : Type u_1} {B : Type u_2} [inst : DecidableEq W] (φ : CategoryTheory.GsDiagram W B), φ.IsCausalModel → ∀ (Wk : Finset W), (φ.marginal Wk).IsCausalModel
 CategoryTheory.GsDiagram.isGsDiagram_marginal	theorem	195785918390587250	∀ {W : Type u_1} {B : Type u_2} [inst : DecidableEq W] (φ : CategoryTheory.GsDiagram W B), φ.IsGsDiagram → ∀ (Wk : Finset W), (φ.marginal Wk).IsGsDiagram
 CategoryTheory.GsDiagram.isNormalized_normalize	theorem	7547307983778789501	∀ {W : Type u_1} {B : Type u_2} [inst : DecidableEq W] (φ : CategoryTheory.GsDiagram W B), φ.normalize.IsNormalized
 CategoryTheory.GsDiagram.marginal	def	18266167956817730420	{W : Type u_1} → {B : Type u_2} → [DecidableEq W] → CategoryTheory.GsDiagram W B → Finset W → CategoryTheory.GsDiagram W B
+CategoryTheory.GsDiagram.mem_marginal_boxes_iff	theorem	5552465933752883784	∀ {W : Type u_1} {B : Type u_2} [inst : DecidableEq W] (φ : CategoryTheory.GsDiagram W B), φ.IsAcyclic → ∀ {b : B}, b ∈ φ.boxes → ∀ (Wk : Finset W), b ∈ (φ.marginal Wk).boxes ↔ ∃ A ∈ φ.out b, ∃ x ∈ Wk, x ∈ φ.outs ∧ φ.Ancestor A x
 CategoryTheory.GsDiagram.normalize	def	15595264799025822795	{W : Type u_1} → {B : Type u_2} → [DecidableEq W] → CategoryTheory.GsDiagram W B → CategoryTheory.GsDiagram W B
 CategoryTheory.GsDiagram.normalizeAux	def	1378548577484605161	{W : Type u_1} → {B : Type u_2} → [DecidableEq W] → ℕ → CategoryTheory.GsDiagram W B → CategoryTheory.GsDiagram W B
 CategoryTheory.GsDiagram.normalize_of_isNormalized	theorem	7674813567194795235	∀ {W : Type u_1} {B : Type u_2} [inst : DecidableEq W] (φ : CategoryTheory.GsDiagram W B), φ.IsNormalized → φ.normalize = φ
+CategoryTheory.GsDiagram.not_mem_marginal_boxes_iff	theorem	9328811514199936001	∀ {W : Type u_1} {B : Type u_2} [inst : DecidableEq W] (φ : CategoryTheory.GsDiagram W B) [inst_1 : Fintype W], φ.IsPureBloom → ∀ {b : B}, b ∈ φ.boxes → ∀ {Wk : Finset W}, Wk ⊆ φ.outs.toFinset → ((∀ A ∈ φ.out b, A ∉ φ.ancestors Wk) ↔ b ∉ (φ.marginal Wk).boxes)
 CategoryTheory.GsDiagram.outCount	def	7432915415748301994	{W : Type u_1} → {B : Type u_2} → [DecidableEq W] → CategoryTheory.GsDiagram W B → B → W → ℕ
 CategoryTheory.GsDiagram.step	def	16436545957020390877	{W : Type u_1} → {B : Type u_2} → [DecidableEq W] → CategoryTheory.GsDiagram W B → CategoryTheory.GsDiagram W B
 CategoryTheory.GsDiagram.wireGraph	def	15824523342336948172	{W : Type u_1} → {B : Type u_2} → CategoryTheory.GsDiagram W B → SimpleGraph W
@@ -265,3 +287,6 @@ FinStoch.tableParam_eq_table	theorem	4250850039511446134	∀ {M P S O U : FinSto
 FinStoch.table_eq_tableParam	theorem	12753456786918750271	∀ {M P S O U : FinStoch} (s₀ : M.carrier → (CategoryTheory.MonoidalCategoryStruct.tensorUnit FinStoch ⟶ S)) (B : M.carrier → U.carrier → (S ⟶ S)) (A : M.carrier → (S ⟶ O)) (pol : P.carrier → List U.carrier), FinStoch.table s₀ B A pol = FinStoch.tableParam s₀ (fun k => FinStoch.Hom.ofFamily (B k)) A pol
 FinStoch.tensorHom_comp_tensorHom	theorem	6543443858479879017	∀ {X₁ Y₁ Z₁ X₂ Y₂ Z₂ : FinStoch} (f₁ : X₁ ⟶ Y₁) (f₂ : X₂ ⟶ Y₂) (g₁ : Y₁ ⟶ Z₁) (g₂ : Y₂ ⟶ Z₂), CategoryTheory.CategoryStruct.comp (CategoryTheory.MonoidalCategoryStruct.tensorHom f₁ f₂) (CategoryTheory.MonoidalCategoryStruct.tensorHom g₁ g₂) = CategoryTheory.MonoidalCategoryStruct.tensorHom (CategoryTheory.CategoryStruct.comp f₁ g₁) (CategoryTheory.CategoryStruct.comp f₂ g₂)
 FinStoch.tensorHom_mass	theorem	7370652144875581589	∀ {A B C D : FinStoch} (f : A ⟶ B) (g : C ⟶ D) (a : A.carrier) (c : C.carrier) (b : B.carrier) (d : D.carrier), (CategoryTheory.MonoidalCategoryStruct.tensorHom f g).mass (a, c) (b, d) = f.mass a b * g.mass c d
+Relation.closureIter	def	8538303652293674060	{α : Type u_1} → [Fintype α] → [DecidableEq α] → (r : α → α → Prop) → [DecidableRel r] → Finset α → ℕ → Finset α
+Relation.closureStep	def	17871449950529565954	{α : Type u_1} → [Fintype α] → [DecidableEq α] → (r : α → α → Prop) → [DecidableRel r] → Finset α → Finset α
+Relation.reachSet	def	16077005558667818549	{α : Type u_1} → [Fintype α] → [DecidableEq α] → (r : α → α → Prop) → [DecidableRel r] → α → Finset α

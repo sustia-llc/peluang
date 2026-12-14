@@ -1,9 +1,10 @@
-//! Witnesses of the diagram theorems of `Peluang.Diagram.Basic` and
-//! `Peluang.Diagram.DSeparation` on the four models of Fritz–Klingler,
-//! Example 25, each with a control computed from the public pieces of a
-//! shorter computation.
+//! Witnesses of the diagram theorems of `Peluang.Diagram.Basic`,
+//! `Peluang.Diagram.DSeparation` and `Peluang.Diagram.Classical` on the four
+//! models of Fritz–Klingler, Example 25, and on every DAG model of at most 4
+//! wires, each with a control computed from the public pieces of a shorter
+//! computation.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use peluang::diagram::GsDiagram;
 use peluang::error::{Error, Result};
@@ -245,6 +246,20 @@ fn witness_normalize_of_is_normalized() -> Result<()> {
     inputs.push((
         "forkInput, outs [0, 2, 4]".to_owned(),
         with_outs(&fork_input(), &[0, 2, 4]),
+    ));
+    inputs.push((
+        "fork, outs [0, 1, 1, 2]".to_owned(),
+        GsDiagram {
+            outs: vec![0, 1, 1, 2],
+            ..fork()
+        },
+    ));
+    inputs.push((
+        "fork with wire 5 in no port".to_owned(),
+        GsDiagram {
+            wires: [0, 1, 2, 5].into(),
+            ..fork()
+        },
     ));
     for (name, d) in &inputs {
         assert!(
@@ -504,5 +519,448 @@ fn witness_fork_input_d_separates() -> Result<()> {
         "control, forkInput.d_separates([W, X], [Y], []): expected false with no path from W \
          to Y, observed {both} with u_path(W, Y) {from_first}"
     );
+    let second = d_sep("forkInput", &d, &[2], &[4, 0], &[]);
+    assert!(
+        !second,
+        "forkInput.d_separates([Y], [W, X], []): expected false, observed {second}"
+    );
+    Ok(())
+}
+
+/// `classical_d_separates(x, y, z)` on `d`, as `Ok`, naming `call`.
+fn c_sep(call: &str, d: &GsDiagram, x: &[usize], y: &[usize], z: &[usize]) -> bool {
+    match d.classical_d_separates(x, y, z) {
+        Ok(answer) => answer,
+        Err(e) => panic!(
+            "{call}.classical_d_separates({x:?}, {y:?}, {z:?}): expected Ok, observed Err({e:?})"
+        ),
+    }
+}
+
+/// The DAG models of `n` wires: wires `0..n`, box `i` with output list
+/// `[i]` and, as input list, the increasing list of a subset of `0..i`;
+/// `ins` empty, `outs = [0, …, n − 1]`. There are `2^(n(n−1)/2)` of them.
+fn dag_models(n: usize) -> Vec<GsDiagram> {
+    let mut models = vec![GsDiagram {
+        wires: (0..n).collect(),
+        boxes: (0..n).collect(),
+        inp: Vec::new(),
+        out: (0..n).map(|i| vec![i]).collect(),
+        ins: Vec::new(),
+        outs: (0..n).collect(),
+    }];
+    for i in 0..n {
+        models = models
+            .into_iter()
+            .flat_map(|d| {
+                (0..1_usize << i).map(move |mask| {
+                    let mut longer = d.clone();
+                    longer
+                        .inp
+                        .push((0..i).filter(|j| mask >> j & 1 == 1).collect());
+                    longer
+                })
+            })
+            .collect();
+    }
+    models
+}
+
+/// Every assignment of the wires `0..n` to `x`, `y`, `z` or none with `x`
+/// and `y` nonempty, each list increasing.
+fn assignments(n: usize) -> Vec<(Vec<usize>, Vec<usize>, Vec<usize>)> {
+    let mut all = Vec::new();
+    for code in 0..1_usize << (2 * n) {
+        let (mut x, mut y, mut z) = (Vec::new(), Vec::new(), Vec::new());
+        for wire in 0..n {
+            match code >> (2 * wire) & 3 {
+                1 => x.push(wire),
+                2 => y.push(wire),
+                3 => z.push(wire),
+                _ => {}
+            }
+        }
+        if !x.is_empty() && !y.is_empty() {
+            all.push((x, y, z));
+        }
+    }
+    all
+}
+
+/// The wires of `d` equal to a wire of `z` or reaching one by one or more
+/// arrows: `An(z)` of p. 28.
+fn test_ancestors(d: &GsDiagram, z: &[usize]) -> BTreeSet<usize> {
+    d.wires
+        .iter()
+        .copied()
+        .filter(|&u| z.iter().any(|&t| u == t || directed_reach(d, u, t)))
+        .collect()
+}
+
+/// The walk oracle: the bound on the length of a walk, whether a walk may
+/// repeat a wire, and two departures from Def. 26 used as controls.
+#[derive(Clone, Copy)]
+struct Rule {
+    /// The most wires of a walk.
+    max_len: usize,
+    /// No wire occurs twice in a walk.
+    no_repeat: bool,
+    /// A collider blocks when it is not in `z`, in place of not in `An(z)`.
+    collider_in_z: bool,
+    /// Two input wires of one box are also adjacent.
+    join_inputs: bool,
+}
+
+impl Rule {
+    /// Def. 26 on walks of at most `max_len` wires, repeats allowed.
+    fn def_26(max_len: usize) -> Self {
+        Self {
+            max_len,
+            no_repeat: false,
+            collider_in_z: false,
+            join_inputs: false,
+        }
+    }
+}
+
+/// The pairs (first wire, last wire) of the walks of `d` of at most
+/// `rule.max_len` wires, repeats allowed unless `rule.no_repeat`, consecutive
+/// wires joined by an arrow in either direction, that are not blocked by
+/// `z`: no three consecutive wires `a, m, c` with `m` a collider
+/// (`a → m ← c`) outside `An(z)`, or `m` no collider and in `z`. A blocked
+/// walk is not extended, since every extension of it is blocked.
+fn unblocked_ends(d: &GsDiagram, z: &[usize], rule: Rule) -> BTreeSet<(usize, usize)> {
+    let size = d.wires.iter().max().map_or(0, |&w| w + 1);
+    let arrow: Vec<Vec<bool>> = (0..size)
+        .map(|a| {
+            (0..size)
+                .map(|c| {
+                    d.boxes
+                        .iter()
+                        .any(|&b| d.inp[b].contains(&a) && d.out[b].contains(&c))
+                })
+                .collect()
+        })
+        .collect();
+    let shared_box = |a: usize, c: usize| {
+        d.boxes
+            .iter()
+            .any(|&b| d.inp[b].contains(&a) && d.inp[b].contains(&c))
+    };
+    let adjacent: Vec<Vec<bool>> = (0..size)
+        .map(|a| {
+            (0..size)
+                .map(|c| {
+                    arrow[a][c] || arrow[c][a] || (rule.join_inputs && a != c && shared_box(a, c))
+                })
+                .collect()
+        })
+        .collect();
+    let an_z = test_ancestors(d, z);
+    let blocks = |a: usize, m: usize, c: usize| {
+        if arrow[a][m] && arrow[c][m] {
+            if rule.collider_in_z {
+                !z.contains(&m)
+            } else {
+                !an_z.contains(&m)
+            }
+        } else {
+            z.contains(&m)
+        }
+    };
+    let mut ends = BTreeSet::new();
+    let mut walks: Vec<Vec<usize>> = d.wires.iter().map(|&w| vec![w]).collect();
+    while let Some(walk) = walks.pop() {
+        if walk.windows(3).any(|t| blocks(t[0], t[1], t[2])) {
+            continue;
+        }
+        let (Some(&head), Some(&last)) = (walk.first(), walk.last()) else {
+            continue;
+        };
+        ends.insert((head, last));
+        if walk.len() < rule.max_len {
+            for &next in &d.wires {
+                if adjacent[last][next] && !(rule.no_repeat && walk.contains(&next)) {
+                    let mut longer = walk.clone();
+                    longer.push(next);
+                    walks.push(longer);
+                }
+            }
+        }
+    }
+    ends
+}
+
+/// Whether no pair of `ends` runs from a wire of `x` to a wire of `y`.
+fn no_end_joins(ends: &BTreeSet<(usize, usize)>, x: &[usize], y: &[usize]) -> bool {
+    !x.iter().any(|&a| y.iter().any(|&c| ends.contains(&(a, c))))
+}
+
+/// The box `0` with no input and the output wire `0`, a global output.
+fn one_box() -> GsDiagram {
+    diagram(&[0], &[0], &[&[]], &[&[0]], &[], &[0])
+}
+
+/// `An(s)` with chains of one or more arrows only: `An` of the input wires
+/// of the boxes of `boxes` with an output wire in `s`.
+fn strict_ancestors(d: &GsDiagram, s: &[usize]) -> BTreeSet<usize> {
+    let parents: Vec<usize> = d
+        .boxes
+        .iter()
+        .filter(|&&b| d.out[b].iter().any(|w| s.contains(w)))
+        .flat_map(|&b| d.inp[b].iter().copied())
+        .collect();
+    d.ancestors(&parents)
+}
+
+/// The control of the two Lemma 27 rows: on `one_box()` with `W = [0]`, the
+/// box survives the marginal while its output is not in `An(W)` taken with
+/// one or more arrows.
+fn lemma_27_control() {
+    let d = one_box();
+    let survives = d.marginal(&[0]).boxes.contains(&0);
+    let strict = strict_ancestors(&d, &[0]);
+    assert!(
+        survives && !strict.contains(&0),
+        "control, one box with W = [0]: expected the box to survive with output 0 outside the \
+         strict An(W), observed survives {survives}, strict An(W) {strict:?}"
+    );
+}
+
+/// THEOREM_MAP: CategoryTheory.GsDiagram.mem_marginal_boxes_iff
+#[test]
+fn witness_mem_marginal_boxes_iff() -> Result<()> {
+    for n in 0..=4 {
+        for model in dag_models(n) {
+            for outs in sublists(&model.outs) {
+                let d = GsDiagram {
+                    outs,
+                    ..model.clone()
+                };
+                assert!(
+                    d.validate().is_ok(),
+                    "{d:?}: expected an acyclic diagram, observed validate {:?}",
+                    d.validate()
+                );
+                let wires: Vec<usize> = d.wires.iter().copied().collect();
+                for keep in sublists(&wires) {
+                    let kept: Vec<usize> = keep
+                        .iter()
+                        .copied()
+                        .filter(|w| d.outs.contains(w))
+                        .collect();
+                    let an = d.ancestors(&kept);
+                    let marginal = d.marginal(&keep);
+                    for &b in &d.boxes {
+                        let survives = marginal.boxes.contains(&b);
+                        let expected = d.out[b].iter().any(|w| an.contains(w));
+                        assert_eq!(
+                            survives, expected,
+                            "{d:?}, box {b}, W = {keep:?}: b in marginal(W).boxes on the left, \
+                             an output of b in ancestors(W ∩ outs) = {an:?} on the right"
+                        );
+                    }
+                }
+            }
+        }
+    }
+    lemma_27_control();
+    Ok(())
+}
+
+/// THEOREM_MAP: CategoryTheory.GsDiagram.not_mem_marginal_boxes_iff
+#[test]
+fn witness_not_mem_marginal_boxes_iff() -> Result<()> {
+    for n in 0..=4 {
+        for d in dag_models(n) {
+            assert!(d.is_pure_bloom(), "{d:?}: expected a pure bloom");
+            for keep in sublists(&d.outs) {
+                let an = d.ancestors(&keep);
+                let marginal = d.marginal(&keep);
+                for &b in &d.boxes {
+                    let outside = d.out[b].iter().all(|w| !an.contains(w));
+                    let discarded = !marginal.boxes.contains(&b);
+                    assert_eq!(
+                        outside, discarded,
+                        "{d:?}, box {b}, W = {keep:?}: out(b) ∩ An(W) = ∅ with An(W) = {an:?} on \
+                         the left, b not in marginal(W).boxes on the right"
+                    );
+                }
+            }
+        }
+    }
+    lemma_27_control();
+    Ok(())
+}
+
+/// THEOREM_MAP: CategoryTheory.GsDiagram.classicalDSeparatesWalk_iff_classicalDSeparates
+#[test]
+fn witness_classical_d_separates_walk_iff_classical_d_separates() -> Result<()> {
+    for n in 0..=4 {
+        for d in dag_models(n) {
+            let mut by_z: BTreeMap<Vec<usize>, BTreeSet<(usize, usize)>> = BTreeMap::new();
+            for (x, y, z) in assignments(n) {
+                let ends = by_z
+                    .entry(z.clone())
+                    .or_insert_with(|| unblocked_ends(&d, &z, Rule::def_26(2 * n)));
+                let walks = no_end_joins(ends, &x, &y);
+                let paths = c_sep("DAG model", &d, &x, &y, &z);
+                assert_eq!(
+                    paths,
+                    walks,
+                    "{d:?} ({x:?}, {y:?}, {z:?}): classical_d_separates on the left, no \
+                     unblocked walk of at most {} wires on the right",
+                    2 * n
+                );
+            }
+        }
+    }
+    let chain4 = diagram(
+        &[0, 1, 2, 3],
+        &[0, 1, 2, 3],
+        &[&[], &[0], &[1], &[2]],
+        &[&[0], &[1], &[2], &[3]],
+        &[],
+        &[0, 1, 2, 3],
+    );
+    let paths = c_sep("chain of 4", &chain4, &[0], &[3], &[]);
+    let short = no_end_joins(&unblocked_ends(&chain4, &[], Rule::def_26(3)), &[0], &[3]);
+    assert!(
+        !paths && short,
+        "control, chain 0 → 1 → 2 → 3, ([0], [3], []): expected classical_d_separates false and \
+         no unblocked walk of at most 3 wires, observed {paths} and {short}"
+    );
+    Ok(())
+}
+
+/// THEOREM_MAP: CategoryTheory.GsDiagram.dSeparates_iff_classicalDSeparates
+#[test]
+fn witness_d_separates_iff_classical_d_separates() -> Result<()> {
+    let count = dag_models(4).len();
+    assert_eq!(
+        count, 64,
+        "DAG models of 4 wires: count observed on the left, expected on the right"
+    );
+    for n in 0..=4 {
+        for d in dag_models(n) {
+            assert!(d.is_dag_model(), "{d:?}: expected a DAG model");
+            for (x, y, z) in assignments(n) {
+                let categorical = d_sep("DAG model", &d, &x, &y, &z);
+                let classical = c_sep("DAG model", &d, &x, &y, &z);
+                assert_eq!(
+                    categorical, classical,
+                    "{d:?} ({x:?}, {y:?}, {z:?}): d_separates on the left, \
+                     classical_d_separates on the right"
+                );
+            }
+        }
+    }
+    let d = collider();
+    let paths = Rule {
+        no_repeat: true,
+        ..Rule::def_26(4)
+    };
+    let collider_rule = Rule {
+        collider_in_z: true,
+        ..paths
+    };
+    let categorical = d_sep("collider", &d, &[0], &[1], &[3]);
+    let reference = no_end_joins(&unblocked_ends(&d, &[3], paths), &[0], &[1]);
+    let control = no_end_joins(&unblocked_ends(&d, &[3], collider_rule), &[0], &[1]);
+    assert!(
+        !categorical && !reference && control,
+        "control, collider ([X], [Y], [Z]) over paths: expected d_separates false, Def. 26 \
+         false and Def. 26 with the collider test m ∉ Z true, observed {categorical}, \
+         {reference} and {control}"
+    );
+    let inputs_rule = Rule {
+        join_inputs: true,
+        ..paths
+    };
+    let categorical = d_sep("collider", &d, &[0], &[1], &[]);
+    let reference = no_end_joins(&unblocked_ends(&d, &[], paths), &[0], &[1]);
+    let control = no_end_joins(&unblocked_ends(&d, &[], inputs_rule), &[0], &[1]);
+    assert!(
+        categorical && reference && !control,
+        "control, collider ([X], [Y], []) over paths: expected d_separates true, Def. 26 true \
+         and Def. 26 with two inputs of one box adjacent false, observed {categorical}, \
+         {reference} and {control}"
+    );
+    Ok(())
+}
+
+/// Asserts that `d` is a DAG model and that `classical_d_separates(x, y, z)`
+/// is `expected`, naming `call`.
+#[track_caller]
+fn classical_case(
+    call: &str,
+    d: &GsDiagram,
+    x: &[usize],
+    y: &[usize],
+    z: &[usize],
+    expected: bool,
+) {
+    assert!(
+        d.is_dag_model(),
+        "{call}: expected a DAG model, observed {d:?}"
+    );
+    let observed = c_sep(call, d, x, y, z);
+    assert_eq!(
+        observed, expected,
+        "{call}.classical_d_separates({x:?}, {y:?}, {z:?}): observed on the left, expected on \
+         the right"
+    );
+}
+
+/// THEOREM_MAP: CategoryTheory.GsDiagram.fork_classicalDSeparates
+#[test]
+fn witness_fork_classical_d_separates() -> Result<()> {
+    classical_case("fork", &fork(), &[0], &[2], &[1], true);
+    classical_case("control, fork", &fork(), &[0], &[2], &[], false);
+    let input = fork_input();
+    assert!(
+        !input.is_dag_model(),
+        "forkInput: expected no DAG model, observed is_dag_model true"
+    );
+    Ok(())
+}
+
+/// THEOREM_MAP: CategoryTheory.GsDiagram.chain_classicalDSeparates
+#[test]
+fn witness_chain_classical_d_separates() -> Result<()> {
+    classical_case("chain", &chain(), &[0], &[2], &[1], true);
+    classical_case("control, chain", &chain(), &[0], &[2], &[], false);
+    Ok(())
+}
+
+/// THEOREM_MAP: CategoryTheory.GsDiagram.collider_not_classicalDSeparates_Z
+#[test]
+fn witness_collider_not_classical_d_separates_z() -> Result<()> {
+    classical_case("collider", &collider(), &[0], &[1], &[3], false);
+    classical_case("control, collider", &collider(), &[0], &[1], &[], true);
+    Ok(())
+}
+
+/// THEOREM_MAP: CategoryTheory.GsDiagram.collider_not_classicalDSeparates_W
+#[test]
+fn witness_collider_not_classical_d_separates_w() -> Result<()> {
+    classical_case("collider", &collider(), &[0], &[1], &[2], false);
+    classical_case("control, collider", &collider(), &[0], &[1], &[], true);
+    Ok(())
+}
+
+/// THEOREM_MAP: CategoryTheory.GsDiagram.collider_not_classicalDSeparates_WZ
+#[test]
+fn witness_collider_not_classical_d_separates_wz() -> Result<()> {
+    classical_case("collider", &collider(), &[0], &[1], &[2, 3], false);
+    classical_case("control, collider", &collider(), &[0], &[1], &[], true);
+    Ok(())
+}
+
+/// THEOREM_MAP: CategoryTheory.GsDiagram.collider_classicalDSeparates_empty
+#[test]
+fn witness_collider_classical_d_separates_empty() -> Result<()> {
+    classical_case("collider", &collider(), &[0], &[1], &[], true);
+    classical_case("control, collider", &collider(), &[0], &[1], &[3], false);
     Ok(())
 }

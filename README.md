@@ -12,7 +12,7 @@ arXiv:1908.07021. Citations use definition and theorem numbers. A row of
 
 ## Results
 
-Release `v0.5.12` proves these statements under `lean/Peluang/`. The proofs have
+Release `v0.5.13` proves these statements under `lean/Peluang/`. The proofs have
 no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
 `Quot.sound`.
 
@@ -226,9 +226,19 @@ no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
   undirected path to a wire of `Y` (Def. 24); it is symmetric in `X` and
   `Y`, and it decides the fork, chain, collider and fork with an input of
   Example 25 as the paper does.
+- `ClassicalDSeparates φ X Y Z` is Pearl's d-separation (arXiv:2207.05740v3,
+  Def. 26): every path with no repeated wire from `X` to `Y`, along arrows
+  in either direction, has a chain or fork wire in `Z` or a collider with
+  no descendant in `Z`. It agrees with the same over walks on acyclic,
+  well-formed diagrams. On an acyclic diagram, a box survives the marginal
+  at a set of wires exactly when one of its outputs is an ancestor of a
+  global output in that set (Lemma 27). On a DAG model (Remark 11), with
+  `X`, `Y` and `Z` among the outputs and `Z` disjoint from `X` and `Y`,
+  `DSeparates` and `ClassicalDSeparates` agree (Prop. 28), and both give
+  the answers of Example 25 on the fork, chain and collider.
 
-At `v0.5.12`, `THEOREM_MAP.md` has 164 rows that pair a Lean id with a Rust test.
-The crate has 392 tests with all features on.
+At `v0.5.13`, `THEOREM_MAP.md` has 174 rows that pair a Lean id with a Rust test.
+The crate has 413 tests with all features on.
 
 [![Mathlib classes and the main peluang declarations](docs/diagrams/lean-1-classes.svg)](docs/diagrams/lean-1-classes.svg)
 
@@ -259,7 +269,8 @@ The crate has 392 tests with all features on.
   - `rollout.rs`: `trajectory`, `table` and the alias `ModelRefs`.
   - `expectation.rs`: `expectation`.
   - `diagram.rs`: `GsDiagram`, with `validate`, `normalize`, `marginal`,
-    `cut`, `u_path` and `d_separates`.
+    `cut`, `u_path`, `d_separates`, `is_dag_model`, `ancestors`,
+    `descendants`, `classical_d_separates` and `bayes_ball_d_separates`.
   - `exec.rs` (behind `async`) and `error.rs`.
 - `lean/`: the Lake project (`Peluang`), pinned by `lean/lean-toolchain`,
   `lean/lakefile.lean` and `lean/lake-manifest.json`; `lean/Peluang.lean` is
