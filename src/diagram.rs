@@ -459,23 +459,11 @@ impl GsDiagram {
     /// `outs`; `Error::WireSetsMeet` with the smallest wire in two of `x`,
     /// `y` and `z`. Returns `Error::TooLarge` when reserving the `Vec`
     /// capacity of `wires.len()` wires fails; no other allocation reports an
-    /// error.
+    /// error. Its running time grows exponentially with the wire count in
+    /// the worst case.
     pub fn classical_d_separates(&self, x: &[usize], y: &[usize], z: &[usize]) -> Result<bool> {
         self.check_causal_model()?;
-        if let Some(&wire) = self.wires.iter().find(|wire| !self.outs.contains(wire)) {
-            return Err(Error::NotPureBloom { wire });
-        }
-        if let Some(&wire) = self.ins.first() {
-            return Err(Error::GlobalInput { wire });
-        }
-        if let Some((box_id, count)) = self
-            .boxes
-            .iter()
-            .map(|&b| (b, self.outputs_of(b).len()))
-            .find(|&(_, count)| count != 1)
-        {
-            return Err(Error::BoxOutputCount { box_id, count });
-        }
+        self.check_dag_model()?;
         self.check_wire_sets(x, y, z)?;
         let mut path = reserve(self.wires.len(), 1)?;
         let targets: BTreeSet<usize> = y.iter().copied().collect();
@@ -518,4 +506,118 @@ impl GsDiagram {
         }
         Ok(true)
     }
+
+    /// The first failure among: `Error::NotPureBloom` with the smallest wire
+    /// of `wires` not in `outs`; `Error::GlobalInput` with the first wire of
+    /// `ins`; `Error::BoxOutputCount` with the smallest box of `boxes` whose
+    /// output list does not have length 1, and its length.
+    fn check_dag_model(&self) -> Result<()> {
+        if let Some(&wire) = self.wires.iter().find(|wire| !self.outs.contains(wire)) {
+            return Err(Error::NotPureBloom { wire });
+        }
+        if let Some(&wire) = self.ins.first() {
+            return Err(Error::GlobalInput { wire });
+        }
+        if let Some((box_id, count)) = self
+            .boxes
+            .iter()
+            .map(|&b| (b, self.outputs_of(b).len()))
+            .find(|&(_, count)| count != 1)
+        {
+            return Err(Error::BoxOutputCount { box_id, count });
+        }
+        Ok(())
+    }
+
+    /// Whether `z` d-separates `x` and `y` in the classical sense of Def. 26
+    /// (p. 28), for a DAG model of Remark 11 and three disjoint lists of its
+    /// global outputs, by the search Reachable of Koller–Friedman 2009,
+    /// Alg. 3.1, over the states (wire, arrived from a child or from a
+    /// parent). A parent of a wire `w` is a wire `A` with an arrow `A → w`,
+    /// and a child of `w` a wire `C` with an arrow `w → C`, an arrow `A → C`
+    /// being a box of `boxes` with `A` among its input wires and `C` among
+    /// its output wires. The search starts at each wire of `x` as arrived
+    /// from a child. A state at a wire not in `z` arrived from a child moves
+    /// to each parent as arrived from a child and to each child as arrived
+    /// from a parent; a state at a wire not in `z` arrived from a parent
+    /// moves to each child as arrived from a parent; a state at a wire of
+    /// `GsDiagram::ancestors(z)` arrived from a parent moves to each parent
+    /// as arrived from a child. The result is `true` when no state at a wire
+    /// of `y` is reached. Its answer equals that of
+    /// `GsDiagram::classical_d_separates` as tested on every DAG model of at
+    /// most 4 wires with every assignment of its wires to `x`, `y`, `z` or
+    /// none with `x` and `y` nonempty; it equals that of
+    /// `GsDiagram::d_separates` as tested on the DAG model of `n` wires with
+    /// an arrow from each wire `i` to each wire `j` with `i < j < n − 1`, for
+    /// `n = 6, 8, …, 20`, `x = [0]`, `y = [n − 1]` and `z` empty or
+    /// `[n / 2]`. Before the search, the checks of
+    /// `GsDiagram::classical_d_separates` run in its order and the first
+    /// failure is returned. Returns `Error::TooLarge` when reserving the
+    /// `Vec` capacity of `2 · wires.len()` states fails; no other allocation
+    /// reports an error.
+    pub fn bayes_ball_d_separates(&self, x: &[usize], y: &[usize], z: &[usize]) -> Result<bool> {
+        self.check_causal_model()?;
+        self.check_dag_model()?;
+        self.check_wire_sets(x, y, z)?;
+        let mut stack: Vec<(usize, Arrival)> = reserve(self.wires.len(), 2)?;
+        let mut parents: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+        let mut children: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+        for &b in &self.boxes {
+            for &a in self.inputs_of(b) {
+                for &c in self.outputs_of(b) {
+                    parents.entry(c).or_default().push(a);
+                    children.entry(a).or_default().push(c);
+                }
+            }
+        }
+        let parents_of = |wire: usize| parents.get(&wire).map_or(&[][..], Vec::as_slice);
+        let children_of = |wire: usize| children.get(&wire).map_or(&[][..], Vec::as_slice);
+        let targets: BTreeSet<usize> = y.iter().copied().collect();
+        let zs: BTreeSet<usize> = z.iter().copied().collect();
+        let an_z = self.ancestors(z);
+        let mut visited: BTreeSet<(usize, Arrival)> = BTreeSet::new();
+        for &start in x {
+            if visited.insert((start, Arrival::FromChild)) {
+                stack.push((start, Arrival::FromChild));
+            }
+        }
+        while let Some((wire, arrival)) = stack.pop() {
+            if targets.contains(&wire) {
+                return Ok(false);
+            }
+            let in_z = zs.contains(&wire);
+            let mut next: Vec<(usize, Arrival)> = Vec::new();
+            match arrival {
+                Arrival::FromChild => {
+                    if !in_z {
+                        next.extend(parents_of(wire).iter().map(|&p| (p, Arrival::FromChild)));
+                        next.extend(children_of(wire).iter().map(|&c| (c, Arrival::FromParent)));
+                    }
+                }
+                Arrival::FromParent => {
+                    if !in_z {
+                        next.extend(children_of(wire).iter().map(|&c| (c, Arrival::FromParent)));
+                    }
+                    if an_z.contains(&wire) {
+                        next.extend(parents_of(wire).iter().map(|&p| (p, Arrival::FromChild)));
+                    }
+                }
+            }
+            for state in next {
+                if visited.insert(state) {
+                    stack.push(state);
+                }
+            }
+        }
+        Ok(true)
+    }
+}
+
+/// How the search of `GsDiagram::bayes_ball_d_separates` arrived at a wire.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Arrival {
+    /// Against an arrow, from a child of the wire.
+    FromChild,
+    /// Along an arrow, from a parent of the wire.
+    FromParent,
 }

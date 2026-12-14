@@ -1391,6 +1391,311 @@ mod diagrams {
         }
     }
 
+    /// On every DAG model of at most 4 wires and every assignment of its
+    /// wires to `x`, `y`, `z` or none with `x` and `y` nonempty,
+    /// `bayes_ball_d_separates` gives the answer of `classical_d_separates`.
+    #[test]
+    fn bayes_ball_d_separates_agrees_with_classical_d_separates() {
+        let (mut compared, mut separated) = (0_usize, 0_usize);
+        for n in 0..=4 {
+            for d in dag_models(n) {
+                for code in 0..1_usize << (2 * n) {
+                    let (mut x, mut y, mut z) = (Vec::new(), Vec::new(), Vec::new());
+                    for wire in 0..n {
+                        match code >> (2 * wire) & 3 {
+                            1 => x.push(wire),
+                            2 => y.push(wire),
+                            3 => z.push(wire),
+                            _ => {}
+                        }
+                    }
+                    if x.is_empty() || y.is_empty() {
+                        continue;
+                    }
+                    let observed = format!("{:?}", d.bayes_ball_d_separates(&x, &y, &z));
+                    let expected = format!("{:?}", d.classical_d_separates(&x, &y, &z));
+                    assert_eq!(
+                        observed, expected,
+                        "{d:?}, x = {x:?}, y = {y:?}, z = {z:?}: bayes_ball_d_separates observed \
+                         on the left, classical_d_separates on the right"
+                    );
+                    compared += 1;
+                    separated += usize::from(expected == "Ok(true)");
+                }
+            }
+        }
+        assert_eq!(
+            compared, 7188,
+            "inputs compared: observed on the left, expected on the right"
+        );
+        assert!(
+            separated > 0 && separated < compared,
+            "Ok(true) answers: observed {separated} of {compared}, expected some and not all"
+        );
+    }
+
+    /// On the DAG model of `n` wires with an arrow from each wire `i` to each
+    /// wire `j` with `i < j < n − 1`, `bayes_ball_d_separates` and
+    /// `d_separates` both separate `[0]` and `[n − 1]` given `[]` and given
+    /// `[n / 2]`.
+    #[test]
+    fn bayes_ball_d_separates_on_a_complete_dag_with_an_isolated_wire() {
+        for n in (6..=20).step_by(2) {
+            let d = GsDiagram {
+                wires: (0..n).collect(),
+                boxes: (0..n).collect(),
+                inp: (0..n)
+                    .map(|i| {
+                        if i + 1 == n {
+                            Vec::new()
+                        } else {
+                            (0..i).collect()
+                        }
+                    })
+                    .collect(),
+                out: (0..n).map(|i| vec![i]).collect(),
+                ins: Vec::new(),
+                outs: (0..n).collect(),
+            };
+            for z in [vec![], vec![n / 2]] {
+                let observed = (
+                    format!("{:?}", d.bayes_ball_d_separates(&[0], &[n - 1], &z)),
+                    format!("{:?}", d.d_separates(&[0], &[n - 1], &z)),
+                );
+                assert_eq!(
+                    observed,
+                    ("Ok(true)".to_string(), "Ok(true)".to_string()),
+                    "n = {n}, x = [0], y = [{}], z = {z:?}: (bayes_ball_d_separates, \
+                     d_separates) observed on the left, expected on the right",
+                    n - 1
+                );
+            }
+        }
+    }
+
+    /// On each input of the error cases of `classical_d_separates` in the
+    /// tests above, `bayes_ball_d_separates` returns the same error.
+    #[test]
+    fn bayes_ball_d_separates_runs_the_checks_of_classical_d_separates() {
+        /// A name, a diagram, `x`, `y`, `z` and the expected `Debug` text.
+        type Case<'a> = (
+            &'a str,
+            GsDiagram,
+            &'a [usize],
+            &'a [usize],
+            &'a [usize],
+            &'a str,
+        );
+        let mut later = many_outputs();
+        later.inp = vec![vec![], vec![], vec![2]];
+        later.out = vec![vec![0], vec![1, 2], vec![3, 4, 5]];
+        let mut wire_and_cycle = cyclic();
+        wire_and_cycle.outs.push(9);
+        let mut cycle_and_count = cyclic();
+        cycle_and_count.wires.insert(3);
+        let mut count_and_normal = fork(&[1]);
+        count_and_normal.wires.insert(3);
+        let mut dup_and_input = with_inputs(&[2, 0]);
+        dup_and_input.outs.push(0);
+        let mut dup_and_count = many_outputs();
+        dup_and_count.outs.push(5);
+        let mut latent_and_input = with_inputs(&[2, 0]);
+        latent_and_input.outs = vec![1];
+        let mut latent_and_count = many_outputs();
+        latent_and_count.outs = vec![3, 4, 5];
+        let input_and_count = diagram(&[0, 1, 2], &[0], &[&[0]], &[&[1, 2]], &[0], &[0, 1, 2]);
+        let cases: [Case; 22] = [
+            (
+                "chain 0 → 1 → 2 → 3 with outs [3, 0]",
+                chain4(&[3, 0]),
+                &[0],
+                &[3],
+                &[],
+                "Err(NotPureBloom { wire: 1 })",
+            ),
+            (
+                "ins [2, 0]",
+                with_inputs(&[2, 0]),
+                &[0],
+                &[1],
+                &[],
+                "Err(GlobalInput { wire: 2 })",
+            ),
+            (
+                "boxes with 2, 1 and 3 outputs",
+                many_outputs(),
+                &[0],
+                &[3],
+                &[],
+                "Err(BoxOutputCount { box_id: 0, count: 2 })",
+            ),
+            (
+                "boxes with 1, 2 and 3 outputs",
+                later,
+                &[0],
+                &[3],
+                &[],
+                "Err(BoxOutputCount { box_id: 1, count: 2 })",
+            ),
+            (
+                "fork",
+                fork(&[0, 1, 2]),
+                &[0],
+                &[2],
+                &[2],
+                "Err(WireSetsMeet { wire: 2 })",
+            ),
+            (
+                "fork",
+                fork(&[0, 1, 2]),
+                &[0, 2],
+                &[2],
+                &[1, 0],
+                "Err(WireSetsMeet { wire: 0 })",
+            ),
+            (
+                "fork",
+                fork(&[0, 1, 2]),
+                &[1],
+                &[1],
+                &[],
+                "Err(WireSetsMeet { wire: 1 })",
+            ),
+            (
+                "outs [.., 9], a cycle",
+                wire_and_cycle,
+                &[0],
+                &[],
+                &[],
+                "Err(WireOutOfDiagram { wire: 9 })",
+            ),
+            (
+                "a cycle, wire 3 not produced",
+                cycle_and_count,
+                &[0],
+                &[],
+                &[],
+                "Err(DiagramCyclic { wire: 1 })",
+            ),
+            (
+                "wire 3 not produced, not normalized",
+                count_and_normal,
+                &[1],
+                &[],
+                &[],
+                "Err(NotLeftMonogamous { wire: 3, count: 0 })",
+            ),
+            (
+                "not normalized, outs [1, 1]",
+                fork(&[1, 1]),
+                &[1],
+                &[],
+                &[],
+                "Err(DiagramNotNormalized { box_id: 1 })",
+            ),
+            (
+                "outs [0, 1, 2, 0], x = [5]",
+                fork(&[0, 1, 2, 0]),
+                &[5],
+                &[2],
+                &[1],
+                "Err(DuplicateOutput { wire: 0 })",
+            ),
+            (
+                "outs [3, 0, 3], wires 1 and 2 latent",
+                chain4(&[3, 0, 3]),
+                &[0],
+                &[3],
+                &[],
+                "Err(DuplicateOutput { wire: 3 })",
+            ),
+            (
+                "outs [0, 1, 2, 0], ins [2, 0]",
+                dup_and_input,
+                &[0],
+                &[1],
+                &[],
+                "Err(DuplicateOutput { wire: 0 })",
+            ),
+            (
+                "outs [.., 5, 5], box 0 with 2 outputs",
+                dup_and_count,
+                &[0],
+                &[3],
+                &[],
+                "Err(DuplicateOutput { wire: 5 })",
+            ),
+            (
+                "wires 0 and 2 latent, ins [2, 0]",
+                latent_and_input,
+                &[1],
+                &[1],
+                &[],
+                "Err(NotPureBloom { wire: 0 })",
+            ),
+            (
+                "wires 0, 1, 2 latent, box 0 with 2 outputs",
+                latent_and_count,
+                &[3],
+                &[4],
+                &[],
+                "Err(NotPureBloom { wire: 0 })",
+            ),
+            (
+                "ins [0], box 0 with 2 outputs",
+                input_and_count,
+                &[1],
+                &[2],
+                &[],
+                "Err(GlobalInput { wire: 0 })",
+            ),
+            (
+                "wires 1 and 2 latent, x = [5]",
+                chain4(&[3, 0]),
+                &[5],
+                &[3],
+                &[],
+                "Err(NotPureBloom { wire: 1 })",
+            ),
+            (
+                "ins [2, 0], x = [5]",
+                with_inputs(&[2, 0]),
+                &[5],
+                &[1],
+                &[],
+                "Err(GlobalInput { wire: 2 })",
+            ),
+            (
+                "box 0 with 2 outputs, x = [9]",
+                many_outputs(),
+                &[9],
+                &[3],
+                &[],
+                "Err(BoxOutputCount { box_id: 0, count: 2 })",
+            ),
+            (
+                "z = [5], x and y meet",
+                fork(&[0, 1, 2]),
+                &[0],
+                &[0],
+                &[5],
+                "Err(NotAnOutput { wire: 5 })",
+            ),
+        ];
+        for (name, d, x, y, z, expected) in &cases {
+            let observed = (
+                format!("{:?}", d.bayes_ball_d_separates(x, y, z)),
+                format!("{:?}", d.classical_d_separates(x, y, z)),
+            );
+            assert_eq!(
+                observed,
+                (expected.to_string(), expected.to_string()),
+                "{name}, x = {x:?}, y = {y:?}, z = {z:?}: (bayes_ball_d_separates, \
+                 classical_d_separates) observed on the left, expected on the right"
+            );
+        }
+    }
+
     #[test]
     fn diagram_and_factor_list_errors_name_their_fields() {
         for (error, expected) in [
