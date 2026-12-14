@@ -6,6 +6,8 @@ git tag is the authoritative pin.
 
 ## [Unreleased]
 
+## [0.5.13] - 2026-12-13
+
 ### Added
 
 - `lean/Peluang/Diagram/Classical.lean`: `IsDagModel` (arXiv:2207.05740v3,
@@ -967,7 +969,8 @@ git tag is the authoritative pin.
 - `CLAUDE.md` (build and gate commands, gotchas), `README.md`, `LICENSE`
   (MIT), `THIRD-PARTY.md`, `rust-toolchain.toml`.
 
-[Unreleased]: https://github.com/sustia-llc/peluang/compare/v0.5.12...HEAD
+[Unreleased]: https://github.com/sustia-llc/peluang/compare/v0.5.13...HEAD
+[0.5.13]: https://github.com/sustia-llc/peluang/compare/v0.5.12...v0.5.13
 [0.5.12]: https://github.com/sustia-llc/peluang/compare/v0.5.11...v0.5.12
 [0.5.11]: https://github.com/sustia-llc/peluang/compare/v0.5.10...v0.5.11
 [0.5.10]: https://github.com/sustia-llc/peluang/compare/v0.5.9...v0.5.10
