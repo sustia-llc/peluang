@@ -225,8 +225,9 @@ pub enum Error {
         index: usize,
     },
 
-    /// `diagram::GsDiagram::validate`, or `diagram::GsDiagram::d_separates`
-    /// or `diagram::GsDiagram::classical_d_separates` through it, met a wire
+    /// `diagram::GsDiagram::validate`, or `diagram::GsDiagram::d_separates`,
+    /// `diagram::GsDiagram::classical_d_separates` or
+    /// `diagram::GsDiagram::bayes_ball_d_separates` through it, met a wire
     /// that is a port of a box of `boxes`, a global input or a global output,
     /// and is not in `wires`.
     #[error("wire {wire} is a port or a global input or output, and is not in wires")]
@@ -235,8 +236,9 @@ pub enum Error {
         wire: usize,
     },
 
-    /// `diagram::GsDiagram::validate`, or `diagram::GsDiagram::d_separates`
-    /// or `diagram::GsDiagram::classical_d_separates` through it, met a wire
+    /// `diagram::GsDiagram::validate`, or `diagram::GsDiagram::d_separates`,
+    /// `diagram::GsDiagram::classical_d_separates` or
+    /// `diagram::GsDiagram::bayes_ball_d_separates` through it, met a wire
     /// that reaches itself by one or more arrows of the boxes of `boxes`.
     #[error("wire {wire} reaches itself by one or more arrows of the boxes")]
     DiagramCyclic {
@@ -244,8 +246,9 @@ pub enum Error {
         wire: usize,
     },
 
-    /// `diagram::GsDiagram::validate`, or `diagram::GsDiagram::d_separates`
-    /// or `diagram::GsDiagram::classical_d_separates` through it, met a wire
+    /// `diagram::GsDiagram::validate`, or `diagram::GsDiagram::d_separates`,
+    /// `diagram::GsDiagram::classical_d_separates` or
+    /// `diagram::GsDiagram::bayes_ball_d_separates` through it, met a wire
     /// of `wires` whose count in `ins` plus its count in the output lists of
     /// the boxes of `boxes` is not 1.
     #[error("wire {wire} is a global input or a box output {count} times, expected once")]
@@ -256,8 +259,9 @@ pub enum Error {
         count: usize,
     },
 
-    /// `diagram::GsDiagram::d_separates` or
-    /// `diagram::GsDiagram::classical_d_separates` received a diagram with an
+    /// `diagram::GsDiagram::d_separates`,
+    /// `diagram::GsDiagram::classical_d_separates` or
+    /// `diagram::GsDiagram::bayes_ball_d_separates` received a diagram with an
     /// eliminable box in `boxes`.
     #[error("box {box_id} is eliminable, so the diagram is not normalized")]
     DiagramNotNormalized {
@@ -265,8 +269,9 @@ pub enum Error {
         box_id: usize,
     },
 
-    /// `diagram::GsDiagram::d_separates` or
-    /// `diagram::GsDiagram::classical_d_separates` received a diagram with a
+    /// `diagram::GsDiagram::d_separates`,
+    /// `diagram::GsDiagram::classical_d_separates` or
+    /// `diagram::GsDiagram::bayes_ball_d_separates` received a diagram with a
     /// wire that occurs more than once in `outs`.
     #[error("wire {wire} occurs more than once among the global outputs")]
     DuplicateOutput {
@@ -274,17 +279,19 @@ pub enum Error {
         wire: usize,
     },
 
-    /// `diagram::GsDiagram::d_separates` or
-    /// `diagram::GsDiagram::classical_d_separates` received in `x`, `y` or `z`
-    /// a wire that is not in `outs`.
+    /// `diagram::GsDiagram::d_separates`,
+    /// `diagram::GsDiagram::classical_d_separates` or
+    /// `diagram::GsDiagram::bayes_ball_d_separates` received in `x`, `y` or
+    /// `z` a wire that is not in `outs`.
     #[error("wire {wire} is not a global output")]
     NotAnOutput {
         /// The first such wire of `x`, then of `y`, then of `z`.
         wire: usize,
     },
 
-    /// `diagram::GsDiagram::d_separates` or
-    /// `diagram::GsDiagram::classical_d_separates` received a wire in two of
+    /// `diagram::GsDiagram::d_separates`,
+    /// `diagram::GsDiagram::classical_d_separates` or
+    /// `diagram::GsDiagram::bayes_ball_d_separates` received a wire in two of
     /// `x`, `y` and `z`.
     #[error("wire {wire} lies in two of x, y and z")]
     WireSetsMeet {
@@ -292,7 +299,8 @@ pub enum Error {
         wire: usize,
     },
 
-    /// `diagram::GsDiagram::classical_d_separates` received a diagram with a
+    /// `diagram::GsDiagram::classical_d_separates` or
+    /// `diagram::GsDiagram::bayes_ball_d_separates` received a diagram with a
     /// wire of `wires` that is not in `outs`.
     #[error("wire {wire} is not a global output, so the model is not a pure bloom")]
     NotPureBloom {
@@ -300,7 +308,8 @@ pub enum Error {
         wire: usize,
     },
 
-    /// `diagram::GsDiagram::classical_d_separates` received a diagram with a
+    /// `diagram::GsDiagram::classical_d_separates` or
+    /// `diagram::GsDiagram::bayes_ball_d_separates` received a diagram with a
     /// global input.
     #[error("wire {wire} is a global input")]
     GlobalInput {
@@ -308,7 +317,8 @@ pub enum Error {
         wire: usize,
     },
 
-    /// `diagram::GsDiagram::classical_d_separates` received a diagram with a
+    /// `diagram::GsDiagram::classical_d_separates` or
+    /// `diagram::GsDiagram::bayes_ball_d_separates` received a diagram with a
     /// box of `boxes` whose output list does not have length 1.
     #[error("box {box_id} has {count} output wires, expected 1")]
     BoxOutputCount {

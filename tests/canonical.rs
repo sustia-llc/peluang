@@ -1473,6 +1473,64 @@ mod diagrams {
         }
     }
 
+    /// For `n = 6, 8, …, 20`, `x = [0]` and `y = [n − 1]`: on the chain
+    /// `0 → 1 → … → n − 1`, `[n / 2]` separates and `[]` does not; on the
+    /// chain `0 → … → n − 2` with the arrow `n − 1 → n − 2`, `[]` separates
+    /// and `[n − 2]` does not. `bayes_ball_d_separates` and `d_separates`
+    /// give these answers.
+    #[test]
+    fn bayes_ball_d_separates_blocks_at_size() {
+        for n in (6..=20).step_by(2) {
+            let model = |inp: Vec<Vec<usize>>| GsDiagram {
+                wires: (0..n).collect(),
+                boxes: (0..n).collect(),
+                inp,
+                out: (0..n).map(|i| vec![i]).collect(),
+                ins: Vec::new(),
+                outs: (0..n).collect(),
+            };
+            let chain = model(
+                (0..n)
+                    .map(|i| if i == 0 { Vec::new() } else { vec![i - 1] })
+                    .collect(),
+            );
+            let collider = model(
+                (0..n)
+                    .map(|i| match i {
+                        0 => Vec::new(),
+                        i if i + 2 == n => vec![n - 3, n - 1],
+                        i if i + 1 == n => Vec::new(),
+                        i => vec![i - 1],
+                    })
+                    .collect(),
+            );
+            for (name, d) in [("chain", &chain), ("collider", &collider)] {
+                assert!(
+                    d.is_dag_model(),
+                    "n = {n}, {name}: is_dag_model observed false, expected true"
+                );
+            }
+            for (name, d, z, expected) in [
+                ("chain", &chain, vec![n / 2], "Ok(true)"),
+                ("chain", &chain, vec![], "Ok(false)"),
+                ("collider", &collider, vec![], "Ok(true)"),
+                ("collider", &collider, vec![n - 2], "Ok(false)"),
+            ] {
+                let observed = (
+                    format!("{:?}", d.bayes_ball_d_separates(&[0], &[n - 1], &z)),
+                    format!("{:?}", d.d_separates(&[0], &[n - 1], &z)),
+                );
+                assert_eq!(
+                    observed,
+                    (expected.to_string(), expected.to_string()),
+                    "n = {n}, {name}, x = [0], y = [{}], z = {z:?}: (bayes_ball_d_separates, \
+                     d_separates) observed on the left, expected on the right",
+                    n - 1
+                );
+            }
+        }
+    }
+
     /// On each input of the error cases of `classical_d_separates` in the
     /// tests above, `bayes_ball_d_separates` returns the same error.
     #[test]
