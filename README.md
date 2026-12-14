@@ -270,7 +270,7 @@ The crate has 392 tests with all features on.
   - `expectation.rs`: `expectation`.
   - `diagram.rs`: `GsDiagram`, with `validate`, `normalize`, `marginal`,
     `cut`, `u_path`, `d_separates`, `is_dag_model`, `ancestors`,
-    `descendants` and `classical_d_separates`.
+    `descendants`, `classical_d_separates` and `bayes_ball_d_separates`.
   - `exec.rs` (behind `async`) and `error.rs`.
 - `lean/`: the Lake project (`Peluang`), pinned by `lean/lean-toolchain`,
   `lean/lakefile.lean` and `lean/lake-manifest.json`; `lean/Peluang.lean` is

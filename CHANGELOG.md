@@ -19,10 +19,15 @@ git tag is the authoritative pin.
   classical results of Example 25 on the fork, chain and collider.
 - `diagram::GsDiagram::is_dag_model`, `ancestors`, `descendants` and
   `classical_d_separates`, which enumerates the paths with no repeated
-  wire and returns an error for a diagram that is not a causal model, not
-  a pure bloom, has a global input or a box without exactly one output, a
-  wire that is not a global output, and a wire in two of its three sets,
-  in that order.
+  wire. It returns an error for a diagram that is not a causal model, is
+  not a pure bloom, has a global input or has a box without exactly one
+  output, then for a wire of `x`, `y` or `z` that is not a global output,
+  and for a wire in two of them, in that order.
+- `diagram::GsDiagram::bayes_ball_d_separates`: the d-separation of
+  Def. 26 by a search over the states (wire, direction of arrival)
+  (Koller–Friedman 2009, Alg. 3.1), with the checks and errors of
+  `classical_d_separates`; tested equal to it on every DAG model of at
+  most 4 wires.
 - `Error` variants `NotPureBloom`, `GlobalInput` and `BoxOutputCount`.
 - 10 `THEOREM_MAP.md` rows (174 in all) and their witnesses in
   `tests/formalization_lean/diagram_tests.rs`.

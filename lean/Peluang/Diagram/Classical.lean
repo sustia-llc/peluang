@@ -148,9 +148,9 @@ instance instDecidableBlocked [Fintype W] (Z : Finset W) (p : List W) :
 
 /-- Classical d-separation of Fritz–Klingler, arXiv:2207.05740 v3, Def. 26 (b) (p. 28), over
 paths, for a diagram `φ` and `Finset`s `X`, `Y`, `Z` of wires: every list of wires without repeats
-from a wire of `X` to a wire of `Y` whose consecutive entries are `DagAdj` is `Blocked` by `Z`. It
-is defined for every diagram and every three `Finset`s of wires; the page has a model of Remark 11
-and `Z ⊆ out(φ)`. -/
+from a wire of `X` to a wire of `Y` whose consecutive entries are `DagAdj` is `Blocked` by `Z`; the
+page's DAG path is an undirected path, which may repeat a wire. It is defined for every diagram and
+every three `Finset`s of wires; the page has a model of Remark 11 and `Z ⊆ out(φ)`. -/
 def ClassicalDSeparates [Fintype W] (X Y Z : Finset W) : Prop :=
   ∀ x ∈ X, ∀ y ∈ Y, ∀ p : List W, p.Nodup → p.head? = some x →
     p.getLast? = some y → p.IsChain φ.DagAdj → φ.Blocked Z p
