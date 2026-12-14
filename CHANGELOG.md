@@ -6,6 +6,30 @@ git tag is the authoritative pin.
 
 ## [Unreleased]
 
+### Added
+
+- `lean/Peluang/Diagram/Classical.lean`: `IsDagModel` (arXiv:2207.05740v3,
+  Remark 11); `ancestors` and `descendants` (p. 28); `DagAdj`,
+  `IsCollider`, `BlocksAt`, `Blocked`, `ClassicalDSeparates` over paths
+  with no repeated wire and `ClassicalDSeparatesWalk` over walks (Def. 26),
+  with `classicalDSeparatesWalk_iff_classicalDSeparates` on acyclic,
+  well-formed diagrams; `mem_marginal_boxes_iff` on acyclic diagrams and
+  `not_mem_marginal_boxes_iff` on pure blooms (Lemma 27);
+  `dSeparates_iff_classicalDSeparates` on DAG models (Prop. 28); the six
+  classical results of Example 25 on the fork, chain and collider.
+- `diagram::GsDiagram::is_dag_model`, `ancestors`, `descendants` and
+  `classical_d_separates`, which enumerates the paths with no repeated
+  wire and returns an error for a diagram that is not a causal model, not
+  a pure bloom, has a global input or a box without exactly one output, a
+  wire that is not a global output, and a wire in two of its three sets,
+  in that order.
+- `Error` variants `NotPureBloom`, `GlobalInput` and `BoxOutputCount`.
+- 10 `THEOREM_MAP.md` rows (174 in all) and their witnesses in
+  `tests/formalization_lean/diagram_tests.rs`.
+- Tests of `normalize` on repeated outputs and unused wires, of
+  `d_separates` on a second wire of `y`, of `u_path` from a wire to
+  itself, and of the order of the `validate` checks.
+
 ## [0.5.12] - 2026-12-13
 
 ### Added

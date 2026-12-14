@@ -695,6 +695,7 @@ mod objects {
 }
 
 mod diagrams {
+    use std::collections::BTreeSet;
     use std::fmt::Debug;
 
     use peluang::diagram::GsDiagram;
@@ -814,6 +815,12 @@ mod diagrams {
             &d.validate(),
             "Err(WireOutOfDiagram { wire: 6 })",
         );
+        let both_ports = diagram(&[0], &[0], &[&[9]], &[&[8]], &[], &[]);
+        assert_debug(
+            "a box with input wire 9 and output wire 8, neither in wires",
+            &both_ports.validate(),
+            "Err(WireOutOfDiagram { wire: 9 })",
+        );
     }
 
     #[test]
@@ -844,6 +851,13 @@ mod diagrams {
         assert_debug(
             "fork with wire 3",
             &unproduced.validate(),
+            "Err(NotLeftMonogamous { wire: 3, count: 0 })",
+        );
+        let mut two_unproduced = fork(&[0, 1, 2]);
+        two_unproduced.wires.extend([3, 4]);
+        assert_debug(
+            "fork with wires 3 and 4",
+            &two_unproduced.validate(),
             "Err(NotLeftMonogamous { wire: 3, count: 0 })",
         );
         let input_and_output = diagram(&[0], &[0], &[&[]], &[&[0]], &[0], &[0]);
@@ -919,6 +933,83 @@ mod diagrams {
         }
     }
 
+    /// The chain `0 → 1 → 2 → 3`, with the global outputs `outs`.
+    fn chain4(outs: &[usize]) -> GsDiagram {
+        diagram(
+            &[0, 1, 2, 3],
+            &[0, 1, 2, 3],
+            &[&[], &[0], &[1], &[2]],
+            &[&[0], &[1], &[2], &[3]],
+            &[],
+            outs,
+        )
+    }
+
+    /// The wires `0`, `1`, `2`, the global inputs `ins` and a box `0` from
+    /// the wires `[0, 2]` to the wire `1`; every wire a global output.
+    fn with_inputs(ins: &[usize]) -> GsDiagram {
+        diagram(&[0, 1, 2], &[0], &[&[0, 2]], &[&[1]], ins, &[0, 1, 2])
+    }
+
+    /// Box `0` with no input and the outputs `[0, 1]`, box `1` from `[0]` to
+    /// `[2]`, box `2` from `[2]` to `[3, 4, 5]`; every wire a global output.
+    fn many_outputs() -> GsDiagram {
+        diagram(
+            &[0, 1, 2, 3, 4, 5],
+            &[0, 1, 2],
+            &[&[], &[0], &[2]],
+            &[&[0, 1], &[2], &[3, 4, 5]],
+            &[],
+            &[0, 1, 2, 3, 4, 5],
+        )
+    }
+
+    #[test]
+    fn classical_d_separates_rejects_a_latent_wire() {
+        assert_debug(
+            "chain 0 → 1 → 2 → 3 with outs [3, 0]",
+            &chain4(&[3, 0]).classical_d_separates(&[0], &[3], &[]),
+            "Err(NotPureBloom { wire: 1 })",
+        );
+    }
+
+    #[test]
+    fn classical_d_separates_rejects_a_global_input() {
+        assert_debug(
+            "ins [2, 0]",
+            &with_inputs(&[2, 0]).classical_d_separates(&[0], &[1], &[]),
+            "Err(GlobalInput { wire: 2 })",
+        );
+    }
+
+    #[test]
+    fn classical_d_separates_rejects_a_box_without_one_output() {
+        assert_debug(
+            "boxes with 2, 1 and 3 outputs",
+            &many_outputs().classical_d_separates(&[0], &[3], &[]),
+            "Err(BoxOutputCount { box_id: 0, count: 2 })",
+        );
+        let mut later = many_outputs();
+        later.inp = vec![vec![], vec![], vec![2]];
+        later.out = vec![vec![0], vec![1, 2], vec![3, 4, 5]];
+        assert_debug(
+            "boxes with 1, 2 and 3 outputs",
+            &later.classical_d_separates(&[0], &[3], &[]),
+            "Err(BoxOutputCount { box_id: 1, count: 2 })",
+        );
+    }
+
+    #[test]
+    fn u_path_joins_each_wire_to_itself() {
+        let d = fork(&[0, 1, 2]);
+        for wire in [0, 1, 2, 7] {
+            assert!(
+                d.u_path(wire, wire),
+                "fork.u_path({wire}, {wire}): observed false, expected true"
+            );
+        }
+    }
+
     /// On inputs that fail two checks, the earlier check's error.
     #[test]
     fn diagram_checks_run_in_order() {
@@ -968,6 +1059,80 @@ mod diagrams {
         for (call, got, expected) in &cases {
             assert_debug(call, got, expected);
         }
+        let mut dup_and_input = with_inputs(&[2, 0]);
+        dup_and_input.outs.push(0);
+        let mut dup_and_count = many_outputs();
+        dup_and_count.outs.push(5);
+        let mut latent_and_input = with_inputs(&[2, 0]);
+        latent_and_input.outs = vec![1];
+        let mut latent_and_count = many_outputs();
+        latent_and_count.outs = vec![3, 4, 5];
+        let input_and_count = diagram(&[0, 1, 2], &[0], &[&[0]], &[&[1, 2]], &[0], &[0, 1, 2]);
+        let cases = [
+            (
+                "classical, wire 3 not produced, not normalized",
+                count_and_normal.classical_d_separates(&[1], &[], &[]),
+                "Err(NotLeftMonogamous { wire: 3, count: 0 })",
+            ),
+            (
+                "classical, not normalized, outs [1, 1]",
+                fork(&[1, 1]).classical_d_separates(&[1], &[], &[]),
+                "Err(DiagramNotNormalized { box_id: 1 })",
+            ),
+            (
+                "classical, outs [3, 0, 3], wires 1 and 2 latent",
+                chain4(&[3, 0, 3]).classical_d_separates(&[0], &[3], &[]),
+                "Err(DuplicateOutput { wire: 3 })",
+            ),
+            (
+                "classical, outs [0, 1, 2, 0], ins [2, 0]",
+                dup_and_input.classical_d_separates(&[0], &[1], &[]),
+                "Err(DuplicateOutput { wire: 0 })",
+            ),
+            (
+                "classical, outs [.., 5, 5], box 0 with 2 outputs",
+                dup_and_count.classical_d_separates(&[0], &[3], &[]),
+                "Err(DuplicateOutput { wire: 5 })",
+            ),
+            (
+                "classical, wires 0 and 2 latent, ins [2, 0]",
+                latent_and_input.classical_d_separates(&[1], &[1], &[]),
+                "Err(NotPureBloom { wire: 0 })",
+            ),
+            (
+                "classical, wires 0, 1, 2 latent, box 0 with 2 outputs",
+                latent_and_count.classical_d_separates(&[3], &[4], &[]),
+                "Err(NotPureBloom { wire: 0 })",
+            ),
+            (
+                "classical, ins [0], box 0 with 2 outputs",
+                input_and_count.classical_d_separates(&[1], &[2], &[]),
+                "Err(GlobalInput { wire: 0 })",
+            ),
+            (
+                "classical, wires 1 and 2 latent, x = [5]",
+                chain4(&[3, 0]).classical_d_separates(&[5], &[3], &[]),
+                "Err(NotPureBloom { wire: 1 })",
+            ),
+            (
+                "classical, ins [2, 0], x = [5]",
+                with_inputs(&[2, 0]).classical_d_separates(&[5], &[1], &[]),
+                "Err(GlobalInput { wire: 2 })",
+            ),
+            (
+                "classical, box 0 with 2 outputs, x = [9]",
+                many_outputs().classical_d_separates(&[9], &[3], &[]),
+                "Err(BoxOutputCount { box_id: 0, count: 2 })",
+            ),
+            (
+                "classical, z = [5], x and y meet",
+                fork(&[0, 1, 2]).classical_d_separates(&[0], &[0], &[5]),
+                "Err(NotAnOutput { wire: 5 })",
+            ),
+        ];
+        for (call, got, expected) in &cases {
+            assert_debug(call, got, expected);
+        }
     }
 
     #[test]
@@ -1003,6 +1168,183 @@ mod diagrams {
             "(is_causal_model, is_pure_bloom) of fork, forkInput, a cycle, fork with outs [1], \
              fork with outs [0, 1, 2, 1]: observed on the left"
         );
+    }
+
+    /// The DAG models of `n` wires: wires `0..n`, box `i` with output list
+    /// `[i]` and, as input list, the increasing list of a subset of `0..i`;
+    /// `ins` empty, `outs = [0, …, n − 1]`.
+    fn dag_models(n: usize) -> Vec<GsDiagram> {
+        let mut models = vec![GsDiagram {
+            wires: (0..n).collect(),
+            boxes: (0..n).collect(),
+            inp: Vec::new(),
+            out: (0..n).map(|i| vec![i]).collect(),
+            ins: Vec::new(),
+            outs: (0..n).collect(),
+        }];
+        for i in 0..n {
+            models = models
+                .into_iter()
+                .flat_map(|d| {
+                    (0..1_usize << i).map(move |mask| {
+                        let mut longer = d.clone();
+                        longer
+                            .inp
+                            .push((0..i).filter(|j| mask >> j & 1 == 1).collect());
+                        longer
+                    })
+                })
+                .collect();
+        }
+        models
+    }
+
+    /// Every sublist of `list`, in its order.
+    fn sublists(list: &[usize]) -> Vec<Vec<usize>> {
+        (0..1_usize << list.len())
+            .map(|mask| {
+                list.iter()
+                    .enumerate()
+                    .filter(|(i, _)| mask >> i & 1 == 1)
+                    .map(|(_, &wire)| wire)
+                    .collect()
+            })
+            .collect()
+    }
+
+    /// The wire ids `u` with a chain of zero or more arrows from `a` to `u`,
+    /// an arrow `A → C` being a box of `boxes` with `A` among its input wires
+    /// and `C` among its output wires.
+    fn reach_from(d: &GsDiagram, a: usize) -> BTreeSet<usize> {
+        let mut reached = BTreeSet::from([a]);
+        let mut changed = true;
+        while changed {
+            changed = false;
+            for &b in &d.boxes {
+                let inputs = d.inp.get(b).map_or(&[][..], Vec::as_slice);
+                let outputs = d.out.get(b).map_or(&[][..], Vec::as_slice);
+                if inputs.iter().any(|w| reached.contains(w)) {
+                    for &c in outputs {
+                        changed |= reached.insert(c);
+                    }
+                }
+            }
+        }
+        reached
+    }
+
+    /// `Dec(s)` and `An(s)` of p. 28 from `reach_from`, each filtered by
+    /// `wires`.
+    fn dec_and_an(d: &GsDiagram, s: &[usize]) -> (BTreeSet<usize>, BTreeSet<usize>) {
+        let dec = d
+            .wires
+            .iter()
+            .copied()
+            .filter(|&u| s.iter().any(|&x| reach_from(d, x).contains(&u)))
+            .collect();
+        let an = d
+            .wires
+            .iter()
+            .copied()
+            .filter(|&u| s.iter().any(|&x| reach_from(d, u).contains(&x)))
+            .collect();
+        (dec, an)
+    }
+
+    #[test]
+    fn descendants_and_ancestors_follow_arrow_chains() {
+        for n in 0..=4 {
+            for d in dag_models(n) {
+                let wires: Vec<usize> = d.wires.iter().copied().collect();
+                for mut s in sublists(&wires) {
+                    s.push(9);
+                    let (dec, an) = dec_and_an(&d, &s);
+                    assert_eq!(
+                        d.descendants(&s),
+                        dec,
+                        "{d:?}, s = {s:?}: descendants observed on the left, expected on the right"
+                    );
+                    assert_eq!(
+                        d.ancestors(&s),
+                        an,
+                        "{d:?}, s = {s:?}: ancestors observed on the left, expected on the right"
+                    );
+                }
+            }
+        }
+        let through = diagram(&[0, 1], &[0, 1], &[&[0], &[5]], &[&[5], &[1]], &[], &[1]);
+        for (s, dec, an) in [
+            (&[0][..], &[0, 1][..], &[0][..]),
+            (&[1], &[1], &[0, 1]),
+            (&[5], &[1], &[0]),
+        ] {
+            let observed = (through.descendants(s), through.ancestors(s));
+            let expected = (
+                dec.iter().copied().collect::<BTreeSet<_>>(),
+                an.iter().copied().collect::<BTreeSet<_>>(),
+            );
+            assert_eq!(
+                observed, expected,
+                "0 → 5 → 1 with wire 5 not in wires, s = {s:?}: (descendants, ancestors) \
+                 observed on the left, expected on the right"
+            );
+        }
+    }
+
+    #[test]
+    fn is_dag_model_needs_each_conjunct() {
+        let chain = diagram(
+            &[0, 1, 2],
+            &[0, 1, 2],
+            &[&[], &[0], &[1]],
+            &[&[0], &[1], &[2]],
+            &[],
+            &[0, 1, 2],
+        );
+        let collider = diagram(
+            &[0, 1, 2, 3],
+            &[0, 1, 2, 3],
+            &[&[], &[], &[0, 1], &[2]],
+            &[&[0], &[1], &[2], &[3]],
+            &[],
+            &[0, 2, 3, 1],
+        );
+        for (name, d) in [
+            ("fork", fork(&[0, 1, 2])),
+            ("chain", chain),
+            ("collider", collider),
+        ] {
+            assert!(
+                d.is_dag_model(),
+                "{name}: is_dag_model observed false, expected true"
+            );
+        }
+        let global_input = diagram(&[0, 1], &[0], &[&[0]], &[&[1]], &[0], &[0, 1]);
+        let two_outputs = diagram(&[0, 1], &[0], &[&[]], &[&[0, 1]], &[], &[0, 1]);
+        for (name, d) in [
+            ("a global input", global_input),
+            ("a box with 2 outputs", two_outputs),
+        ] {
+            let observed = (d.is_pure_bloom(), d.is_dag_model());
+            assert_eq!(
+                observed,
+                (true, false),
+                "{name}: (is_pure_bloom, is_dag_model) observed on the left, expected on the right"
+            );
+        }
+        let past_out = diagram(&[0], &[0, 1], &[&[], &[0]], &[&[0]], &[], &[0]);
+        let latent = diagram(&[0, 1], &[0, 1], &[&[], &[0]], &[&[0], &[1]], &[], &[1]);
+        for (name, d) in [
+            ("box 1 past out.len()", past_out),
+            ("chain 0 → 1 with outs [1]", latent),
+        ] {
+            let observed = (d.is_pure_bloom(), d.is_dag_model());
+            assert_eq!(
+                observed,
+                (false, false),
+                "{name}: (is_pure_bloom, is_dag_model) observed on the left, expected on the right"
+            );
+        }
     }
 
     #[test]
@@ -1055,6 +1397,18 @@ mod diagrams {
             (
                 Error::WireSetsMeet { wire: 2 },
                 "wire 2 lies in two of x, y and z",
+            ),
+            (
+                Error::NotPureBloom { wire: 1 },
+                "wire 1 is not a global output, so the model is not a pure bloom",
+            ),
+            (Error::GlobalInput { wire: 2 }, "wire 2 is a global input"),
+            (
+                Error::BoxOutputCount {
+                    box_id: 0,
+                    count: 2,
+                },
+                "box 0 has 2 output wires, expected 1",
             ),
         ] {
             let shown = error.to_string();

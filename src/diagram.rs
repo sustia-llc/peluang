@@ -1,9 +1,10 @@
 //! Gs-monoidal string diagrams as finite data (Fritz–Klingler,
 //! arXiv:2207.05740 v3, Def. 4), their normalization (Def. 7), causal models
 //! and pure blooms (Defs. 9, 10), the marginal `φ_W` and `Cut_Z` (p. 25),
-//! undirected paths (Def. 23 (i)) and d-separation (Def. 24). Wires and boxes
-//! are `usize` ids; a box id `b` reads its ordered input and output wires at
-//! `inp[b]` and `out[b]`.
+//! undirected paths (Def. 23 (i)) and d-separation (Def. 24), DAG models
+//! (Remark 11), the sets `An` and `Dec` (p. 28) and classical d-separation
+//! (Def. 26). Wires and boxes are `usize` ids; a box id `b` reads its ordered
+//! input and output wires at `inp[b]` and `out[b]`.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -281,6 +282,19 @@ impl GsDiagram {
     /// `x.len() + y.len() + z.len()` wires fails; no other allocation reports
     /// an error.
     pub fn d_separates(&self, x: &[usize], y: &[usize], z: &[usize]) -> Result<bool> {
+        self.check_causal_model()?;
+        self.check_wire_sets(x, y, z)?;
+        let mut keep = reserve(x.len() + y.len() + z.len(), 1)?;
+        keep.extend(x.iter().chain(y).chain(z));
+        let cut = self.marginal(&keep).cut(z);
+        Ok(x.iter().all(|&a| y.iter().all(|&c| !cut.u_path(a, c))))
+    }
+
+    /// The first failure among: the error of `GsDiagram::validate`;
+    /// `Error::DiagramNotNormalized` with the smallest eliminable box of
+    /// `boxes`; `Error::DuplicateOutput` with the first wire of `outs` that
+    /// occurs earlier in `outs`.
+    fn check_causal_model(&self) -> Result<()> {
         self.validate()?;
         if let Some(&box_id) = self.boxes.iter().find(|&&b| self.is_eliminable(b)) {
             return Err(Error::DiagramNotNormalized { box_id });
@@ -288,6 +302,14 @@ impl GsDiagram {
         if let Some(wire) = self.duplicate_output() {
             return Err(Error::DuplicateOutput { wire });
         }
+        Ok(())
+    }
+
+    /// The first failure among: `Error::NotAnOutput` with the first wire of
+    /// `x`, then of `y`, then of `z`, that is not in `outs`;
+    /// `Error::WireSetsMeet` with the smallest wire in two of `x`, `y` and
+    /// `z`.
+    fn check_wire_sets(&self, x: &[usize], y: &[usize], z: &[usize]) -> Result<()> {
         if let Some(&wire) = x
             .iter()
             .chain(y)
@@ -309,9 +331,191 @@ impl GsDiagram {
         if let Some(&wire) = shared {
             return Err(Error::WireSetsMeet { wire });
         }
-        let mut keep = reserve(x.len() + y.len() + z.len(), 1)?;
-        keep.extend(x.iter().chain(y).chain(z));
-        let cut = self.marginal(&keep).cut(z);
-        Ok(x.iter().all(|&a| y.iter().all(|&c| !cut.u_path(a, c))))
+        Ok(())
+    }
+
+    /// Whether the diagram is a DAG model of Remark 11, for every value of
+    /// the fields: `GsDiagram::is_pure_bloom` holds, `ins` is empty, and
+    /// every box of `boxes` has an output list of length 1. A box id not
+    /// below `out.len()` has no output wire.
+    #[must_use]
+    pub fn is_dag_model(&self) -> bool {
+        self.is_pure_bloom()
+            && self.ins.is_empty()
+            && self.boxes.iter().all(|&b| self.outputs_of(b).len() == 1)
+    }
+
+    /// Whether some box of `boxes` has `a` among its input wires and `c`
+    /// among its output wires.
+    fn arrow(&self, a: usize, c: usize) -> bool {
+        self.boxes
+            .iter()
+            .any(|&b| self.inputs_of(b).contains(&a) && self.outputs_of(b).contains(&c))
+    }
+
+    /// The wire ids reached from the ids of `s` by zero or more arrows,
+    /// each arrow `A → C` taken from `C` to `A` when `backward` and from `A`
+    /// to `C` otherwise, an arrow being a box of `boxes` with `A` among its
+    /// input wires and `C` among its output wires.
+    fn reach(&self, s: &[usize], backward: bool) -> BTreeSet<usize> {
+        let mut reached: BTreeSet<usize> = s.iter().copied().collect();
+        let mut stack: Vec<usize> = reached.iter().copied().collect();
+        while let Some(wire) = stack.pop() {
+            for &b in &self.boxes {
+                let (from, to) = if backward {
+                    (self.outputs_of(b), self.inputs_of(b))
+                } else {
+                    (self.inputs_of(b), self.outputs_of(b))
+                };
+                if !from.contains(&wire) {
+                    continue;
+                }
+                for &next in to {
+                    if reached.insert(next) {
+                        stack.push(next);
+                    }
+                }
+            }
+        }
+        reached
+    }
+
+    /// `An(s)` (p. 28), for every value of the fields and every `s`: the
+    /// wires `u` of `wires` with a chain of zero or more arrows from `u` to a
+    /// wire id of `s`, an arrow `A → C` being a box of `boxes` with `A` among
+    /// its input wires and `C` among its output wires (multiplicities
+    /// `≥ 1`). Every wire of `s` in `wires` is in `An(s)`.
+    #[must_use]
+    pub fn ancestors(&self, s: &[usize]) -> BTreeSet<usize> {
+        let reached = self.reach(s, true);
+        self.wires.intersection(&reached).copied().collect()
+    }
+
+    /// `Dec(s)` (p. 28), for every value of the fields and every `s`: the
+    /// wires `u` of `wires` with a chain of zero or more arrows from a wire
+    /// id of `s` to `u`, an arrow `A → C` being a box of `boxes` with `A`
+    /// among its input wires and `C` among its output wires (multiplicities
+    /// `≥ 1`). Every wire of `s` in `wires` is in `Dec(s)`.
+    #[must_use]
+    pub fn descendants(&self, s: &[usize]) -> BTreeSet<usize> {
+        let reached = self.reach(s, false);
+        self.wires.intersection(&reached).copied().collect()
+    }
+
+    /// For each wire id that is a port of a box of `boxes`, the wire ids
+    /// joined to it by an arrow in either direction.
+    fn dag_adjacency(&self) -> BTreeMap<usize, BTreeSet<usize>> {
+        let mut adjacent: BTreeMap<usize, BTreeSet<usize>> = BTreeMap::new();
+        for &b in &self.boxes {
+            for &a in self.inputs_of(b) {
+                for &c in self.outputs_of(b) {
+                    adjacent.entry(a).or_default().insert(c);
+                    adjacent.entry(c).or_default().insert(a);
+                }
+            }
+        }
+        adjacent
+    }
+
+    /// Whether the consecutive wires `a, m, c` block a DAG path for `z`
+    /// (Def. 26 (a)), `an_z` being `An(z)`: `m` is a collider, with an arrow
+    /// from `a` to `m` and one from `c` to `m`, and is not in `an_z`; or `m`
+    /// is no collider and is in `z`.
+    fn blocks_at(
+        &self,
+        z: &BTreeSet<usize>,
+        an_z: &BTreeSet<usize>,
+        (a, m, c): (usize, usize, usize),
+    ) -> bool {
+        if self.arrow(a, m) && self.arrow(c, m) {
+            !an_z.contains(&m)
+        } else {
+            z.contains(&m)
+        }
+    }
+
+    /// Whether `z` d-separates `x` and `y` in the classical sense of Def. 26
+    /// (p. 28), for a DAG model of Remark 11 and three disjoint lists of its
+    /// global outputs: every DAG path from a wire of `x` to a wire of `y` has
+    /// three consecutive wires `a, m, c` with `m` a collider (an arrow from
+    /// `a` to `m` and an arrow from `c` to `m`) not in
+    /// `GsDiagram::ancestors(z)`, or with `m` no collider and in `z`. A DAG
+    /// path is a list of wires with no repeated wire whose consecutive wires
+    /// are joined by an arrow in either direction, an arrow `A → C` being a
+    /// box of `boxes` with `A` among its input wires and `C` among its output
+    /// wires (multiplicities `≥ 1`, where the page prints `= 1`); the page's
+    /// undirected path may repeat a wire. A chain is read in both directions
+    /// along the path, and `An(z)` holds the wires of `z`, so a collider in
+    /// `z` does not block. The DAG paths are enumerated by depth-first
+    /// search. Before that, in this order, the first failure is returned: the
+    /// error of `GsDiagram::validate`; `Error::DiagramNotNormalized` with the
+    /// smallest eliminable box of `boxes`; `Error::DuplicateOutput` with the
+    /// first wire of `outs` that occurs earlier in `outs`;
+    /// `Error::NotPureBloom` with the smallest wire of `wires` not in `outs`;
+    /// `Error::GlobalInput` with the first wire of `ins`;
+    /// `Error::BoxOutputCount` with the smallest box of `boxes` whose output
+    /// list does not have length 1, and its length; `Error::NotAnOutput`
+    /// with the first wire of `x`, then of `y`, then of `z`, that is not in
+    /// `outs`; `Error::WireSetsMeet` with the smallest wire in two of `x`,
+    /// `y` and `z`. Returns `Error::TooLarge` when reserving the `Vec`
+    /// capacity of `wires.len()` wires fails; no other allocation reports an
+    /// error.
+    pub fn classical_d_separates(&self, x: &[usize], y: &[usize], z: &[usize]) -> Result<bool> {
+        self.check_causal_model()?;
+        if let Some(&wire) = self.wires.iter().find(|wire| !self.outs.contains(wire)) {
+            return Err(Error::NotPureBloom { wire });
+        }
+        if let Some(&wire) = self.ins.first() {
+            return Err(Error::GlobalInput { wire });
+        }
+        if let Some((box_id, count)) = self
+            .boxes
+            .iter()
+            .map(|&b| (b, self.outputs_of(b).len()))
+            .find(|&(_, count)| count != 1)
+        {
+            return Err(Error::BoxOutputCount { box_id, count });
+        }
+        self.check_wire_sets(x, y, z)?;
+        let mut path = reserve(self.wires.len(), 1)?;
+        let targets: BTreeSet<usize> = y.iter().copied().collect();
+        let zs: BTreeSet<usize> = z.iter().copied().collect();
+        let an_z = self.ancestors(z);
+        let adjacent = self.dag_adjacency();
+        let neighbours = |wire: usize| -> Vec<usize> {
+            adjacent
+                .get(&wire)
+                .map(|set| set.iter().copied().collect())
+                .unwrap_or_default()
+        };
+        for &start in x {
+            if targets.contains(&start) {
+                return Ok(false);
+            }
+            path.clear();
+            path.push(start);
+            let mut frontier = vec![neighbours(start)];
+            while let Some(open) = frontier.last_mut() {
+                let Some(next) = open.pop() else {
+                    frontier.pop();
+                    path.pop();
+                    continue;
+                };
+                if path.contains(&next) {
+                    continue;
+                }
+                if let [.., a, m] = path[..]
+                    && self.blocks_at(&zs, &an_z, (a, m, next))
+                {
+                    continue;
+                }
+                if targets.contains(&next) {
+                    return Ok(false);
+                }
+                path.push(next);
+                frontier.push(neighbours(next));
+            }
+        }
+        Ok(true)
     }
 }
