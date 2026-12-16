@@ -16,6 +16,10 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
   `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features`,
   ``rg -n '^\s*(///|//!).*`{3}' src/`` (must print nothing),
   `cargo tree --duplicates --all-features` (prints nothing).
+- `examples/u1_model_choice.rs` is built by the `--all-targets` clippy
+  lanes. No gate and no workflow runs it. `cargo run --release --example
+  u1_model_choice` runs it: it exits 0 when its assertions P0 to P7 hold,
+  and its three comparisons do not change the exit code.
 - WASM gate (compile-only, `--lib` only; never `--workspace` or
   `--all-targets` on a wasm target): `cargo check --lib --target
   wasm32-wasip1`, `cargo check --lib --features parallel --target
