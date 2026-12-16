@@ -118,8 +118,8 @@ fn mu(x1: &FinObj, x2: &FinObj, y1: &FinObj, y2: &FinObj) -> Result<Vec<Kernel<E
 }
 
 /// The factors of Mathlib's `tensorδ x1 x2 y1 y2`
-/// (`Mathlib/CategoryTheory/Monoidal/Braided/Basic.lean`, line 608 at the tag
-/// `v4.36.0`) in order: `α[x1, y1, x2 ⊗ y2]`, `x1 ◁ α⁻¹[y1, x2, y2]`,
+/// (`Mathlib/CategoryTheory/Monoidal/Braided/Basic.lean`, line 613 at the tag
+/// `v4.37.0`) in order: `α[x1, y1, x2 ⊗ y2]`, `x1 ◁ α⁻¹[y1, x2, y2]`,
 /// `x1 ◁ (σ[y1, x2] ▷ y2)`, `x1 ◁ α[x2, y1, y2]`, `α⁻¹[x1, x2, y1 ⊗ y2]`.
 /// Their composite is the kernel
 /// `(x1 ⊗ y1) ⊗ (x2 ⊗ y2) → (x1 ⊗ x2) ⊗ (y1 ⊗ y2)`.

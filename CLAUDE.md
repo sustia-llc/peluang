@@ -56,7 +56,8 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
      a line with `warning:`, on a line with `error:`, and when the log does
      not hold exactly one audit line. An audit line starts with
      `info: PeluangTest/Audit.lean:`, a position, and
-     `peluangTest audit: <n> files, <n> imported`. The
+     `peluangTest audit: <n> files, <n> imported`. A log with a line that
+     holds `] Replayed PeluangTest.Audit` counts no audit line. The
      script reads the `lean_lib` lines of `lean/lakefile.lean`. The test
      library is the one name that ends in `Test`, here `PeluangTest`. The
      library is that name without `Test`, and the linter is the library
@@ -65,7 +66,8 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
      the linter, is not 1.
      The build runs Mathlib's style linters (`weak.linter.mathlibStandardSet`
      in `lean/lakefile.lean`, header linter off) and, through
-     `lean/PeluangTest/Lint.lean`, `#lint in Peluang`, whose findings are
+     `lean/PeluangTest/Lint.lean`, `#lint checkType in Peluang` (the
+     default Batteries linters and `checkType`), whose findings are
      build errors. The linter `lean/PeluangLint.lean` runs in every
      `PeluangTest` module that imports it. A hidden constant (an
      `example`'s `_example`) with an axiom outside `{propext,
@@ -85,7 +87,8 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
      docstring and one `#peluang_test_audit`. It imports
      `PeluangTest.Lint` directly. `lean/PeluangTest/Lint.lean` must exist.
      After its header it holds only module docstrings and exactly one
-     `#lint in Peluang`. Another form of `#lint` there is a build error.
+     `#lint checkType in Peluang`. Another form of `#lint` there is a
+     build error.
   3. `python3 -I scripts/check_lean_source.py`: no `sorry`/`admit`/
      `native_decide`/`sorryAx` term, no standalone `native` word, none of
      the words `opaque`, `unsafe`, `partial`, `implemented_by` and `extern`,
@@ -123,9 +126,9 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
      `scripts/check_fingerprints.py --accept <id>[,<id>…]` after its row is
      read against its anchor and its witness is falsified; `--refresh`
      rewrites stale lines and the header.
-- Pin: `lean/lean-toolchain` `leanprover/lean4:v4.36.0`; `lean/lakefile.lean`
-  Mathlib `@ git "v4.36.0"`; `lean/lake-manifest.json` Mathlib rev
-  `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`.
+- Pin: `lean/lean-toolchain` `leanprover/lean4:v4.37.0`; `lean/lakefile.lean`
+  Mathlib `@ git "v4.37.0"`; `lean/lake-manifest.json` Mathlib rev
+  `b19a33db3379b26e9dd8e640ee93c4f0548fca0a`.
 - Witness tests use `Exact` weights and carry no `f64-prob` gate, so they
   run in every feature lane. Tests on `f64` weights run under `f64-prob`
   with declared tolerances.

@@ -186,13 +186,33 @@ def parseCommands (env : Environment) (path : System.FilePath) :
 /-- The module whose file runs `#lint`; the file that runs the audit imports it directly. -/
 def lintModule : Name := `PeluangTest.Lint
 
-/-- Whether the command `c` is `#lint in Peluang`: the Batteries `#lint` command
-with no `+` or `-` modifier, no `*`, no `only`, no linter name,
-and the project `Peluang`. -/
+/-- Whether the command `c` is `#lint checkType in Peluang`: the Batteries `#lint`
+command with no `+` or `-` modifier, no `*`, no `only`, exactly one linter name, which is
+`checkType`, and the project `Peluang`. It is `false` for each other syntax,
+`#lint in Peluang` included. -/
 def isLintCommand (c : Syntax) : Bool :=
   match c with
-  | `(command| #lint in $project:ident) => project.getId.eraseMacroScopes == `Peluang
+  | `(command| #lint $linter:ident in $project:ident) =>
+    linter.getId.eraseMacroScopes == `checkType
+      && project.getId.eraseMacroScopes == `Peluang
   | _ => false
+
+-- `isLintCommand` on the one form that it accepts and on nine other forms of `#lint`.
+run_cmd do
+  let cases : List (Syntax × Bool) := [
+    (← `(command| #lint checkType in Peluang), true),
+    (← `(command| #lint in Peluang), false),
+    (← `(command| #lint only checkType in Peluang), false),
+    (← `(command| #lint simpNF in Peluang), false),
+    (← `(command| #lint checkType simpNF in Peluang), false),
+    (← `(command| #lint checkType in PeluangTest), false),
+    (← `(command| #lint checkType), false),
+    (← `(command| #lint + checkType in Peluang), false),
+    (← `(command| #lint - checkType in Peluang), false),
+    (← `(command| #lint * checkType in Peluang), false)]
+  for (c, want) in cases do
+    unless isLintCommand c == want do
+      throwError "peluangTest: isLintCommand is {!want} for `{c}`, expected {want}"
 
 /-- Parses the source file `path` with `parseCommands` in `env` and logs an error at `stx` for
 each parser message and for each command after the header that is neither a module docstring
@@ -222,7 +242,7 @@ the running file imports the linter module, parses without a parser message, and
 after its header, only module docstrings and exactly one `#peluang_test_audit` command;
 the running file imports `lintModule` directly, and the file of `lintModule` exists,
 parses without a parser message, and holds, after its header, only module docstrings and
-exactly one command that `isLintCommand` accepts, `#lint in Peluang`;
+exactly one command that `isLintCommand` accepts, `#lint checkType in Peluang`;
 any other form of `#lint` there is an error. Each violation is an error; one info message states
 the number of files and of audited modules. -/
 def audit (stx : Syntax) : CommandElabM Unit := do
@@ -265,7 +285,7 @@ def audit (stx : Syntax) : CommandElabM Unit := do
     let lints ← countCommands stx env lintFile "the lint file" isLintCommand
     unless lints == 1 do
       logErrorAt stx m!"peluangTest audit: {lintFile}: {lints} \
-        `#lint in Peluang` commands, not 1"
+        `#lint checkType in Peluang` commands, not 1"
   else
     logErrorAt stx m!"peluangTest audit: {lintFile} does not exist"
   let mut audited : Nat := 0

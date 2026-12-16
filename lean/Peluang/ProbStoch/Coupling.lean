@@ -117,12 +117,12 @@ by a conditional of `γ` on `X.right` (Fritz 2020, Prop. 13.9 (b)). -/
 noncomputable def ProbStoch.couplingHom (X Y : Under (𝟙_ C))
     (γ : {γ : 𝟙_ C ⟶ X.right ⊗ Y.right // marginalFst γ = X.hom ∧ marginalSnd γ = Y.hom}) :
     X ⟶ Y :=
-  Under.homMk ((ρ_ X.right).inv ≫ Classical.choose (HasConditionals.exists_isConditional γ.1)) (by
-    have hk := Classical.choose_spec (HasConditionals.exists_isConditional γ.1)
+  Under.homMk ((ρ_ X.right).inv ≫ Classical.choose (HasConditionals.exists_isConditional γ.val)) (by
+    have hk := Classical.choose_spec (HasConditionals.exists_isConditional γ.val)
     rw [← Iso.hom_inv_id_assoc (ρ_ X.right)
-      (Classical.choose (HasConditionals.exists_isConditional γ.1)),
-      isConditional_rightUnitor_comp_iff, γ.2.1] at hk
-    rw [← marginalSnd_comp_copy_whiskerLeft, ← hk, γ.2.2])
+      (Classical.choose (HasConditionals.exists_isConditional γ.val)),
+      isConditional_rightUnitor_comp_iff, γ.property.1] at hk
+    rw [← marginalSnd_comp_copy_whiskerLeft, ← hk, γ.property.2])
 
 -- WITNESS: none (a chosen morphism of states; witnessed through homEquivCoupling_map)
 /-- For a causal Markov category `C` with conditionals, objects `X Y` of `Under (𝟙_ C)` and a
@@ -131,11 +131,11 @@ morphism `γ : 𝟙_ C ⟶ X.right ⊗ Y.right` with first marginal `X.hom` and 
 (Fritz 2020, Prop. 13.9 (b)). -/
 theorem ProbStoch.couplingHom_spec (X Y : Under (𝟙_ C))
     (γ : {γ : 𝟙_ C ⟶ X.right ⊗ Y.right // marginalFst γ = X.hom ∧ marginalSnd γ = Y.hom}) :
-    γ.1 = X.hom ≫ Δ[X.right] ≫ (X.right ◁ (ProbStoch.couplingHom X Y γ).right) := by
-  have hk := Classical.choose_spec (HasConditionals.exists_isConditional γ.1)
+    γ.val = X.hom ≫ Δ[X.right] ≫ (X.right ◁ (ProbStoch.couplingHom X Y γ).right) := by
+  have hk := Classical.choose_spec (HasConditionals.exists_isConditional γ.val)
   rw [← Iso.hom_inv_id_assoc (ρ_ X.right)
-    (Classical.choose (HasConditionals.exists_isConditional γ.1)),
-    isConditional_rightUnitor_comp_iff, γ.2.1] at hk
+    (Classical.choose (HasConditionals.exists_isConditional γ.val)),
+    isConditional_rightUnitor_comp_iff, γ.property.1] at hk
   exact hk
 
 /-- For a causal Markov category `C` with conditionals and objects `X Y` of `Under (𝟙_ C)`, the
@@ -166,7 +166,7 @@ noncomputable def ProbStoch.homEquivCoupling (X Y : Under (𝟙_ C)) :
 `Quotient.functor (probStochRel C)` is `X.hom ≫ Δ[X.right] ≫ (X.right ◁ f.right)`
 (Fritz 2020, Prop. 13.9 (b)). -/
 theorem ProbStoch.homEquivCoupling_map {X Y : Under (𝟙_ C)} (f : X ⟶ Y) :
-    (ProbStoch.homEquivCoupling X Y ((Quotient.functor (probStochRel C)).map f)).1 =
+    (ProbStoch.homEquivCoupling X Y ((Quotient.functor (probStochRel C)).map f)).val =
       X.hom ≫ Δ[X.right] ≫ (X.right ◁ f.right) := rfl
 
 end CategoryTheory

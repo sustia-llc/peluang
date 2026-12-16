@@ -6,6 +6,22 @@ git tag is the authoritative pin.
 
 ## [Unreleased]
 
+## [0.5.14] - 2026-12-16
+
+### Changed
+
+- The Lean pin moves to `leanprover/lean4:v4.37.0` and Mathlib `v4.37.0`
+  (rev `b19a33db3379b26e9dd8e640ee93c4f0548fca0a`).
+- The lean-bridge copies move to `0.9.0`: `PeluangTest/Lint.lean` imports
+  `Batteries.Linter` and runs `#lint checkType in Peluang`;
+  `check_lake_log.py` fails a build log whose audit was replayed; the
+  `lean` workflow removes the audit trace before the build.
+- Numeric projections on `Subtype` and `InducedWideCategory.Hom` are
+  written with their field names, as Mathlib's style linter requires at
+  `v4.37.0`.
+- `THEOREM_MAP.lock` names the new pair, with the 8 lines whose
+  statements the pair moves accepted again.
+
 ## [0.5.13] - 2026-12-13
 
 ### Added
@@ -969,7 +985,8 @@ git tag is the authoritative pin.
 - `CLAUDE.md` (build and gate commands, gotchas), `README.md`, `LICENSE`
   (MIT), `THIRD-PARTY.md`, `rust-toolchain.toml`.
 
-[Unreleased]: https://github.com/sustia-llc/peluang/compare/v0.5.13...HEAD
+[Unreleased]: https://github.com/sustia-llc/peluang/compare/v0.5.14...HEAD
+[0.5.14]: https://github.com/sustia-llc/peluang/compare/v0.5.13...v0.5.14
 [0.5.13]: https://github.com/sustia-llc/peluang/compare/v0.5.12...v0.5.13
 [0.5.12]: https://github.com/sustia-llc/peluang/compare/v0.5.11...v0.5.12
 [0.5.11]: https://github.com/sustia-llc/peluang/compare/v0.5.10...v0.5.11
