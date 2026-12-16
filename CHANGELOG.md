@@ -6,6 +6,8 @@ git tag is the authoritative pin.
 
 ## [Unreleased]
 
+## [0.5.14] - 2026-12-16
+
 ### Changed
 
 - The Lean pin moves to `leanprover/lean4:v4.37.0` and Mathlib `v4.37.0`
@@ -983,7 +985,8 @@ git tag is the authoritative pin.
 - `CLAUDE.md` (build and gate commands, gotchas), `README.md`, `LICENSE`
   (MIT), `THIRD-PARTY.md`, `rust-toolchain.toml`.
 
-[Unreleased]: https://github.com/sustia-llc/peluang/compare/v0.5.13...HEAD
+[Unreleased]: https://github.com/sustia-llc/peluang/compare/v0.5.14...HEAD
+[0.5.14]: https://github.com/sustia-llc/peluang/compare/v0.5.13...v0.5.14
 [0.5.13]: https://github.com/sustia-llc/peluang/compare/v0.5.12...v0.5.13
 [0.5.12]: https://github.com/sustia-llc/peluang/compare/v0.5.11...v0.5.12
 [0.5.11]: https://github.com/sustia-llc/peluang/compare/v0.5.10...v0.5.11
