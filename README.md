@@ -324,7 +324,8 @@ The crate has 413 tests with all features on.
   `lean/PeluangTest/Plant/`, and `partial` in `lean/PeluangLint.lean`.
 - `scripts/check_lake_log.py`: `warning:` lines, `error:` lines and the
   count of audit lines in a `lake build` log, with the library names from
-  `lean/lakefile.lean`.
+  `lean/lakefile.lean`; a log in which the audit module was replayed
+  counts no audit line.
 - `THEOREM_MAP.lock`: one line per statement of the closure of the
   `THEOREM_MAP.md` rows, with its id, its kind, a hash of the statement and
   its print, under a header with the Lean and Mathlib pin.
@@ -350,7 +351,7 @@ The crate has 413 tests with all features on.
   reports a test module with a constant or with entries outside four
   allowed environment extensions. It reports an audit file that does not
   import `PeluangTest.Lint`, and a `lean/PeluangTest/Lint.lean` that is
-  missing or does not hold exactly one `#lint in Peluang`. The plants under
+  missing or does not hold exactly one `#lint checkType in Peluang`. The plants under
   `lean/PeluangTest/Plant/` hold errors of the linter under `#guard_msgs`.
   `Axiom.lean` holds the error for an axiom outside the allowlist and the
   error for a hidden constant without an `_example` name component.
