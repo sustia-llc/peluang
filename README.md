@@ -437,6 +437,22 @@ composite. CI runs it.
 cargo run --example weather_sprinkler
 ```
 
+`examples/u1_model_choice.rs` takes six tables of 12 models, 6 policies
+and 4 outcomes, built with `rollout::table` from the models with 4
+outcomes of `tests/fixtures/aif-v0.16.0-policy.tsv`. A request names a
+policy and returns one outcome of one fixed model. For each of seven rules
+that pick the next request, it computes on `Exact` the probability that
+the model of greatest weight after 0 to 8 requests is that model, with the
+weights updated through `conditional::conditional`. Three of the rules
+read the information gain about the model, which the example computes on
+`f64`. It prints these probabilities, three comparisons of them between
+rules, and the counts of its passed assertions. It returns an error when
+an assertion fails. CI builds it and does not run it.
+
+```sh
+cargo run --release --example u1_model_choice
+```
+
 ## Documentation
 
 `cargo doc --no-deps --open`. The Lean library's statements are the

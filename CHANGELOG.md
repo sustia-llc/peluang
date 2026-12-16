@@ -6,6 +6,15 @@ git tag is the authoritative pin.
 
 ## [Unreleased]
 
+### Added
+
+- `examples/u1_model_choice.rs`: on six tables of 12 models, 6 policies
+  and 4 outcomes from `tests/fixtures/aif-v0.16.0-policy.tsv`, the
+  probability that the model is identified after 0 to 8 requested
+  outcomes, on `Exact`, under seven rules that pick the next request, with
+  eight groups of assertions and three comparisons between rules. The
+  gates build it, and no gate runs it.
+
 ## [0.5.14] - 2026-12-16
 
 ### Changed
