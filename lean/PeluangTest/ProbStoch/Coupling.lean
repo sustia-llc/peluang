@@ -65,16 +65,16 @@ variable [CausalCategory C] [HasConditionals C]
 
 example (X Y : Under (𝟙_ C))
     (γ : {γ : 𝟙_ C ⟶ X.right ⊗ Y.right // marginalFst γ = X.hom ∧ marginalSnd γ = Y.hom}) :
-    γ.1 = X.hom ≫ Δ[X.right] ≫ (X.right ◁ (ProbStoch.couplingHom X Y γ).right) :=
+    γ.val = X.hom ≫ Δ[X.right] ≫ (X.right ◁ (ProbStoch.couplingHom X Y γ).right) :=
   ProbStoch.couplingHom_spec X Y γ
 
 example {X Y : Under (𝟙_ C)} (f : X ⟶ Y) :
-    (ProbStoch.homEquivCoupling X Y ((Quotient.functor (probStochRel C)).map f)).1 =
+    (ProbStoch.homEquivCoupling X Y ((Quotient.functor (probStochRel C)).map f)).val =
       X.hom ≫ Δ[X.right] ≫ (X.right ◁ f.right) :=
   ProbStoch.homEquivCoupling_map f
 
 example {X Y : Under (𝟙_ C)} (f : X ⟶ Y) :
-    (ProbStoch.homEquivCoupling X Y ((Quotient.functor (probStochRel C)).map f)).1 =
+    (ProbStoch.homEquivCoupling X Y ((Quotient.functor (probStochRel C)).map f)).val =
       X.hom ≫ Δ[X.right] ≫ (X.right ◁ f.right) :=
   rfl
 
@@ -90,13 +90,13 @@ example (X Y : Under (𝟙_ C))
 
 example (X Y : Under (𝟙_ C))
     (g : (Quotient.functor (probStochRel C)).obj X ⟶ (Quotient.functor (probStochRel C)).obj Y) :
-    marginalFst (ProbStoch.homEquivCoupling X Y g).1 = X.hom :=
-  (ProbStoch.homEquivCoupling X Y g).2.1
+    marginalFst (ProbStoch.homEquivCoupling X Y g).val = X.hom :=
+  (ProbStoch.homEquivCoupling X Y g).property.1
 
 example (X Y : Under (𝟙_ C))
     (g : (Quotient.functor (probStochRel C)).obj X ⟶ (Quotient.functor (probStochRel C)).obj Y) :
-    marginalSnd (ProbStoch.homEquivCoupling X Y g).1 = Y.hom :=
-  (ProbStoch.homEquivCoupling X Y g).2.2
+    marginalSnd (ProbStoch.homEquivCoupling X Y g).val = Y.hom :=
+  (ProbStoch.homEquivCoupling X Y g).property.2
 
 end Causal
 

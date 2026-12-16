@@ -55,7 +55,7 @@ example : ∀ x y, (ε[X]).mass x y = 0 ∨ (ε[X]).mass x y = 1 :=
 example : ∀ x y, (𝟙 X : X ⟶ X).mass x y = 0 ∨ (𝟙 X : X ⟶ X).mass x y = 1 :=
   (deterministic_iff_mass _).1 inferInstance
 
-example (g : X.carrier → Y.carrier) : (detHomEquiv.symm g).1 = Hom.ofFun g :=
+example (g : X.carrier → Y.carrier) : (detHomEquiv.symm g).val = Hom.ofFun g :=
   rfl
 
 example (g : X.carrier → Y.carrier) : detHomEquiv (detHomEquiv.symm g) = g :=
@@ -64,7 +64,7 @@ example (g : X.carrier → Y.carrier) : detHomEquiv (detHomEquiv.symm g) = g :=
 example (f : { f : X ⟶ Y // Deterministic f }) : detHomEquiv.symm (detHomEquiv f) = f :=
   detHomEquiv.symm_apply_apply f
 
-example (g : (X ⊗ Y).carrier → (A ⊗ B).carrier) : (detHomEquiv.symm g).1 = Hom.ofFun g :=
+example (g : (X ⊗ Y).carrier → (A ⊗ B).carrier) : (detHomEquiv.symm g).val = Hom.ofFun g :=
   rfl
 
 example : bernoulli.mass PUnit.unit true = 1 / 2 :=

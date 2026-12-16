@@ -89,6 +89,6 @@ instance WideSubcategory.instMarkovCategory [MarkovCategory C] (P : MorphismProp
     MarkovCategory (WideSubcategory P) where
   discard_natural f := by
     ext
-    exact MarkovCategory.discard_natural f.1
+    exact MarkovCategory.discard_natural f.hom
 
 end CategoryTheory

@@ -110,10 +110,11 @@ theorem deterministic_iff_exists_ofFun (f : X ⟶ Y) :
 `X.carrier → Y.carrier`: `g` goes to `Hom.ofFun g`, and `f` goes to the function that sends `x` to
 the unique `y` with `f.mass x y = 1` (Fritz 2020, Example 10.3). -/
 def detHomEquiv : { f : X ⟶ Y // Deterministic f } ≃ (X.carrier → Y.carrier) where
-  toFun f x := Fintype.choose (fun y => f.1.mass x y = 1)
-    (existsUnique_mass_eq_one f.1 ((deterministic_iff_mass f.1).1 f.2) x)
+  toFun f x := Fintype.choose (fun y => f.val.mass x y = 1)
+    (existsUnique_mass_eq_one f.val ((deterministic_iff_mass f.val).1 f.property) x)
   invFun g := ⟨Hom.ofFun g, deterministic_ofFun g⟩
-  left_inv f := Subtype.ext (eq_ofFun_choose f.1 ((deterministic_iff_mass f.1).1 f.2)).symm
+  left_inv f :=
+    Subtype.ext (eq_ofFun_choose f.val ((deterministic_iff_mass f.val).1 f.property)).symm
   right_inv g := by
     funext x
     have h := (deterministic_iff_mass _).1 (deterministic_ofFun g)
