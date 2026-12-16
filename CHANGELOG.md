@@ -13,7 +13,8 @@ git tag is the authoritative pin.
   probability that the model is identified after 0 to 8 requested
   outcomes, on `Exact`, under seven rules that pick the next request, with
   eight groups of assertions and three comparisons between rules. The
-  gates build it, and no gate runs it.
+  gates build it, and no gate runs it: `cargo run --release --example
+  u1_model_choice` does.
 
 ## [0.5.14] - 2026-12-16
 

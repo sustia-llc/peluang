@@ -1,5 +1,6 @@
 //! The choice of a request among rival models of one observable, on `Exact`
-//! weights, with `f64` only in the two quantities that carry a logarithm.
+//! weights, with `f64` in the two quantities that carry a logarithm and in
+//! the printed digits of `A_n` and of the differences of `A_8`.
 //! The input space is six tables `rollout::table` of 12 models, 6 policies
 //! and 4 outcomes: table `r` takes the models at positions `12r` to
 //! `12r + 11` among the 81 models with 4 outcomes of
@@ -25,9 +26,10 @@
 //! the three policies picked once, `A_0` to `A_8` and the count of ties of
 //! each rule, and three differences of `A_8`; then the counts of the passed
 //! assertions P0 to P7, and one line for each of the comparisons H-C, H-A
-//! and H-B, which passes when its difference is at least 1/100 on at least 5
-//! of the 6 tables. `main` returns an error when an assertion of P0 to P7
-//! fails, and `Ok` whatever the three comparisons say.
+//! and H-B. A comparison passes when its difference is at least 1/100 on at
+//! least 5 of the 6 tables, and when H-C does not pass, the lines of H-A and
+//! H-B read `NOT READABLE`. `main` returns an error when an assertion of P0
+//! to P7 fails, and `Ok` whatever the three comparisons say.
 
 use anyhow::{Context, Result, bail, ensure};
 use num_traits::ToPrimitive;
@@ -82,23 +84,36 @@ const GAP: f64 = 1e-10;
 /// P5: the greatest count of steps of the Blahut–Arimoto iteration.
 const STEPS: usize = 1_000_000;
 
+/// P5: at each step of the Blahut–Arimoto iteration, its upper value less
+/// its lower value is at least this.
+const GAP_FLOOR: f64 = -1e-12;
+
+/// P5: at each step of the Blahut–Arimoto iteration, the sum of its weights
+/// is within this of 1.
+const WEIGHT_BOUND: f64 = 1e-9;
+
+/// P5: the bound that the Blahut–Arimoto iteration returns is at least `G`
+/// at the uniform state less this.
+const UNIFORM_SLACK: f64 = 1e-9;
+
 /// The rational `n / d`.
 fn ratio(n: i64, d: i64) -> Exact {
     Exact::new(n.into(), d.into())
 }
 
-/// `x` as `f64` through `ToPrimitive::to_f64`, or an error naming `x` when
-/// the conversion returns no value.
-fn to_f64(x: &Exact) -> Result<f64> {
+/// `x` as `f64` through `ToPrimitive::to_f64`, or an error naming the table
+/// `of` and `x` when the conversion returns no value.
+fn to_f64(x: &Exact, of: &str) -> Result<f64> {
     x.to_f64()
-        .with_context(|| format!("to_f64 of {x}: expected a value, observed None"))
+        .with_context(|| format!("{of}: to_f64 of {x}: expected a value, observed None"))
 }
 
-/// The distribution of input `x` of `kernel`, or an error naming `x`.
-fn column(kernel: &Kernel<Exact>, x: usize) -> Result<&[Exact]> {
+/// The distribution of input `x` of `kernel`, or an error naming the table
+/// `of` and `x`.
+fn column<'a>(kernel: &'a Kernel<Exact>, x: usize, of: &str) -> Result<&'a [Exact]> {
     kernel
         .column(x)
-        .with_context(|| format!("no column {x} in a kernel"))
+        .with_context(|| format!("{of}: no column {x} in a kernel"))
 }
 
 /// `values` with 12 digits after the point, `,` between them.
@@ -180,7 +195,9 @@ fn model([id, den, ns, no, nu, d, a, b]: [&str; 8]) -> Result<Model> {
 }
 
 /// The count of `M` lines of the fixture, read at run time, and the models
-/// of those with `OUTCOMES` outcomes, in file order.
+/// of those with `OUTCOMES` outcomes, in file order. A line whose first field
+/// is `M` and whose count of fields is not 9 is an error that names its line
+/// number.
 fn fixture_models() -> Result<(usize, Vec<Model>)> {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(FIXTURE);
     let text =
@@ -189,12 +206,16 @@ fn fixture_models() -> Result<(usize, Vec<Model>)> {
     let mut models = Vec::new();
     for (index, line) in text.lines().enumerate() {
         let fields: Vec<&str> = line.split('\t').collect();
-        if let ["M", id, den, ns, no, nu, d, a, b] = *fields.as_slice() {
-            let at = || format!("{FIXTURE}: line {}", index + 1);
-            rows += 1;
-            if no.parse::<usize>().with_context(at)? == OUTCOMES {
-                models.push(model([id, den, ns, no, nu, d, a, b]).with_context(at)?);
-            }
+        if fields.first() != Some(&"M") {
+            continue;
+        }
+        let at = || format!("{FIXTURE}: line {}", index + 1);
+        let ["M", id, den, ns, no, nu, d, a, b] = *fields.as_slice() else {
+            bail!("{}: an M line of {} fields, expected 9", at(), fields.len());
+        };
+        rows += 1;
+        if no.parse::<usize>().with_context(at)? == OUTCOMES {
+            models.push(model([id, den, ns, no, nu, d, a, b]).with_context(at)?);
         }
     }
     Ok((rows, models))
@@ -262,15 +283,15 @@ fn testbed(
     for pi in 0..policies {
         let mut states = Vec::with_capacity(models);
         for k in 0..models {
-            let weights = column(rollouts, k * policies + pi)?.to_vec();
+            let weights = column(rollouts, k * policies + pi, name)?.to_vec();
             states.push(Kernel::state(bed.outcomes_obj.clone(), weights)?);
         }
         let slice = Kernel::from_states(&bed.models_obj, &bed.outcomes_obj, &states)?;
         let (mut float_columns, mut column_entropies) = (Vec::new(), Vec::new());
         for k in 0..models {
-            let weights = column(&slice, k)?;
-            float_columns.push(floats(weights)?);
-            column_entropies.push(entropy(weights)?);
+            let weights = column(&slice, k, name)?;
+            float_columns.push(floats(weights, name)?);
+            column_entropies.push(entropy(weights, name)?);
         }
         let of_columns = expectation(&slice, &bed.values)?;
         let least = of_columns.iter().min().cloned();
@@ -298,11 +319,11 @@ fn uniform_state(bed: &Testbed) -> Result<Kernel<Exact>> {
 
 /// `H(p)` in nats on `f64`: the sum, from left to right, of `−x · ln x` for
 /// `x` each weight of `p` converted with `to_f64`; a weight that converts to
-/// `0.0` adds 0.
-fn entropy(p: &[Exact]) -> Result<f64> {
+/// `0.0` adds 0. An error of a conversion names the table `of`.
+fn entropy(p: &[Exact], of: &str) -> Result<f64> {
     let mut sum = 0.0_f64;
     for weight in p {
-        let x = to_f64(weight)?;
+        let x = to_f64(weight, of)?;
         if x != 0.0 {
             sum -= x * x.ln();
         }
@@ -318,7 +339,7 @@ fn gain(bed: &Testbed, pi: usize, weights: &[f64], predicted: &[Exact]) -> Resul
     for (weight, h) in weights.iter().zip(&bed.entropies[pi]) {
         of_columns += weight * h;
     }
-    Ok(entropy(predicted)? - of_columns)
+    Ok(entropy(predicted, &bed.name)? - of_columns)
 }
 
 /// The upper bound of `G_w(π)` over the index states `w`, by the
@@ -327,14 +348,31 @@ fn gain(bed: &Testbed, pi: usize, weights: &[f64], predicted: &[Exact]) -> Resul
 /// / q(o))` with 0 for a term with `T(o | k, π) = 0`, `lower = Σ_k w(k) ·
 /// d(k)` and `upper`, the greatest `d(k)`. It returns `lower` at the first
 /// step with `upper − lower < GAP`; otherwise `w(k)` becomes `w(k) ·
-/// exp(d(k))` divided by the sum of these over `k`. Returns the error of pin
-/// P5 when `STEPS` steps do not reach `upper − lower < GAP`.
-fn gain_bound(bed: &Testbed, pi: usize) -> Result<f64> {
+/// exp(d(k))` divided by the sum of these over `k`. Returns an error at the
+/// first step where the sum of the `w(k)`, from left to right, is not within
+/// `WEIGHT_BOUND` of 1, or where `upper − lower >= GAP_FLOOR` does not hold;
+/// at the stop, when `lower >= gain_uniform − UNIFORM_SLACK` does not hold,
+/// for `gain_uniform` the `G_u(π)` at the uniform state `u`; and when `STEPS`
+/// steps do not reach `upper − lower < GAP`. A NaN fails each of the first
+/// three. On a pinned table each of the four is the error of pin P5; on a
+/// hand table it names the table and no pin.
+fn gain_bound(bed: &Testbed, pi: usize, gain_uniform: f64) -> Result<f64> {
+    let pin = if bed.pinned { "pin P5: " } else { "" };
     let columns = &bed.floats[pi];
     let count = f64::from(u32::try_from(columns.len())?);
     let mut w = vec![1.0 / count; columns.len()];
     let mut gap = f64::INFINITY;
-    for _ in 0..STEPS {
+    for step in 1..=STEPS {
+        let mut of_weights = 0.0_f64;
+        for weight in &w {
+            of_weights += weight;
+        }
+        ensure!(
+            (of_weights - 1.0).abs() <= WEIGHT_BOUND,
+            "{pin}{}, policy {pi}, step {step} of the Blahut–Arimoto iteration: expected the sum \
+             of the weights within {WEIGHT_BOUND:e} of 1, observed {of_weights:?}",
+            bed.name
+        );
         let mut q = vec![0.0_f64; bed.outcomes];
         for (weight, weights) in w.iter().zip(columns) {
             for (sum, t) in q.iter_mut().zip(weights) {
@@ -359,7 +397,21 @@ fn gain_bound(bed: &Testbed, pi: usize) -> Result<f64> {
         }
         let upper = d.iter().copied().fold(f64::NEG_INFINITY, f64::max);
         gap = upper - lower;
+        ensure!(
+            gap >= GAP_FLOOR,
+            "{pin}{}, policy {pi}, step {step} of the Blahut–Arimoto iteration: expected upper − \
+             lower >= {GAP_FLOOR:e}, observed upper − lower = {gap:e}",
+            bed.name
+        );
         if gap < GAP {
+            let least = gain_uniform - UNIFORM_SLACK;
+            ensure!(
+                lower >= least,
+                "{pin}{}, policy {pi}, step {step} of the Blahut–Arimoto iteration: expected a \
+                 bound of at least G_u − {UNIFORM_SLACK:e} = {least:?} at the stop, observed \
+                 {lower:?}",
+                bed.name
+            );
             return Ok(lower);
         }
         let scaled: Vec<f64> = w
@@ -371,7 +423,7 @@ fn gain_bound(bed: &Testbed, pi: usize) -> Result<f64> {
         w = scaled.into_iter().map(|x| x / total).collect();
     }
     bail!(
-        "pin P5: {}, policy {pi}: expected upper − lower < {GAP:e} within {STEPS} steps of the \
+        "{pin}{}, policy {pi}: expected upper − lower < {GAP:e} within {STEPS} steps of the \
          Blahut–Arimoto iteration, observed upper − lower = {gap:e} at step {STEPS}",
         bed.name
     )
@@ -384,7 +436,10 @@ fn distance(bed: &Testbed, pi: usize) -> Result<Exact> {
     let mut least: Option<Exact> = None;
     for k in 0..bed.models {
         for other in k + 1..bed.models {
-            let (a, b) = (column(slice, k)?, column(slice, other)?);
+            let (a, b) = (
+                column(slice, k, &bed.name)?,
+                column(slice, other, &bed.name)?,
+            );
             let total = a.iter().zip(b).fold(Exact::zero(), |acc, (x, y)| {
                 if x > y { acc + (x - y) } else { acc + (y - x) }
             });
@@ -451,31 +506,35 @@ struct Quantities {
     ig_fixed: Choice,
 }
 
-/// The `Quantities` of `bed`. Returns the error of pin P5 of the first
-/// policy whose Blahut–Arimoto iteration does not stop.
+/// The `Quantities` of `bed`. Returns the error of `gain_bound` of the first
+/// policy whose Blahut–Arimoto iteration fails a test. An error of one of the
+/// three choices names the table and the rule.
 fn quantities(bed: &Testbed) -> Result<Quantities> {
+    let of = &bed.name;
     let uniform = uniform_state(bed)?;
-    let weights = floats(column(&uniform, 0)?)?;
+    let weights = floats(column(&uniform, 0, of)?, of)?;
     let (mut gain_uniform, mut gain_bounds, mut distances) = (Vec::new(), Vec::new(), Vec::new());
     for (pi, slice) in bed.slices.iter().enumerate() {
         let predicted = uniform.compose(slice)?;
-        gain_uniform.push(gain(bed, pi, &weights, column(&predicted, 0)?)?);
-        gain_bounds.push(gain_bound(bed, pi)?);
+        let at_uniform = gain(bed, pi, &weights, column(&predicted, 0, of)?)?;
+        gain_uniform.push(at_uniform);
+        gain_bounds.push(gain_bound(bed, pi, at_uniform)?);
         distances.push(distance(bed, pi)?);
     }
+    let at = |rule: Rule| format!("{of}: the choice of rule {}", rule.name());
     Ok(Quantities {
-        cap: greatest_f64(&gain_bounds)?,
-        tv: greatest_exact(&distances)?,
-        ig_fixed: greatest_f64(&gain_uniform)?,
+        cap: greatest_f64(&gain_bounds).with_context(|| at(Rule::Cap))?,
+        tv: greatest_exact(&distances).with_context(|| at(Rule::Tv))?,
+        ig_fixed: greatest_f64(&gain_uniform).with_context(|| at(Rule::IgFixed))?,
         gain_uniform,
         gain_bound: gain_bounds,
         distance: distances,
     })
 }
 
-/// Each weight of `weights` through `to_f64`.
-fn floats(weights: &[Exact]) -> Result<Vec<f64>> {
-    weights.iter().map(to_f64).collect()
+/// Each weight of `weights` through `to_f64`. An error names the table `of`.
+fn floats(weights: &[Exact], of: &str) -> Result<Vec<f64>> {
+    weights.iter().map(|weight| to_f64(weight, of)).collect()
 }
 
 /// A rule: a map from a history of requests and outcomes to the policy of
@@ -562,7 +621,7 @@ impl Walk<'_> {
     /// `prag`, it asserts pin P6 at `state` and each policy.
     fn visit(&mut self, state: &Kernel<Exact>, mass: &Exact, t: usize) -> Result<()> {
         let bed = self.bed;
-        let weights = column(state, 0)?;
+        let weights = column(state, 0, &bed.name)?;
         let greatest = weights
             .iter()
             .max()
@@ -595,11 +654,12 @@ impl Walk<'_> {
             state.compose(&bed.slices[pi])?
         };
         let posterior = update(bed, pi, weights)?;
-        for (o, chance) in column(&chances, 0)?.iter().enumerate() {
+        for (o, chance) in column(&chances, 0, &bed.name)?.iter().enumerate() {
             if num_traits::Zero::is_zero(chance) {
                 continue;
             }
-            let next = Kernel::state(bed.models_obj.clone(), column(&posterior, o)?.to_vec())?;
+            let after = column(&posterior, o, &bed.name)?.to_vec();
+            let next = Kernel::state(bed.models_obj.clone(), after)?;
             self.history.push((pi, o));
             self.visit(&next, &(mass * chance), t + 1)?;
             self.history.pop();
@@ -628,7 +688,8 @@ impl Walk<'_> {
     /// The policy of request `t` at the index state with the weights
     /// `weights`, for `predicted[π]` the state `w ≫ T_π` and `values[π]` its
     /// `V_w(π)`; a tie event of a choice of `ig` or `prag` adds 1 to the
-    /// ties.
+    /// ties. An error of a choice of `ig` or `prag` names the table, the
+    /// rule and the current history.
     fn request(
         &mut self,
         t: usize,
@@ -642,18 +703,32 @@ impl Walk<'_> {
             Rule::IgFixed => return Ok(self.quantities.ig_fixed.policy),
             Rule::First => return Ok(0),
             Rule::Round => return Ok(t % self.bed.slices.len()),
-            Rule::Ig => {
-                let weights = floats(weights)?;
-                let mut gains = Vec::with_capacity(predicted.len());
-                for (pi, p) in predicted.iter().enumerate() {
-                    gains.push(gain(self.bed, pi, &weights, column(p, 0)?)?);
-                }
-                greatest_f64(&gains)?
-            }
-            Rule::Prag => greatest_exact(values)?,
-        };
+            Rule::Ig => self.greatest_gain(weights, predicted),
+            Rule::Prag => greatest_exact(values),
+        }
+        .with_context(|| {
+            format!(
+                "{}, rule {}, the history {:?} of (policy, outcome) pairs: the choice of the \
+                 request",
+                self.bed.name,
+                self.rule.name(),
+                self.history
+            )
+        })?;
         self.run.ties += usize::from(choice.tie);
         Ok(choice.policy)
+    }
+
+    /// The choice of the greatest `G_w(π)` at the index state with the
+    /// weights `weights`, for `predicted[π]` the state `w ≫ T_π`.
+    fn greatest_gain(&self, weights: &[Exact], predicted: &[Kernel<Exact>]) -> Result<Choice> {
+        let of = &self.bed.name;
+        let weights = floats(weights, of)?;
+        let mut gains = Vec::with_capacity(predicted.len());
+        for (pi, p) in predicted.iter().enumerate() {
+            gains.push(gain(self.bed, pi, &weights, column(p, 0, of)?)?);
+        }
+        greatest_f64(&gains)
     }
 }
 
@@ -682,7 +757,7 @@ fn update(bed: &Testbed, pi: usize, weights: &[Exact]) -> Result<Kernel<Exact>> 
     let mut joint = Vec::with_capacity(bed.outcomes * bed.models);
     for o in 0..bed.outcomes {
         for (k, weight) in weights.iter().enumerate() {
-            joint.push(weight * &column(slice, k)?[o]);
+            joint.push(weight * &column(slice, k, &bed.name)?[o]);
         }
     }
     let joint = Kernel::state(bed.joint_obj.clone(), joint)?;
@@ -785,10 +860,10 @@ fn hand_update(pins: &mut Pins) -> Result<()> {
 fn point_gains(bed: &Testbed, pins: &mut Pins) -> Result<()> {
     for k in 0..bed.models {
         let point = Kernel::<Exact>::from_fn(FinObj::unit(), bed.models_obj.clone(), |_| k)?;
-        let weights = floats(column(&point, 0)?)?;
+        let weights = floats(column(&point, 0, &bed.name)?, &bed.name)?;
         for (pi, slice) in bed.slices.iter().enumerate() {
             let predicted = point.compose(slice)?;
-            let g = gain(bed, pi, &weights, column(&predicted, 0)?)?;
+            let g = gain(bed, pi, &weights, column(&predicted, 0, &bed.name)?)?;
             pins.check(1, g.abs() <= POINT_BOUND, || {
                 format!(
                     "{}, model {k}, policy {pi}: expected |G| <= {POINT_BOUND:e} at the point \
@@ -801,10 +876,16 @@ fn point_gains(bed: &Testbed, pins: &mut Pins) -> Result<()> {
     Ok(())
 }
 
-/// The lines of table `r` over `models`, with its assertions of the pins P1,
-/// P3, P5 and P6. Returns whether each of the differences H-A, H-B and H-C
-/// of `A_8`, in that order, is at least 1/100.
-fn table_lines(r: usize, models: &[Model], pins: &mut Pins) -> Result<[bool; 3]> {
+/// Adds the lines of table `r` over `models` to `lines`, with its assertions
+/// of the pins P1, P3, P5 and P6; it prints nothing. Returns whether each of
+/// the differences H-A, H-B and H-C of `A_8`, in that order, is at least
+/// 1/100.
+fn table_lines(
+    r: usize,
+    models: &[Model],
+    pins: &mut Pins,
+    lines: &mut Vec<String>,
+) -> Result<[bool; 3]> {
     let refs: Vec<ModelRefs<'_, Exact>> = models
         .iter()
         .map(|m| (&m.start, m.transitions.as_slice(), &m.observation))
@@ -819,19 +900,25 @@ fn table_lines(r: usize, models: &[Model], pins: &mut Pins) -> Result<[bool; 3]>
     let shape = [MODELS, POLICIES.len(), OUTCOMES];
     let bed = testbed(&format!("table {r}"), &rollouts, shape, true)?;
     let ids: Vec<&str> = models.iter().map(|m| m.id.as_str()).collect();
-    println!("table={r} models={}", ids.join(","));
+    lines.push(format!("table={r} models={}", ids.join(",")));
 
     point_gains(&bed, pins)?;
     let quantities = quantities(&bed)?;
     pins.passed[5] += quantities.gain_bound.len();
     let fractions: Vec<String> = quantities.distance.iter().map(Exact::to_string).collect();
-    println!("table={r} g_u={}", decimals(&quantities.gain_uniform));
-    println!("table={r} gbar={}", decimals(&quantities.gain_bound));
-    println!("table={r} d={}", fractions.join(","));
-    println!(
+    lines.push(format!(
+        "table={r} g_u={}",
+        decimals(&quantities.gain_uniform)
+    ));
+    lines.push(format!(
+        "table={r} gbar={}",
+        decimals(&quantities.gain_bound)
+    ));
+    lines.push(format!("table={r} d={}", fractions.join(",")));
+    lines.push(format!(
         "table={r} pick cap={} tv={} ig-fixed={}",
         quantities.cap.policy, quantities.tv.policy, quantities.ig_fixed.policy
-    );
+    ));
 
     let start = ratio(1, i64::try_from(MODELS)?);
     let mut finals = Vec::with_capacity(RULES.len());
@@ -845,12 +932,12 @@ fn table_lines(r: usize, models: &[Model], pins: &mut Pins) -> Result<[bool; 3]>
             )
         })?;
         pins.passed[6] += run.bounds;
-        println!(
+        lines.push(format!(
             "table={r} rule={} A={} ties={}",
             rule.name(),
-            decimals(&floats(&run.a)?),
+            decimals(&floats(&run.a, &bed.name)?),
             run.ties
-        );
+        ));
         finals.push(run.a[REQUESTS].clone());
     }
 
@@ -861,11 +948,11 @@ fn table_lines(r: usize, models: &[Model], pins: &mut Pins) -> Result<[bool; 3]>
         of(Rule::Ig) - null_b,
         of(Rule::Ig) - of(Rule::Prag),
     ];
-    let shown = floats(&differences)?;
-    println!(
+    let shown = floats(&differences, &bed.name)?;
+    lines.push(format!(
         "table={r} diff H-A={:.12} H-B={:.12} H-C={:.12}",
         shown[0], shown[1], shown[2]
-    );
+    ));
     let margin = ratio(1, 100);
     Ok(differences.map(|difference| difference >= margin))
 }
@@ -887,11 +974,16 @@ fn main() -> Result<()> {
     hand_update(&mut pins)?;
 
     let mut met = [0_usize; 3];
+    let mut lines = Vec::new();
     for r in 0..TABLES {
-        let of_table = table_lines(r, &models[MODELS * r..MODELS * (r + 1)], &mut pins)?;
+        let of_r = &models[MODELS * r..MODELS * (r + 1)];
+        let of_table = table_lines(r, of_r, &mut pins, &mut lines)?;
         for (count, at_margin) in met.iter_mut().zip(of_table) {
             *count += usize::from(at_margin);
         }
+    }
+    for line in &lines {
+        println!("{line}");
     }
 
     let counts: Vec<String> = pins
