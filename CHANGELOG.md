@@ -6,6 +6,18 @@ git tag is the authoritative pin.
 
 ## [Unreleased]
 
+## [0.5.16] - 2026-12-22
+
+### Changed
+
+- The Lean pin moves to `leanprover/lean4:v4.37.1` and Mathlib `v4.37.1`
+  (rev `58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf`).
+- The lean-bridge copies move to `0.10.0`: `check_fingerprints.py` fails
+  when the Mathlib tag of the lakefile is not the `inputRev` of the
+  manifest; `check_theorem_map.py` fails on a witness folder that is a
+  symlink; `check_lean_source.py` reports `«implemented_by»`.
+- The header of `THEOREM_MAP.lock` names the new pair.
+
 ## [0.5.15] - 2026-12-16
 
 ### Added

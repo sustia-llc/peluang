@@ -151,7 +151,7 @@ dependencies = [
 
 [[package]]
 name = "peluang"
-version = "0.5.15"
+version = "0.5.16"
 dependencies = [
  "anyhow",
  "num-bigint",

@@ -12,7 +12,7 @@ arXiv:1908.07021. Citations use definition and theorem numbers. A row of
 
 ## Results
 
-Release `v0.5.15` proves these statements under `lean/Peluang/`. The proofs have
+Release `v0.5.16` proves these statements under `lean/Peluang/`. The proofs have
 no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
 `Quot.sound`.
 
@@ -237,7 +237,7 @@ no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
   `DSeparates` and `ClassicalDSeparates` agree (Prop. 28), and both give
   the answers of Example 25 on the fork, chain and collider.
 
-At `v0.5.15`, `THEOREM_MAP.md` has 174 rows that pair a Lean id with a Rust test.
+At `v0.5.16`, `THEOREM_MAP.md` has 174 rows that pair a Lean id with a Rust test.
 The crate has 413 tests with all features on.
 
 [![Mathlib classes and the main peluang declarations](docs/diagrams/lean-1-classes.svg)](docs/diagrams/lean-1-classes.svg)
@@ -333,7 +333,9 @@ The crate has 413 tests with all features on.
   the built library, against `THEOREM_MAP.lock`. A difference is one
   failure line in the state `no tracked line`, `changed`, `stale`,
   `no statement` or `malformed`. `--init`, `--accept <id>[,<id>…]` and
-  `--refresh` write the file; `--show <id>[,<id>…]` prints a statement.
+  `--refresh` write the file; `--show <id>[,<id>…]` prints a statement. It
+  also fails when the Mathlib tag of `lean/lakefile.lean` is not the
+  `inputRev` of `mathlib` in `lean/lake-manifest.json`.
   Its hash functions are from CausalSmith, under Apache-2.0
   (`THIRD-PARTY.md`).
 - `scripts/fingerprint_selftest.py`: `check_fingerprints.py` against a
