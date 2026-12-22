@@ -129,10 +129,13 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
      changed statement is written with
      `scripts/check_fingerprints.py --accept <id>[,<id>…]` after its row is
      read against its anchor and its witness is falsified; `--refresh`
-     rewrites stale lines and the header.
-- Pin: `lean/lean-toolchain` `leanprover/lean4:v4.37.0`; `lean/lakefile.lean`
-  Mathlib `@ git "v4.37.0"`; `lean/lake-manifest.json` Mathlib rev
-  `b19a33db3379b26e9dd8e640ee93c4f0548fca0a`.
+     rewrites stale lines and the header. The script fails, compares no
+     line and writes no file when the tag of the `mathlib` line of
+     `lean/lakefile.lean` is not the `inputRev` of `mathlib` in
+     `lean/lake-manifest.json`.
+- Pin: `lean/lean-toolchain` `leanprover/lean4:v4.37.1`; `lean/lakefile.lean`
+  Mathlib `@ git "v4.37.1"`; `lean/lake-manifest.json` Mathlib rev
+  `58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf`.
 - Witness tests use `Exact` weights and carry no `f64-prob` gate, so they
   run in every feature lane. Tests on `f64` weights run under `f64-prob`
   with declared tolerances.
