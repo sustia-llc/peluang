@@ -16,8 +16,10 @@ public import Peluang.Conditional.Snd
 public import Peluang.Deterministic.Lemmas
 public import Peluang.Deterministic.Wide
 public import Peluang.Diagram.Basic
+public import Peluang.Diagram.BoxOrder
 public import Peluang.Diagram.Classical
 public import Peluang.Diagram.DSeparation
+public import Peluang.Diagram.Interp
 public import Peluang.Diagram.Reach
 public import Peluang.Independence
 public import Peluang.Independence.Composition
@@ -45,6 +47,7 @@ public import Peluang.Monoidal.Quotient
 public import Peluang.Monoidal.Reorder
 public import Peluang.Monoidal.TensorList
 public import Peluang.Monoidal.Under
+public import Peluang.Monoidal.WireList
 public import Peluang.Positive
 public import Peluang.ProbStoch.Basic
 public import Peluang.ProbStoch.Coupling

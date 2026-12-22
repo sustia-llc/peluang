@@ -6,6 +6,7 @@ module
 
 public import Peluang.Independence
 public import Peluang.Monoidal.TensorList
+public import Peluang.Monoidal.WireList
 
 /-!
 # Conditional independence with inputs (Fritz–Klingler, Def. 20)
@@ -40,6 +41,8 @@ is Def. 20 for the wires at the lists of positions `xs`, `zs` and `ys`.
   on `Y`, and under their marginals.
 * `CopyDiscardCategory.DisplaysCondIndepAt.reidx` - stability under any lists of positions of
   `xs` and of `ys`.
+* `CopyDiscardCategory.displaysCondIndepAsym_boxStep` - the new wires of a step are independent of
+  the older wires given the wires that the step reads.
 
 ## References
 
@@ -232,6 +235,31 @@ theorem DisplaysCondIndepAt.reidx {A : C} {L : List C} {f : A ⟶ tensorList L}
   unfold DisplaysCondIndepAt at hf ⊢
   rw [sel3_map_reidx, ← Category.assoc]
   exact hf.comp_tensorHom _ _
+
+/-- In a copy-discard category, for wires `zs` and `ys` of `ws` and new wires `us` with no repeats
+in `ws ++ us`, any `g : A ⟶ wireTensor ob ws` followed by the step of
+`m : wireTensor ob zs ⟶ wireTensor ob us` that reads `zs` displays `us ⊥ ys | zs`
+(arXiv:2207.05740, the notion of Def. 20). -/
+theorem displaysCondIndepAsym_boxStep {W : Type*} [DecidableEq W] (ob : W → C) {A : C}
+    {ws us zs ys : List W} (hn : (ws ++ us).Nodup)
+    (g : A ⟶ wireTensor ob ws) (m : wireTensor ob zs ⟶ wireTensor ob us)
+    (hz : ∀ v ∈ zs, v ∈ ws) (hy : ∀ v ∈ ys, v ∈ ws) (hu' : ∀ v ∈ us, v ∈ ws ++ us)
+    (hz' : ∀ v ∈ zs, v ∈ ws ++ us) (hy' : ∀ v ∈ ys, v ∈ ws ++ us) :
+    DisplaysCondIndepAsym ((g ≫ boxStep ob (posSel ob hz ≫ m)) ≫
+      copyPair (posSel ob hu') (copyPair (posSel ob hz') (posSel ob hy'))) := by
+  refine ⟨g ≫ copyPair (posSel ob hz) (posSel ob hy), m, ?_⟩
+  have e : copyPair (posSel ob hz) (posSel ob hy) ≫ Δ[wireTensor ob zs] ▷ wireTensor ob ys =
+      copyPair (copyPair (posSel ob hz) (posSel ob hz)) (posSel ob hy) := by
+    rw [copyPair_comp_whiskerRight, Deterministic.copy_natural]
+    rfl
+  have p : copyPair (posSel ob hz') (posSel ob hy') =
+      (wireAppend ob ws us).hom ≫ projFst _ _ ≫ copyPair (posSel ob hz) (posSel ob hy) := by
+    rw [comp_copyPair (projFst _ _), comp_copyPair, posSel_append_left ob hn hz,
+      posSel_append_left ob hn hy]
+  rw [p, posSel_append_right ob hn (fun _ => id), posSel_self ob us hn.of_append_right,
+    Category.comp_id, Category.assoc, Category.assoc, reassoc_of% e, copyPair_assoc_assoc,
+    copyPair_comp_whiskerRight, boxStep_comp_copyPair', boxStep, Category.assoc,
+    Iso.inv_hom_id_assoc, copyPair_comp_projSnd]
 
 end CopyDiscardCategory
 
