@@ -239,19 +239,23 @@ no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
 - A box order of a diagram lists its boxes once each, each after the boxes
   that make its input wires. A gs-monoidal string diagram has one, and the
   wires made by a prefix of it are closed under ancestors
-  (arXiv:2207.05740v3, proof of Lemma 30). A pure bloom with a box has a
-  final box, whose outputs no box reads (footnote 8).
+  (arXiv:2207.05740v3, proof of Lemma 30). In a pure bloom, a whole box
+  order makes the global outputs, and each prefix, with the wires that it
+  makes as outputs, is a pure bloom (the same proof). A pure bloom with a
+  box has a final box, whose outputs no box reads (footnote 8).
 - `interp φ ob mor hφ` is the morphism of a gs-monoidal string diagram `φ`
   in a copy-discard category, at an object for each wire and a morphism for
   each box. It is the same along every box order, it unfolds at the last
-  box, and it splits at each point of the order. `Compatible` says that a
-  morphism is the interpretation of a labeled diagram at some assignment of
-  its signature (Def. 14, for any gs-monoidal string diagram and any
-  copy-discard category). The outputs of a step are independent of the
-  older wires given the wires that the step reads, in the sense of Def. 20.
+  box, and it splits at each point of the order: for a pure bloom, into the
+  interpretation of the prefix and that of the other boxes. `Compatible`
+  says that a morphism is the interpretation of a labeled diagram at some
+  assignment of its signature (Def. 14, for any gs-monoidal string diagram
+  and any copy-discard category). The outputs of a step are independent of
+  the older wires given the wires that the step reads, in the sense of
+  Def. 20.
 
-At `v0.5.17`, `THEOREM_MAP.md` has 182 rows that pair a Lean id with a Rust test.
-The crate has 435 tests with all features on.
+At `v0.5.17`, `THEOREM_MAP.md` has 186 rows that pair a Lean id with a Rust test.
+The crate has 439 tests with all features on.
 
 [![Mathlib classes and the main peluang declarations](docs/diagrams/lean-1-classes.svg)](docs/diagrams/lean-1-classes.svg)
 

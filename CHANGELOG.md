@@ -16,11 +16,14 @@ git tag is the authoritative pin.
   `IsBoxOrder` and `IsFinalBox`; a pure bloom with a box has a final box
   (arXiv:2207.05740v3, Lemma 27, footnote 8); a gs-monoidal string diagram
   has a box order, and the wires made by a prefix of it are closed under
-  ancestors (proof of Lemma 30).
+  ancestors (proof of Lemma 30); in a pure bloom, a box order makes the
+  global outputs, and `initial`, a prefix with the wires that it makes as
+  outputs, is a pure bloom (the same proof).
 - `lean/Peluang/Diagram/Interp.lean`: `interpFrom`, `interpOrder` and
   `interp`, the morphism of a diagram at an object for each wire and a
-  morphism for each box; `interpOrder_eq`, `interpFrom_concat` and
-  `interpFrom_append` (proof of Lemma 30); `Signature`, `Labeling`,
+  morphism for each box; `interpOrder_eq` and `interpFrom_concat`;
+  `interpFrom_append`, `IsBoxOrder.interp_eq_interp_initial_comp` and
+  `interp_initial_nil` (proof of Lemma 30); `Signature`, `Labeling`,
   `Assignment` and `Compatible` (Def. 14); the diagram `twoBox`, with
   `displaysCondIndepAt_interp_twoBox`.
 - `displaysCondIndepAsym_boxStep`: the outputs of a step are independent of

@@ -758,8 +758,11 @@ impl GsDiagram {
 /// objects of `made`, or `Error::TooLarge` when reserving a `Vec` capacity
 /// fails.
 fn factors_of(objects: &[FinObj], made: &[usize], wires: &[usize]) -> Result<Vec<usize>> {
-    let count =
-        |list: &[usize]| -> usize { list.iter().map(|&wire| objects[wire].factors().len()).sum() };
+    let count = |list: &[usize]| {
+        list.iter().fold(0_usize, |total, &wire| {
+            total.saturating_add(objects[wire].factors().len())
+        })
+    };
     let mut indices = reserve(count(wires), 1)?;
     for wire in wires {
         let position = made

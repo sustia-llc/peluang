@@ -13,8 +13,9 @@ import PeluangLint
 `interpFrom`, `interpOrder`, `Assignment.boxHom`, `Compatible`, `twoBox`, `twoBoxOb` and `twoBoxMor`
 unfold to their definitions. `interpOrder_eq` at the two box orders `[0, 1, 2]` and `[0, 2, 1]` of
 `fork`. `Compatible` holds of the interpretation of a diagram at an assignment. `decide` on
-`Runnable` of `twoBox`, and the final box of `twoBox`. Each theorem of the file applied at
-variables.
+`Runnable` of `twoBox`, and the final box of `twoBox`. `twoBox.initial` is a pure bloom at each
+prefix of `[0, 1]`, and not at `[1]`. The interpretation of `twoBox` at the prefix `[0]` of its box
+order. Each theorem of the file applied at variables.
 -/
 
 public section
@@ -129,6 +130,30 @@ example (hφ : φ.IsGsDiagram) (bs : List B) (h : φ.IsBoxOrder bs) :
     φ.interp ob mor hφ = φ.interpOrder ob mor hφ bs h :=
   φ.interp_eq_interpOrder ob mor hφ bs h
 
+variable [DecidableEq B]
+
+example (l : List B) (hl : ∀ b ∈ (φ.initial l).boxes, b ∈ φ.boxes) (ws : List W) (bs : List B)
+    (vs : List W) (hr' : (φ.initial l).Runnable ws bs)
+    (hv' : ∀ v ∈ vs, v ∈ (φ.initial l).stateAfter ws bs) (hr : φ.Runnable ws bs)
+    (hv : ∀ v ∈ vs, v ∈ φ.stateAfter ws bs) :
+    (φ.initial l).interpFrom ob (fun b hb => mor b (hl b hb)) ws bs vs hr' hv' =
+      φ.interpFrom ob mor ws bs vs hr hv :=
+  φ.interpFrom_initial ob mor l hl ws bs vs hr' hv' hr hv
+
+example (hφ : φ.IsPureBloom) {l₁ l₂ : List B} (h : φ.IsBoxOrder (l₁ ++ l₂))
+    (hb' : ∀ b ∈ (φ.initial l₁).boxes, b ∈ φ.boxes) (hi : (φ.initial l₁).IsGsDiagram)
+    (hr : φ.Runnable (φ.stateAfter φ.ins l₁) l₂)
+    (hv : ∀ v ∈ φ.outs, v ∈ φ.stateAfter (φ.stateAfter φ.ins l₁) l₂) :
+    φ.interp ob mor hφ.1.1 =
+      (φ.initial l₁).interp ob (fun b hb => mor b (hb' b hb)) hi ≫
+        φ.interpFrom ob mor (φ.stateAfter φ.ins l₁) l₂ φ.outs hr hv :=
+  h.interp_eq_interp_initial_comp ob mor hφ
+
+example (hφ : φ.IsGsDiagram) (hb' : ∀ b ∈ (φ.initial []).boxes, b ∈ φ.boxes)
+    (hi : (φ.initial []).IsGsDiagram) (e : wireTensor ob φ.ins = wireTensor ob (φ.ins ++ [])) :
+    (φ.initial []).interp ob (fun b hb => mor b (hb' b hb)) hi = eqToHom e :=
+  φ.interp_initial_nil ob mor hφ
+
 end Interp
 
 example (ob : Fin 3 → C)
@@ -195,7 +220,27 @@ example : twoBox.IsFinalBox 1 ∧ ¬ twoBox.IsFinalBox 0 := by
   unfold IsFinalBox
   decide
 
+example : (twoBox.initial [0]).wires = {0, 1, 2} ∧ (twoBox.initial [0]).boxes = {0} ∧
+    (twoBox.initial [0]).ins = [0] ∧ (twoBox.initial [0]).outs = [0, 1, 2] := by
+  decide
+
+example : (twoBox.initial []).IsPureBloom ∧ (twoBox.initial [0]).IsPureBloom ∧
+    (twoBox.initial [0, 1]).IsPureBloom := by
+  decide
+
+example : ¬ (twoBox.initial [1]).IsPureBloom := by
+  decide
+
 variable {A U V W : C}
+
+example (f₁ : A ⟶ U ⊗ V) (f₂ : U ⟶ W) (hb' : ∀ b ∈ (twoBox.initial [0]).boxes, b ∈ twoBox.boxes)
+    (hi : (twoBox.initial [0]).IsGsDiagram) (hr : twoBox.Runnable [0, 1, 2] [1])
+    (hv : ∀ v ∈ twoBox.outs, v ∈ twoBox.stateAfter [0, 1, 2] [1]) :
+    twoBox.interp (twoBoxOb A U V W) (twoBoxMor f₁ f₂) isPureBloom_twoBox.1.1 =
+      (twoBox.initial [0]).interp (twoBoxOb A U V W) (fun b hb => twoBoxMor f₁ f₂ b (hb' b hb)) hi ≫
+        twoBox.interpFrom (twoBoxOb A U V W) (twoBoxMor f₁ f₂) [0, 1, 2] [1] twoBox.outs hr hv :=
+  IsBoxOrder.interp_eq_interp_initial_comp (l₁ := [0]) (l₂ := [1]) _ _ isPureBloom_twoBox
+    isBoxOrder_twoBox
 
 example : twoBoxOb A U V W = ![A, U, V, W] := rfl
 

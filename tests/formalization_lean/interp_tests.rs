@@ -1,8 +1,9 @@
 //! Witnesses of `Peluang.Diagram.BoxOrder`, `Peluang.Diagram.Interp` and
 //! `displaysCondIndepAsym_boxStep`: `GsDiagram::box_order`,
 //! `GsDiagram::interp_in_order` and `GsDiagram::interp` on the DAG models of
-//! at most 3 or 4 wires, on the models of Fritz–Klingler, Example 25, and on
-//! `two_box`, each with a control.
+//! at most 3 or 4 wires, on the models of Fritz–Klingler, Example 25, on
+//! `two_box`, and on a kernel into three wires followed by one step, each with
+//! a control.
 
 use std::collections::BTreeSet;
 
@@ -153,13 +154,43 @@ fn with_box_ids_reversed(d: &GsDiagram) -> GsDiagram {
     }
 }
 
-/// On the 12 DAG models of at most 3 wires, `two_box` and forkInput, the 35
-/// box orders give one kernel for each model; 8 models have two or more. The
-/// control takes as `outs` of the fork the wires in the order in which each
-/// box order makes them.
-/// THEOREM_MAP: CategoryTheory.GsDiagram.interpOrder_eq
-#[test]
-fn witness_interp_order_eq() -> Result<()> {
+/// The boxes `boxes` of `d`, with the wires that they make from `d.ins` as
+/// wires and as global outputs.
+fn initial(d: &GsDiagram, boxes: &[usize]) -> GsDiagram {
+    let state = state_after(d, boxes);
+    GsDiagram {
+        wires: state.iter().copied().collect(),
+        boxes: boxes.iter().copied().collect(),
+        outs: state,
+        ..d.clone()
+    }
+}
+
+/// Box `0` from no wire to `0` and box `1` from `0` to `1`, `2`, with the
+/// global output `1`.
+fn latent() -> GsDiagram {
+    GsDiagram {
+        wires: (0..3).collect(),
+        boxes: [0, 1].into(),
+        inp: vec![vec![], vec![0]],
+        out: vec![vec![0], vec![1, 2]],
+        ins: vec![],
+        outs: vec![1],
+    }
+}
+
+/// `list` in increasing order.
+fn sorted(mut list: Vec<usize>) -> Vec<usize> {
+    list.sort_unstable();
+    list
+}
+
+/// A diagram, the objects of its wires and the kernels of its boxes.
+type Model = (GsDiagram, Vec<FinObj>, Vec<Kernel<Exact>>);
+
+/// The 12 DAG models of at most 3 wires, on wires of 2, 3 and 2 states, and
+/// `two_box`.
+fn small_models() -> Result<Vec<Model>> {
     let mut models = Vec::new();
     for d in dag_models_up_to(3) {
         let objects = objects(&[2, 3, 2][..d.wires.len()]);
@@ -167,6 +198,17 @@ fn witness_interp_order_eq() -> Result<()> {
         models.push((d, objects, kernels));
     }
     models.push((two_box(), objects(&[2; 4]), two_box_kernels()?));
+    Ok(models)
+}
+
+/// On the 12 DAG models of at most 3 wires, `two_box` and forkInput, the 35
+/// box orders give one kernel for each model; 8 models have two or more. The
+/// control takes as `outs` of the fork the wires in the order in which each
+/// box order makes them.
+/// THEOREM_MAP: CategoryTheory.GsDiagram.interpOrder_eq
+#[test]
+fn witness_interp_order_eq() -> Result<()> {
+    let mut models = small_models()?;
     let input_objects = objects(&[2, 3, 2, 2, 3]);
     let input_kernels = graded_kernels(&fork_input(), &input_objects)?;
     models.push((fork_input(), input_objects, input_kernels));
@@ -301,16 +343,13 @@ fn split_at(
     (order, i): (&[usize], usize),
     state: Vec<usize>,
 ) -> Result<Kernel<Exact>> {
-    let made = state_after(d, &order[..i]);
     let head = GsDiagram {
-        wires: made.iter().copied().collect(),
-        boxes: order[..i].iter().copied().collect(),
         outs: state,
-        ..d.clone()
+        ..initial(d, &order[..i])
     };
     let tail = GsDiagram {
         boxes: order[i..].iter().copied().collect(),
-        ins: made,
+        ins: state_after(d, &order[..i]),
         ..d.clone()
     };
     head.interp(objects, kernels)?
@@ -361,6 +400,91 @@ fn witness_interp_from_append() -> Result<()> {
     Ok(())
 }
 
+/// On the 12 DAG models of at most 3 wires and `two_box`, `interp` equals
+/// `interp` of `initial` followed by `interp` of the other boxes, at each of
+/// the 44 prefixes of `box_order`. The control reverses the outputs of
+/// `initial` on the chain.
+/// THEOREM_MAP: CategoryTheory.GsDiagram.IsBoxOrder.interp_eq_interp_initial_comp
+#[test]
+fn witness_is_box_order_interp_eq_interp_initial_comp() -> Result<()> {
+    let mut prefixes = 0_usize;
+    for (d, objects, kernels) in &small_models()? {
+        let whole = d.interp(objects, kernels)?;
+        let order = d.box_order()?;
+        for i in 0..=order.len() {
+            let outs = initial(d, &order[..i]).outs;
+            assert_kernel(
+                &format!(
+                    "{d:?}: interp of initial at {:?}, then the rest",
+                    &order[..i]
+                ),
+                &split_at(d, objects, kernels, (&order, i), outs)?,
+                &whole,
+            );
+            prefixes += 1;
+        }
+    }
+    assert_eq!(
+        prefixes, 44,
+        "prefixes: observed on the left, expected on the right"
+    );
+
+    let d = chain();
+    let objects = objects(&[2; 3]);
+    let kernels = graded_kernels(&d, &objects)?;
+    let order = d.box_order()?;
+    let mut reversed = initial(&d, &order[..2]).outs;
+    reversed.reverse();
+    assert_differs(
+        "control, chain at the prefix of 2 boxes with the outputs of initial reversed",
+        &split_at(&d, &objects, &kernels, (&order, 2), reversed)?,
+        &d.interp(&objects, &kernels)?,
+    );
+    Ok(())
+}
+
+/// `interp` of `initial` at no box is `Kernel::identity` on the tensor of the
+/// objects of `ins`, for `two_box`, forkInput and the diagram of the wires
+/// `[1, 0]`. In the control the two outputs come in the other order.
+/// THEOREM_MAP: CategoryTheory.GsDiagram.interp_initial_nil
+#[test]
+fn witness_interp_initial_nil() -> Result<()> {
+    let wires = |ins: &[usize], outs: &[usize]| GsDiagram {
+        wires: ins.iter().copied().collect(),
+        boxes: BTreeSet::new(),
+        inp: vec![],
+        out: vec![],
+        ins: ins.to_vec(),
+        outs: outs.to_vec(),
+    };
+    let input_objects = objects(&[2, 3, 2, 2, 3]);
+    let input_kernels = graded_kernels(&fork_input(), &input_objects)?;
+    for (name, d, objects, kernels) in [
+        ("two_box", two_box(), objects(&[2; 4]), two_box_kernels()?),
+        ("forkInput", fork_input(), input_objects, input_kernels),
+        (
+            "wires [1, 0]",
+            wires(&[1, 0], &[1, 0]),
+            objects(&[2, 3]),
+            vec![],
+        ),
+    ] {
+        assert_kernel(
+            &format!("{name}: interp of initial at no box, against the identity"),
+            &initial(&d, &[]).interp(&objects, &kernels)?,
+            &Kernel::identity(&tensor_over(&objects, &d.ins)?)?,
+        );
+    }
+
+    let objects = objects(&[2, 2]);
+    assert_differs(
+        "control, wires [0, 1] with outs [1, 0], against the identity",
+        &wires(&[0, 1], &[1, 0]).interp(&objects, &[])?,
+        &Kernel::identity(&tensor_over(&objects, &[0, 1])?)?,
+    );
+    Ok(())
+}
+
 /// Whether each output wire of the box `b` of `d` is an input wire of no box
 /// of `d.boxes` and occurs once in `d.outs`.
 fn is_final_box(d: &GsDiagram, b: usize) -> bool {
@@ -394,14 +518,7 @@ fn witness_is_pure_bloom_exists_is_final_box() -> Result<()> {
         );
     }
 
-    let latent = GsDiagram {
-        wires: (0..3).collect(),
-        boxes: [0, 1].into(),
-        inp: vec![vec![], vec![0]],
-        out: vec![vec![0], vec![1, 2]],
-        ins: vec![],
-        outs: vec![1],
-    };
+    let latent = latent();
     let kinds = (latent.is_causal_model(), latent.is_pure_bloom());
     assert_eq!(
         kinds,
@@ -456,9 +573,9 @@ fn witness_is_gs_diagram_exists_is_box_order() -> Result<()> {
 /// On the 76 DAG models of at most 4 wires with the box ids reversed, and at
 /// each of the 361 prefixes of their `box_order`, the wires made are equal to
 /// their `ancestors`. The control is the set `{1}` on the chain.
-/// THEOREM_MAP: CategoryTheory.GsDiagram.IsBoxOrder.mem_stateAfter_of_ancestor
+/// THEOREM_MAP: CategoryTheory.GsDiagram.IsBoxOrder.ancestors_stateAfter
 #[test]
-fn witness_is_box_order_mem_state_after_of_ancestor() -> Result<()> {
+fn witness_is_box_order_ancestors_state_after() -> Result<()> {
     let mut prefixes = 0_usize;
     for d in dag_models_up_to(4).iter().map(with_box_ids_reversed) {
         let order = d.box_order()?;
@@ -485,6 +602,90 @@ fn witness_is_box_order_mem_state_after_of_ancestor() -> Result<()> {
         closure,
         BTreeSet::from([0, 1]),
         "control, chain: ancestors([1]) observed on the left, expected on the right, not {{1}}"
+    );
+    Ok(())
+}
+
+/// The 76 DAG models of at most 4 wires with the box ids reversed, and
+/// `two_box`.
+fn pure_blooms() -> Vec<GsDiagram> {
+    let mut blooms: Vec<GsDiagram> = dag_models_up_to(4)
+        .iter()
+        .map(with_box_ids_reversed)
+        .collect();
+    blooms.push(two_box());
+    blooms
+}
+
+/// On 77 pure blooms, the wires made by `box_order` are the global outputs, up
+/// to their order. The control is a causal model that is no pure bloom.
+/// THEOREM_MAP: CategoryTheory.GsDiagram.IsBoxOrder.perm_stateAfter_outs
+#[test]
+fn witness_is_box_order_perm_state_after_outs() -> Result<()> {
+    let made = |d: &GsDiagram| Ok(sorted(state_after(d, &d.box_order()?)));
+    let blooms = pure_blooms();
+    assert_eq!(
+        blooms.len(),
+        77,
+        "pure blooms: observed on the left, expected on the right"
+    );
+    for d in &blooms {
+        assert_eq!(
+            made(d)?,
+            sorted(d.outs.clone()),
+            "{d:?}: wires made by box_order observed on the left, outs expected on the right"
+        );
+    }
+
+    let latent = latent();
+    assert_eq!(
+        (made(&latent)?, latent.outs),
+        (vec![0, 1, 2], vec![1]),
+        "control, [] → [0], [0] → [1, 2] with outs [1]: (wires made, outs) observed on the left, \
+         expected on the right"
+    );
+    Ok(())
+}
+
+/// At each of the 364 prefixes of `box_order` of 77 pure blooms, `initial` is
+/// a pure bloom. The control is the diagram of the wire `0` with a box that
+/// reads it and makes no wire, which is no pure bloom.
+/// THEOREM_MAP: CategoryTheory.GsDiagram.IsBoxOrder.isPureBloom_initial
+#[test]
+fn witness_is_box_order_is_pure_bloom_initial() -> Result<()> {
+    let mut prefixes = 0_usize;
+    for d in pure_blooms() {
+        let order = d.box_order()?;
+        for i in 0..=order.len() {
+            let head = initial(&d, &order[..i]);
+            assert!(
+                head.is_pure_bloom(),
+                "{d:?}, prefix {:?} of box_order: expected a pure bloom, observed {head:?}",
+                &order[..i]
+            );
+            prefixes += 1;
+        }
+    }
+    assert_eq!(
+        prefixes, 364,
+        "prefixes: observed on the left, expected on the right"
+    );
+
+    let discarding = GsDiagram {
+        wires: [0].into(),
+        boxes: [0].into(),
+        inp: vec![vec![0]],
+        out: vec![vec![]],
+        ins: vec![0],
+        outs: vec![0],
+    };
+    let order = discarding.box_order()?;
+    let head = initial(&discarding, &order);
+    assert_eq!(
+        (order, head.is_pure_bloom()),
+        (vec![0], false),
+        "control, [0] → [] with outs [0]: (box_order, is_pure_bloom of initial) observed on the \
+         left, expected on the right"
     );
     Ok(())
 }

@@ -1876,6 +1876,14 @@ mod diagrams {
                 expected,
             );
         }
+        assert_interp_debug(
+            "wires 0 and 5 with 1 object",
+            &diagram(&[0, 5], &[], &[], &[], &[0, 5], &[0, 5]),
+            &objects[..1],
+            &[],
+            &[],
+            "Err(WireWithoutObject { wire: 5 })",
+        );
         Ok(())
     }
 
@@ -1896,6 +1904,14 @@ mod diagrams {
                 expected,
             );
         }
+        assert_interp_debug(
+            "boxes 0 and 5 with 1 kernel",
+            &diagram(&[0], &[0, 5], &[&[]], &[&[0]], &[], &[0]),
+            &objects,
+            &kernels[..1],
+            &[0, 5],
+            "Err(BoxWithoutKernel { box_id: 5 })",
+        );
         Ok(())
     }
 

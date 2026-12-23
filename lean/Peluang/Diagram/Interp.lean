@@ -35,6 +35,11 @@ signature (Fritz–Klingler, arXiv:2207.05740 v3, Def. 14 (p. 21)).
 * `CategoryTheory.GsDiagram.interpFrom_concat` - the interpretation unfolds at the last box.
 * `CategoryTheory.GsDiagram.interpFrom_append` - the interpretation of `l₁ ++ l₂` is that of `l₁`
   followed by that of `l₂` (Lemma 30, proof (p. 31)).
+* `CategoryTheory.GsDiagram.IsBoxOrder.interp_eq_interp_initial_comp` - the interpretation of a pure
+  bloom is that of the diagram of a prefix of a box order followed by that of the other boxes
+  (Lemma 30, proof (p. 31)).
+* `CategoryTheory.GsDiagram.interp_initial_nil` - the interpretation of the diagram of the empty
+  prefix is an identity (Lemma 30, proof (p. 31)).
 * `CategoryTheory.GsDiagram.displaysCondIndepAt_interp_twoBox` - the interpretation of `twoBox`
   displays `W ⊥ A, V | U`.
 -/
@@ -142,7 +147,11 @@ morphisms; the page has a strict Markov functor. The category is any copy-discar
 page has a strict Markov category. The wires made by `l₁` are a list, in the order in which the
 boxes make them; the page has a set `W_i`. The two factors are interpretations, and the second
 gives any list `vs` of wires that are made, those of `l₁` included; the page factors the diagram,
-and its second factor gives the wires outside `W_i`. -/
+and its second factor gives the wires outside `W_i`. The statement has any diagram, any list `ws`
+of wires and any list of boxes that is runnable from `ws` and makes no wire twice; the page has a
+pure bloom and all its boxes from `in(φ)`. The statement has no other hypothesis; the page has
+those of Lemma 30: conditionals, a partition of the wires, d-separation and a compatible
+morphism. -/
 theorem interpFrom_append (ws : List W) (l₁ l₂ : List B) (vs : List W)
     (hn : (φ.stateAfter ws (l₁ ++ l₂)).Nodup) (hr : φ.Runnable ws (l₁ ++ l₂))
     (hv : ∀ v ∈ vs, v ∈ φ.stateAfter ws (l₁ ++ l₂)) :
@@ -264,6 +273,80 @@ order. -/
 theorem interp_eq_interpOrder (hφ : φ.IsGsDiagram) (bs : List B) (h : φ.IsBoxOrder bs) :
     φ.interp ob mor hφ = φ.interpOrder ob mor hφ bs h :=
   φ.interpOrder_eq ob mor hφ _ _ _ _
+
+section Initial
+
+variable [DecidableEq B]
+
+-- WITNESS: none (step of IsBoxOrder.interp_eq_interp_initial_comp; witnessed through it)
+/-- For a diagram `φ` with objects and morphisms in a copy-discard category, a list `l` of boxes of
+`φ` and a list `bs` of boxes that is runnable from `ws` in `φ.initial l` and in `φ`, the
+interpretations of `bs` from `ws` in the two diagrams are equal. -/
+theorem interpFrom_initial (l : List B) (hl : ∀ b ∈ (φ.initial l).boxes, b ∈ φ.boxes)
+    (ws : List W) (bs : List B) (vs : List W) (hr' : (φ.initial l).Runnable ws bs)
+    (hv' : ∀ v ∈ vs, v ∈ (φ.initial l).stateAfter ws bs) (hr : φ.Runnable ws bs)
+    (hv : ∀ v ∈ vs, v ∈ φ.stateAfter ws bs) :
+    (φ.initial l).interpFrom ob (fun b hb => mor b (hl b hb)) ws bs vs hr' hv' =
+      φ.interpFrom ob mor ws bs vs hr hv := by
+  induction bs generalizing ws with
+  | nil => rfl
+  | cons b bs ih =>
+    exact congrArg (boxStep ob (posSel ob hr.2.1 ≫ mor b hr.1) ≫ ·) (ih _ _ _ _ _)
+
+variable {φ} in
+/-- For a box order `l₁ ++ l₂` of a pure bloom `φ` with objects and morphisms in a copy-discard
+category, the interpretation of `φ` is that of `φ.initial l₁` followed by the interpretation of `l₂`
+from the wires made by `l₁`, with the global outputs of `φ` as outputs (Fritz–Klingler,
+arXiv:2207.05740 v3, Lemma 30, proof (p. 31), the factorization of `φ`). The statement is an
+equality of interpretations at given objects and morphisms; the page has an equality in
+`FreeMarkov_Σ`. The category is any copy-discard category; the page has a strict Markov category.
+The wires made by `l₁` are a list, in the order in which the boxes make them; the page has a set
+`W_i`. The second factor gives all the global outputs from the wires made by `l₁`; the page copies
+`W_i`, and its `ψ_i` gives the wires outside `W_i`. The statement is for each box order; the page
+chooses one. The statement has no other hypothesis; the page has those of Lemma 30: conditionals, a
+partition of the wires, d-separation and a compatible morphism. -/
+theorem IsBoxOrder.interp_eq_interp_initial_comp (hφ : φ.IsPureBloom) {l₁ l₂ : List B}
+    (h : φ.IsBoxOrder (l₁ ++ l₂)) :
+    φ.interp ob mor hφ.1.1 =
+      (φ.initial l₁).interp ob
+          (fun b hb => mor b ((h.2.1 b).1 (List.mem_append_left _ (List.mem_toFinset.1 hb))))
+          (h.isPureBloom_initial hφ).1.1 ≫
+        φ.interpFrom ob mor (φ.stateAfter φ.ins l₁) l₂ φ.outs (runnable_append.1 h.2.2).2
+          (fun v hv => by
+            simpa [stateAfter] using h.mem_stateAfter hφ.1.1 (hφ.1.1.1.2.2.2 v hv)) := by
+  have hl : ∀ b ∈ (φ.initial l₁).boxes, b ∈ φ.boxes := fun b hb =>
+    (h.2.1 b).1 (List.mem_append_left _ (List.mem_toFinset.1 hb))
+  have e : (φ.initial l₁).interp ob (fun b hb => mor b (hl b hb)) (h.isPureBloom_initial hφ).1.1 =
+      φ.interpFrom ob mor φ.ins l₁ (φ.stateAfter φ.ins l₁) (runnable_append.1 h.2.2).1
+        (fun _ h => h) :=
+    ((φ.initial l₁).interp_eq_interpOrder ob _ _ l₁ h.isBoxOrder_initial).trans
+      (φ.interpFrom_initial ob mor l₁ hl _ _ _ _ _ _ _)
+  exact (φ.interp_eq_interpOrder ob mor _ _ h).trans <|
+    (φ.interpFrom_append ob mor _ _ _ _ (h.nodup_stateAfter hφ.1.1) _ _).trans
+      (congrArg (· ≫ _) e.symm)
+
+/-- For a gs-monoidal string diagram `φ` with objects and morphisms in a copy-discard category, the
+interpretation of `φ.initial []` is the identity, as the `eqToHom` of `φ.ins ++ [] = φ.ins`
+(Fritz–Klingler, arXiv:2207.05740 v3, Lemma 30, proof (p. 31), `η_1` is an identity morphism). The
+statement is on the interpretation at given objects and morphisms; the page has an identity of
+`FreeMarkov_Σ`. The category is any copy-discard category; the page has a strict Markov category.
+The statement is for every gs-monoidal string diagram; the page has a pure bloom. The statement has
+no other hypothesis; the page has those of Lemma 30: conditionals, a partition of the wires,
+d-separation and a compatible morphism. -/
+theorem interp_initial_nil (hφ : φ.IsGsDiagram) :
+    (φ.initial []).interp ob
+        (fun b hb => mor b (absurd (List.mem_toFinset.1 hb) List.not_mem_nil))
+        hφ.isGsDiagram_initial_nil =
+      eqToHom (congrArg (wireTensor ob) (List.append_nil φ.ins).symm) := by
+  obtain ⟨bs, h⟩ := hφ.exists_isBoxOrder
+  have key : ∀ (vs : List W) (e : φ.ins = vs) (hv : ∀ v ∈ vs, v ∈ φ.ins),
+      posSel ob hv = eqToHom (congrArg (wireTensor ob) e) := by
+    rintro _ rfl hv
+    exact posSel_self ob _ (h.nodup_stateAfter hφ).of_append_left hv
+  exact ((φ.initial []).interp_eq_interpOrder ob _ _ []
+    (IsBoxOrder.isBoxOrder_initial (l₁ := []) h)).trans (key _ (List.append_nil φ.ins).symm _)
+
+end Initial
 
 end Interp
 
