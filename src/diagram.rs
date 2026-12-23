@@ -2,14 +2,17 @@
 //! arXiv:2207.05740 v3, Def. 4), their normalization (Def. 7), causal models
 //! and pure blooms (Defs. 9, 10), the marginal `φ_W` and `Cut_Z` (p. 25),
 //! undirected paths (Def. 23 (i)) and d-separation (Def. 24), DAG models
-//! (Remark 11), the sets `An` and `Dec` (p. 28) and classical d-separation
-//! (Def. 26). Wires and boxes are `usize` ids; a box id `b` reads its ordered
-//! input and output wires at `inp[b]` and `out[b]`.
+//! (Remark 11), the sets `An` and `Dec` (p. 28), classical d-separation
+//! (Def. 26), box orders, and the joint kernel of a diagram at an object for
+//! each wire and a kernel for each box. Wires and boxes are `usize` ids; a box
+//! id `b` reads its ordered input and output wires at `inp[b]` and `out[b]`.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::error::{Error, Result};
-use crate::finset::reserve;
+use crate::finset::{FinObj, reserve};
+use crate::kernel::Kernel;
+use crate::prob::Prob;
 
 /// A gs-monoidal string diagram: the wires `wires`, the boxes `boxes`, the
 /// ordered input wires `inp[b]` and output wires `out[b]` of each box id `b`,
@@ -611,6 +614,201 @@ impl GsDiagram {
         }
         Ok(true)
     }
+
+    /// A box order of the diagram, for every diagram that
+    /// `GsDiagram::validate` accepts: a list of the boxes of `boxes`, each
+    /// once, each after the boxes that make its input wires, with at each
+    /// step the smallest box id not yet listed whose input wires are all in
+    /// `ins` or among the output wires of the boxes listed before it.
+    /// Returns the error of `GsDiagram::validate` otherwise; no allocation
+    /// reports an error.
+    pub fn box_order(&self) -> Result<Vec<usize>> {
+        self.validate()?;
+        let mut made: BTreeSet<usize> = self.ins.iter().copied().collect();
+        let mut left = self.boxes.clone();
+        let mut order = Vec::new();
+        while !left.is_empty() {
+            let next = left
+                .iter()
+                .copied()
+                .find(|&b| self.is_runnable(b, &made))
+                .expect("invariant: some box left in an accepted diagram has its inputs made");
+            left.remove(&next);
+            made.extend(self.outputs_of(next));
+            order.push(next);
+        }
+        Ok(order)
+    }
+
+    /// Whether every input wire of the box `b` is in `made`.
+    fn is_runnable(&self, b: usize, made: &BTreeSet<usize>) -> bool {
+        self.inputs_of(b).iter().all(|wire| made.contains(wire))
+    }
+
+    /// Whether `order` lists the boxes of `boxes`, each once, each with its
+    /// input wires in `ins` or among the output wires of the boxes before it.
+    fn is_box_order(&self, order: &[usize]) -> bool {
+        let mut made: BTreeSet<usize> = self.ins.iter().copied().collect();
+        let mut left = self.boxes.clone();
+        for &b in order {
+            if !left.remove(&b) || !self.is_runnable(b, &made) {
+                return false;
+            }
+            made.extend(self.outputs_of(b));
+        }
+        left.is_empty()
+    }
+
+    /// For a diagram that `GsDiagram::validate` accepts, the first failure
+    /// among: `Error::WireWithoutObject` with the smallest wire of `wires`
+    /// not below `objects.len()`; `Error::BoxWithoutKernel` with the smallest
+    /// box of `boxes` not below `kernels.len()`; `Error::BoxKernelMismatch`
+    /// with the smallest box of `boxes` whose kernel does not go from the
+    /// tensor of the objects of its input wires to that of its output wires.
+    /// It computes no tensor.
+    fn check_objects_and_kernels<P: Prob>(
+        &self,
+        objects: &[FinObj],
+        kernels: &[Kernel<P>],
+    ) -> Result<()> {
+        if let Some(&wire) = self.wires.range(objects.len()..).next() {
+            return Err(Error::WireWithoutObject { wire });
+        }
+        if let Some(&box_id) = self.boxes.range(kernels.len()..).next() {
+            return Err(Error::BoxWithoutKernel { box_id });
+        }
+        let is_tensor_over = |object: &FinObj, wires: &[usize]| {
+            let factors = wires.iter().flat_map(|&wire| objects[wire].factors());
+            object.factors().iter().eq(factors)
+        };
+        let mismatched = self.boxes.iter().find(|&&b| {
+            !is_tensor_over(kernels[b].dom(), self.inputs_of(b))
+                || !is_tensor_over(kernels[b].cod(), self.outputs_of(b))
+        });
+        match mismatched {
+            Some(&box_id) => Err(Error::BoxKernelMismatch { box_id }),
+            None => Ok(()),
+        }
+    }
+
+    /// The joint kernel of the diagram along the box order `order`, with
+    /// `objects[w]` the object of the wire `w`, of any number of factors, and
+    /// `kernels[b]` the kernel of the box `b`, for every diagram that
+    /// `GsDiagram::validate` accepts: the kernel from the tensor of the
+    /// objects of `ins` to that of the objects of `outs`, each in list order
+    /// with the first factor major, whose weight of output `y` on input `x`
+    /// is the sum, through `prob::sum`, over the elements of the objects of
+    /// all wires that agree with `x` on `ins` and with `y` on `outs`, of the
+    /// product over the boxes of the weight of the kernel of the box at its
+    /// output wires on its input wires. A wire can occur in `outs` any number
+    /// of times; an output that gives one wire two different elements has
+    /// weight `P::zero()`. The boxes are applied in the order of `order`.
+    /// Entries of `objects` and `kernels` at an id not in `wires` or `boxes`
+    /// are not read. The checks run in this order, before any weight is
+    /// computed, and the first failure is returned: the error of
+    /// `GsDiagram::validate`; `Error::WireWithoutObject` with the smallest
+    /// wire of `wires` not below `objects.len()`; `Error::BoxWithoutKernel`
+    /// with the smallest box of `boxes` not below `kernels.len()`;
+    /// `Error::BoxKernelMismatch` with the smallest box of `boxes` whose
+    /// kernel does not go from the tensor of the objects of its input wires
+    /// to that of its output wires; `Error::NotABoxOrder` with `order` when
+    /// it is not a list of the boxes of `boxes`, each once, each after the
+    /// boxes that make its input wires. Then `Error::TooLarge` when a product
+    /// of cardinalities overflows `usize` or reserving a `Vec` capacity
+    /// fails; no other allocation reports an error. The products include that
+    /// of the cardinalities of all wires, those not in `outs` included.
+    /// `prob::sum` states the effect of a parallel run on `f64` weights.
+    pub fn interp_in_order<P: Prob>(
+        &self,
+        objects: &[FinObj],
+        kernels: &[Kernel<P>],
+        order: &[usize],
+    ) -> Result<Kernel<P>> {
+        self.validate()?;
+        self.check_objects_and_kernels(objects, kernels)?;
+        if !self.is_box_order(order) {
+            return Err(Error::NotABoxOrder {
+                order: order.to_vec(),
+            });
+        }
+        let mut made = self.ins.clone();
+        let dom = made.iter().try_fold(FinObj::unit(), |object, &wire| {
+            object.tensor(&objects[wire])
+        })?;
+        let mut joint = Kernel::identity(&dom)?;
+        for &b in order {
+            let read = factors_of(objects, &made, self.inputs_of(b))?;
+            joint = append_outputs(&joint, &read, &kernels[b])?;
+            made.extend_from_slice(self.outputs_of(b));
+        }
+        joint.select(&factors_of(objects, &made, &self.outs)?)
+    }
+
+    /// `GsDiagram::interp_in_order` at the order of `GsDiagram::box_order`,
+    /// for the same `objects` and `kernels` and under its errors other than
+    /// `Error::NotABoxOrder`, in its order.
+    pub fn interp<P: Prob>(&self, objects: &[FinObj], kernels: &[Kernel<P>]) -> Result<Kernel<P>> {
+        self.interp_in_order(objects, kernels, &self.box_order()?)
+    }
+}
+
+/// For `made` a list of wires with no repeats and `wires` a list of wires of
+/// `made`, in any order and with repeats: the indices of the factors of the
+/// objects of `wires`, in list order, among the factors of the tensor of the
+/// objects of `made`, or `Error::TooLarge` when reserving a `Vec` capacity
+/// fails.
+fn factors_of(objects: &[FinObj], made: &[usize], wires: &[usize]) -> Result<Vec<usize>> {
+    let count = |list: &[usize]| {
+        list.iter().fold(0_usize, |total, &wire| {
+            total.saturating_add(objects[wire].factors().len())
+        })
+    };
+    let mut indices = reserve(count(wires), 1)?;
+    for wire in wires {
+        let position = made
+            .iter()
+            .position(|other| other == wire)
+            .expect("invariant: each wire read has been made");
+        let start = count(&made[..position]);
+        indices.extend(start..start + objects[*wire].factors().len());
+    }
+    Ok(indices)
+}
+
+/// For `joint : A → S`, a list `read` of indices into the factors of `S`, in
+/// any order and with repeats, and `f` from the object of those factors, in
+/// list order, to `Y`: the kernel `A → S ⊗ Y` whose weight of output `(s, y)`
+/// on input `a` is `joint(s | a) · f(y | s at read)`, multiplied in that
+/// order, with the first factor major, or `Error::TooLarge` when a product of
+/// cardinalities overflows `usize` or reserving a `Vec` capacity fails.
+fn append_outputs<P: Prob>(joint: &Kernel<P>, read: &[usize], f: &Kernel<P>) -> Result<Kernel<P>> {
+    let cod = joint.cod().tensor(f.cod())?;
+    let (inputs, states) = (joint.dom().card(), joint.cod().card());
+    let mut data = reserve(inputs, cod.card())?;
+    if inputs == 0 {
+        return Ok(Kernel::from_parts(joint.dom().clone(), cod, data));
+    }
+    let factors = joint.cod().factors();
+    let mut digits = reserve(factors.len(), 1)?;
+    digits.resize(factors.len(), 0_usize);
+    let mut read_at = reserve(states, 1)?;
+    for s in 0..states {
+        let mut rest = s;
+        for (digit, factor) in digits.iter_mut().zip(factors).rev() {
+            *digit = rest % factor.card();
+            rest /= factor.card();
+        }
+        read_at.push(read.iter().fold(0_usize, |index, &factor| {
+            index * factors[factor].card() + digits[factor]
+        }));
+    }
+    for a in 0..inputs {
+        for (s, &x) in read_at.iter().enumerate() {
+            let weight = joint.weight(a, s);
+            data.extend((0..f.cod().card()).map(|y| weight.mul(f.weight(x, y))));
+        }
+    }
+    Ok(Kernel::from_parts(joint.dom().clone(), cod, data))
 }
 
 /// How the search of `GsDiagram::bayes_ball_d_separates` arrived at a wire.

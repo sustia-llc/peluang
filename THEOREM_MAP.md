@@ -35,8 +35,8 @@ sentence after it", `Cho–Jacobs Example N.M`
 `arXiv:2211.02507 Remark N.M`,
 `arXiv:2401.14669v3 Def./Prop. N.M`, which can carry a part number in
 parentheses, or `eq. (N.M)`,
-`arXiv:2207.05740v3 Def./Remark/Corollary N`, which can carry "proof",
-and/or the
+`arXiv:2207.05740v3 Def./Lemma/Prop./Remark/Example/Corollary N`, which can
+carry "proof" or a footnote number, and/or the
 Café post's `D`/`T` id, or `no paper anchor` for a row that cites no paper.
 A page in parentheses after a number, as in `Prop. 4.2, eq. (4.3) (p. 26)`,
 is the PDF page of the statement.
@@ -108,6 +108,7 @@ of the environment of its probe, which imports `Peluang` and `PeluangLint`.
 | CategoryTheory.CopyDiscardCategory.DisplaysCondIndepAsym.comp_tensorHom | tests/formalization_lean/independence_tests.rs::witness_displays_cond_indep_asym_comp_tensor_hom | no paper anchor |
 | CategoryTheory.CopyDiscardCategory.DisplaysCondIndepAsym.marginal | tests/formalization_lean/independence_tests.rs::witness_displays_cond_indep_asym_marginal | arXiv:2207.05740v3 Corollary 32, proof (p. 35) |
 | CategoryTheory.CopyDiscardCategory.DisplaysCondIndepAt.reidx | tests/formalization_lean/independence_tests.rs::witness_displays_cond_indep_at_reidx | arXiv:2207.05740v3 Corollary 32 (p. 34), proof (p. 35) |
+| CategoryTheory.CopyDiscardCategory.displaysCondIndepAsym_boxStep | tests/formalization_lean/interp_tests.rs::witness_displays_cond_indep_asym_box_step | no paper anchor |
 | FinStoch.exists_displaysCondIndep_not_displaysCondIndepAsym | tests/formalization_lean/independence_tests.rs::witness_exists_displays_cond_indep_not_displays_cond_indep_asym | no paper anchor |
 | FinStoch.exists_displaysCondIndepAsym_not_symm | tests/formalization_lean/independence_tests.rs::witness_exists_displays_cond_indep_asym_not_symm | arXiv:2207.05740v3 Remark 21 (p. 24) |
 | CategoryTheory.CopyDiscardCategory.IsBayesianInverse.unique_as | tests/formalization_lean/bayes_tests.rs::witness_is_bayesian_inverse_unique_as | Fritz 2020 Remark 13.10 |
@@ -222,3 +223,14 @@ of the environment of its probe, which imports `Peluang` and `PeluangLint`.
 | CategoryTheory.GsDiagram.collider_not_classicalDSeparates_W | tests/formalization_lean/diagram_tests.rs::witness_collider_not_classical_d_separates_w | arXiv:2207.05740v3 Def. 26 (p. 28), Example 25 (p. 27) |
 | CategoryTheory.GsDiagram.collider_not_classicalDSeparates_WZ | tests/formalization_lean/diagram_tests.rs::witness_collider_not_classical_d_separates_wz | arXiv:2207.05740v3 Def. 26 (p. 28), Example 25 (p. 27) |
 | CategoryTheory.GsDiagram.collider_classicalDSeparates_empty | tests/formalization_lean/diagram_tests.rs::witness_collider_classical_d_separates_empty | arXiv:2207.05740v3 Def. 26 (p. 28), Example 25 (p. 27) |
+| CategoryTheory.GsDiagram.IsPureBloom.exists_isFinalBox | tests/formalization_lean/interp_tests.rs::witness_is_pure_bloom_exists_is_final_box | arXiv:2207.05740v3 Lemma 27, footnote 8 (p. 29) |
+| CategoryTheory.GsDiagram.IsGsDiagram.exists_isBoxOrder | tests/formalization_lean/interp_tests.rs::witness_is_gs_diagram_exists_is_box_order | arXiv:2207.05740v3 Lemma 30, proof (p. 31) |
+| CategoryTheory.GsDiagram.IsBoxOrder.perm_stateAfter_outs | tests/formalization_lean/interp_tests.rs::witness_is_box_order_perm_state_after_outs | arXiv:2207.05740v3 Lemma 30, proof (p. 31) |
+| CategoryTheory.GsDiagram.IsBoxOrder.ancestors_stateAfter | tests/formalization_lean/interp_tests.rs::witness_is_box_order_ancestors_state_after | arXiv:2207.05740v3 Lemma 30, proof (p. 31) |
+| CategoryTheory.GsDiagram.IsBoxOrder.isPureBloom_initial | tests/formalization_lean/interp_tests.rs::witness_is_box_order_is_pure_bloom_initial | arXiv:2207.05740v3 Lemma 30, proof (p. 31) |
+| CategoryTheory.GsDiagram.interpOrder_eq | tests/formalization_lean/interp_tests.rs::witness_interp_order_eq | no paper anchor |
+| CategoryTheory.GsDiagram.interpFrom_concat | tests/formalization_lean/interp_tests.rs::witness_interp_from_concat | no paper anchor |
+| CategoryTheory.GsDiagram.interpFrom_append | tests/formalization_lean/interp_tests.rs::witness_interp_from_append | arXiv:2207.05740v3 Lemma 30, proof (p. 31) |
+| CategoryTheory.GsDiagram.IsBoxOrder.interp_eq_interp_initial_comp | tests/formalization_lean/interp_tests.rs::witness_is_box_order_interp_eq_interp_initial_comp | arXiv:2207.05740v3 Lemma 30, proof (p. 31) |
+| CategoryTheory.GsDiagram.interp_initial_nil | tests/formalization_lean/interp_tests.rs::witness_interp_initial_nil | arXiv:2207.05740v3 Lemma 30, proof (p. 31) |
+| CategoryTheory.GsDiagram.displaysCondIndepAt_interp_twoBox | tests/formalization_lean/interp_tests.rs::witness_displays_cond_indep_at_interp_two_box | no paper anchor |

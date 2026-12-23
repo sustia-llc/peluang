@@ -15,9 +15,11 @@ definitions. Each of `condIndepForm_discard_left`, `displaysCondIndepAsym_condIn
 `displaysCondIndepAsym_iff_exists`, `DisplaysCondIndepAsym.displaysCondIndep`,
 `DisplaysCondIndepState.displaysCondIndepAsym`, `displaysCondIndepAsym_iff_state`,
 `DisplaysCondIndepAsym.comp_tensorHom`, `DisplaysCondIndepAsym.marginal`,
-`DisplaysCondIndepAsym.comp_whiskerLeft_iso`, `sel3_map_reidx` and `DisplaysCondIndepAt.reidx`
-applied at variables. `DisplaysCondIndepAsym.comp_whiskerLeft_iso` at the associator of a nested
-tensor object, whose `Deterministic` instance is found by instance search.
+`DisplaysCondIndepAsym.comp_whiskerLeft_iso`, `sel3_map_reidx`, `DisplaysCondIndepAt.reidx` and
+`displaysCondIndepAsym_boxStep` applied at variables. `DisplaysCondIndepAsym.comp_whiskerLeft_iso`
+at the associator of a nested tensor object, whose `Deterministic` instance is found by instance
+search. `displaysCondIndepAsym_boxStep` at the wires `[0, 1, 2]` and a step that reads `[1]` and
+makes `[3]`.
 -/
 
 public section
@@ -105,5 +107,20 @@ example {A : C} {L : List C} {f : A ⟶ tensorList L} {xs zs ys : List (Fin L.le
     (jy : List (Fin (ys.map L.get).length)) :
     DisplaysCondIndepAt f (jx.map (reidx xs)) zs (jy.map (reidx ys)) :=
   hf.reidx jx jy
+
+example {W : Type*} [DecidableEq W] (ob : W → C) {A : C} {ws us zs ys : List W}
+    (hn : (ws ++ us).Nodup) (g : A ⟶ wireTensor ob ws) (m : wireTensor ob zs ⟶ wireTensor ob us)
+    (hz : ∀ v ∈ zs, v ∈ ws) (hy : ∀ v ∈ ys, v ∈ ws) (hu' : ∀ v ∈ us, v ∈ ws ++ us)
+    (hz' : ∀ v ∈ zs, v ∈ ws ++ us) (hy' : ∀ v ∈ ys, v ∈ ws ++ us) :
+    DisplaysCondIndepAsym ((g ≫ boxStep ob (posSel ob hz ≫ m)) ≫
+      copyPair (posSel ob hu') (copyPair (posSel ob hz') (posSel ob hy'))) :=
+  displaysCondIndepAsym_boxStep ob hn g m hz hy hu' hz' hy'
+
+example (ob : Fin 4 → C) {A : C} (g : A ⟶ wireTensor ob [0, 1, 2])
+    (m : wireTensor ob [1] ⟶ wireTensor ob [3]) :
+    DisplaysCondIndepAsym ((g ≫ boxStep ob (posSel ob (by decide) ≫ m)) ≫
+      copyPair (posSel ob (vs := [3]) (by decide))
+        (copyPair (posSel ob (vs := [1]) (by decide)) (posSel ob (vs := [0, 2]) (by decide)))) :=
+  displaysCondIndepAsym_boxStep ob (by decide) g m _ (by decide) _ _ _
 
 end CategoryTheory
