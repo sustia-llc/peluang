@@ -50,7 +50,10 @@
 //! under it. Under it, `information_flow::copy_then`,
 //! `information_flow::copy_comp_natural` and `bayes::bayesian_inverse` return
 //! `Error::TooLarge` for the buffer of the result of `copy_then` on the state
-//! `g : I → [8]` at 0 and `h = 𝟙 [8]`, where `8 * 8` is `REFUSED`.
+//! `g : I → [8]` at 0 and `h = 𝟙 [8]`, where `8 * 8` is `REFUSED`. Under it,
+//! `GsDiagram::interp_in_order` returns `Error::TooLarge` for the buffer of
+//! the joint kernel after a box into `[REFUSED]` whose output wire is not in
+//! `outs`, and its `Error::NotABoxOrder` before that reservation.
 //! `refusing` restores the limit when `op` panics.
 
 use std::alloc::{GlobalAlloc, Layout, System};
@@ -63,6 +66,7 @@ use std::ptr;
 
 use peluang::bayes::bayesian_inverse;
 use peluang::conditional::conditional_snd;
+use peluang::diagram::GsDiagram;
 use peluang::error::{Error, Result};
 use peluang::expectation::expectation;
 use peluang::filter::step;
@@ -800,6 +804,37 @@ fn copy_then_reports_a_refused_reservation() -> Result<()> {
         &refusing(|| bayesian_inverse(&g, &h)),
         1,
         8 * 8,
+    );
+    Ok(())
+}
+
+/// On the diagram with one box, from no wire to wire 0 on `[REFUSED]`, and
+/// `outs` empty: `interp_in_order` returns `Error::TooLarge` for
+/// `1 * REFUSED` at the order `[0]`, the buffer of the joint kernel after the
+/// box, and `Error::NotABoxOrder` at `[0, 0]`.
+#[test]
+fn interp_in_order_reports_a_refused_reservation() -> Result<()> {
+    let wide = FinObj::new(REFUSED);
+    let kernels = [point_mass(wide.clone())?];
+    let objects = [wide];
+    let d = GsDiagram {
+        wires: [0].into(),
+        boxes: [0].into(),
+        inp: vec![vec![]],
+        out: vec![vec![0]],
+        ins: vec![],
+        outs: vec![],
+    };
+    assert_refused(
+        "interp_in_order, buffer of the joint kernel after a box",
+        &refusing(|| d.interp_in_order(&objects, &kernels, &[0])),
+        1,
+        REFUSED,
+    );
+    let got = refusing(|| d.interp_in_order(&objects, &kernels, &[0, 0]));
+    assert!(
+        matches!(&got, Err(Error::NotABoxOrder { order }) if *order == [0, 0]),
+        "interp_in_order at [0, 0]: expected NotABoxOrder {{ order: [0, 0] }}, observed {got:?}"
     );
     Ok(())
 }

@@ -226,8 +226,10 @@ pub enum Error {
     },
 
     /// `diagram::GsDiagram::validate`, or `diagram::GsDiagram::d_separates`,
-    /// `diagram::GsDiagram::classical_d_separates` or
-    /// `diagram::GsDiagram::bayes_ball_d_separates` through it, met a wire
+    /// `diagram::GsDiagram::classical_d_separates`,
+    /// `diagram::GsDiagram::bayes_ball_d_separates`,
+    /// `diagram::GsDiagram::box_order`, `diagram::GsDiagram::interp_in_order`
+    /// or `diagram::GsDiagram::interp` through it, met a wire
     /// that is a port of a box of `boxes`, a global input or a global output,
     /// and is not in `wires`.
     #[error("wire {wire} is a port or a global input or output, and is not in wires")]
@@ -237,8 +239,10 @@ pub enum Error {
     },
 
     /// `diagram::GsDiagram::validate`, or `diagram::GsDiagram::d_separates`,
-    /// `diagram::GsDiagram::classical_d_separates` or
-    /// `diagram::GsDiagram::bayes_ball_d_separates` through it, met a wire
+    /// `diagram::GsDiagram::classical_d_separates`,
+    /// `diagram::GsDiagram::bayes_ball_d_separates`,
+    /// `diagram::GsDiagram::box_order`, `diagram::GsDiagram::interp_in_order`
+    /// or `diagram::GsDiagram::interp` through it, met a wire
     /// that reaches itself by one or more arrows of the boxes of `boxes`.
     #[error("wire {wire} reaches itself by one or more arrows of the boxes")]
     DiagramCyclic {
@@ -247,8 +251,10 @@ pub enum Error {
     },
 
     /// `diagram::GsDiagram::validate`, or `diagram::GsDiagram::d_separates`,
-    /// `diagram::GsDiagram::classical_d_separates` or
-    /// `diagram::GsDiagram::bayes_ball_d_separates` through it, met a wire
+    /// `diagram::GsDiagram::classical_d_separates`,
+    /// `diagram::GsDiagram::bayes_ball_d_separates`,
+    /// `diagram::GsDiagram::box_order`, `diagram::GsDiagram::interp_in_order`
+    /// or `diagram::GsDiagram::interp` through it, met a wire
     /// of `wires` whose count in `ins` plus its count in the output lists of
     /// the boxes of `boxes` is not 1.
     #[error("wire {wire} is a global input or a box output {count} times, expected once")]
@@ -326,6 +332,40 @@ pub enum Error {
         box_id: usize,
         /// The length of its output list.
         count: usize,
+    },
+
+    /// `diagram::GsDiagram::interp_in_order` or `diagram::GsDiagram::interp`
+    /// received a list of objects with no entry at a wire of `wires`.
+    #[error("wire {wire} has no object in the list of objects")]
+    WireWithoutObject {
+        /// The smallest such wire.
+        wire: usize,
+    },
+
+    /// `diagram::GsDiagram::interp_in_order` or `diagram::GsDiagram::interp`
+    /// received a list of kernels with no entry at a box of `boxes`.
+    #[error("box {box_id} has no kernel in the list of kernels")]
+    BoxWithoutKernel {
+        /// The smallest such box id.
+        box_id: usize,
+    },
+
+    /// `diagram::GsDiagram::interp_in_order` or `diagram::GsDiagram::interp`
+    /// received for a box of `boxes` a kernel that does not go from the
+    /// tensor of the objects of its input wires to that of its output wires.
+    #[error("the kernel of box {box_id} does not go from its input objects to its output objects")]
+    BoxKernelMismatch {
+        /// The smallest such box id.
+        box_id: usize,
+    },
+
+    /// `diagram::GsDiagram::interp_in_order` received a list that does not
+    /// hold the boxes of `boxes`, each once, each after the boxes that make
+    /// its input wires.
+    #[error("{order:?} is not a box order of the diagram")]
+    NotABoxOrder {
+        /// The list received.
+        order: Vec<usize>,
     },
 }
 

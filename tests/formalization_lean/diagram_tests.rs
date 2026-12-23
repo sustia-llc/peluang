@@ -29,7 +29,7 @@ fn diagram(
 }
 
 /// Example 25 (i), fork: wires `X = 0`, `Z = 1`, `Y = 2`.
-fn fork() -> GsDiagram {
+pub(super) fn fork() -> GsDiagram {
     diagram(
         &[0, 1, 2],
         &[0, 1, 2],
@@ -41,7 +41,7 @@ fn fork() -> GsDiagram {
 }
 
 /// Example 25 (ii), chain: wires `X = 0`, `Z = 1`, `Y = 2`.
-fn chain() -> GsDiagram {
+pub(super) fn chain() -> GsDiagram {
     diagram(
         &[0, 1, 2],
         &[0, 1, 2],
@@ -53,7 +53,7 @@ fn chain() -> GsDiagram {
 }
 
 /// Example 25 (iii), collider: wires `X = 0`, `Y = 1`, `W = 2`, `Z = 3`.
-fn collider() -> GsDiagram {
+pub(super) fn collider() -> GsDiagram {
     diagram(
         &[0, 1, 2, 3],
         &[0, 1, 2, 3],
@@ -66,7 +66,7 @@ fn collider() -> GsDiagram {
 
 /// Example 25 (iv): the fork with a box `A → W`, wires `X = 0`, `Z = 1`,
 /// `Y = 2`, `A = 3`, `W = 4`.
-fn fork_input() -> GsDiagram {
+pub(super) fn fork_input() -> GsDiagram {
     diagram(
         &[0, 1, 2, 3, 4],
         &[0, 1, 2, 3],
@@ -540,7 +540,7 @@ fn c_sep(call: &str, d: &GsDiagram, x: &[usize], y: &[usize], z: &[usize]) -> bo
 /// The DAG models of `n` wires: wires `0..n`, box `i` with output list
 /// `[i]` and, as input list, the increasing list of a subset of `0..i`;
 /// `ins` empty, `outs = [0, …, n − 1]`. There are `2^(n(n−1)/2)` of them.
-fn dag_models(n: usize) -> Vec<GsDiagram> {
+pub(super) fn dag_models(n: usize) -> Vec<GsDiagram> {
     let mut models = vec![GsDiagram {
         wires: (0..n).collect(),
         boxes: (0..n).collect(),

@@ -10,7 +10,11 @@
 //! `Kernel::select` at an empty domain and at the empty list, the rejections
 //! of `GsDiagram::validate` and `GsDiagram::d_separates` and their order,
 //! `GsDiagram::is_causal_model` and `GsDiagram::is_pure_bloom` at five
-//! diagrams, the `Display` texts of `Error::NotAFactorList` and of the
+//! diagrams, `GsDiagram::box_order` at literals, the rejections of
+//! `GsDiagram::box_order`, `GsDiagram::interp_in_order` and
+//! `GsDiagram::interp` and their order, `GsDiagram::interp` at literals and
+//! against a sum of products over the elements of all wires, the `Display`
+//! texts of `Error::NotAFactorList` and of the
 //! diagram errors, results across `PAR_THRESHOLD`, size
 //! errors, the post's eq. (9), and the rejections of `rollout::trajectory`,
 //! `Kernel::from_states`, `rollout::table`, `expectation::expectation` and
@@ -699,8 +703,12 @@ mod diagrams {
     use std::fmt::Debug;
 
     use peluang::diagram::GsDiagram;
-    use peluang::error::{Error, FactorListFault};
+    use peluang::error::{Error, FactorListFault, Result};
     use peluang::finset::FinObj;
+    use peluang::kernel::Kernel;
+    use peluang::prob::{Exact, Prob};
+
+    use crate::fixtures::{assert_kernel, labels, lit, r};
 
     /// A diagram from its six fields.
     fn diagram(
@@ -1756,6 +1764,506 @@ mod diagrams {
         }
     }
 
+    /// At each step the smallest box id whose input wires are made: from the
+    /// boxes `0 : [1] → [2]`, `1 : [] → [0]`, `2 : [] → [1]`, `3 : [0] → [3]`
+    /// the order `[1, 2, 0, 3]`. The ids need not be consecutive, and a
+    /// diagram with no box has the empty order.
+    #[test]
+    fn box_order_takes_the_smallest_runnable_box() -> Result<()> {
+        let four = diagram(
+            &[0, 1, 2, 3],
+            &[0, 1, 2, 3],
+            &[&[1], &[], &[], &[0]],
+            &[&[2], &[0], &[1], &[3]],
+            &[],
+            &[],
+        );
+        let past_ports = diagram(&[0, 1], &[1, 5], &[&[], &[0]], &[&[], &[1]], &[0], &[1]);
+        let no_box = diagram(&[0], &[], &[], &[], &[0], &[0]);
+        for (name, d, expected) in [
+            ("four boxes", four, vec![1, 2, 0, 3]),
+            ("boxes 1 and 5", past_ports, vec![1, 5]),
+            ("no box", no_box, vec![]),
+        ] {
+            assert_eq!(
+                d.box_order()?,
+                expected,
+                "{name}: box_order observed on the left, expected on the right"
+            );
+        }
+        Ok(())
+    }
+
+    /// The fork on wires of 2 states: the objects of the wires and the kernels
+    /// of the boxes, `Z ~ (1/4, 3/4)`, `X | Z` with the columns `(1/2, 1/2)`,
+    /// `(1/3, 2/3)` and `Y | Z` with the columns `(1, 0)`, `(1/5, 4/5)`.
+    fn fork_model() -> Result<(Vec<FinObj>, Vec<Kernel<Exact>>)> {
+        let two = FinObj::new(2);
+        let on_two = |z0: [Exact; 2], z1: [Exact; 2]| lit(two.clone(), two.clone(), &[&z0, &z1]);
+        let kernels = vec![
+            Kernel::state(two.clone(), vec![r(1, 4), r(3, 4)])?,
+            on_two([r(1, 2), r(1, 2)], [r(1, 3), r(2, 3)])?,
+            on_two([r(1, 1), r(0, 1)], [r(1, 5), r(4, 5)])?,
+        ];
+        Ok((vec![two.clone(); 3], kernels))
+    }
+
+    /// Asserts that `interp` and `interp_in_order` at `order` on `d`, `objects`
+    /// and `kernels` both have the `Debug` text `expected`, naming `call`.
+    #[track_caller]
+    fn assert_interp_debug(
+        call: &str,
+        d: &GsDiagram,
+        objects: &[FinObj],
+        kernels: &[Kernel<Exact>],
+        order: &[usize],
+        expected: &str,
+    ) {
+        assert_debug(
+            &format!("{call}, interp"),
+            &d.interp(objects, kernels),
+            expected,
+        );
+        assert_debug(
+            &format!("{call}, interp_in_order at {order:?}"),
+            &d.interp_in_order(objects, kernels, order),
+            expected,
+        );
+    }
+
+    #[test]
+    fn box_order_and_interp_return_the_error_of_validate() -> Result<()> {
+        let (objects, kernels) = fork_model()?;
+        let mut unproduced = fork(&[0, 1, 2]);
+        unproduced.wires.insert(3);
+        for (name, d, expected) in [
+            (
+                "fork with outs [0, 5]",
+                fork(&[0, 5]),
+                "Err(WireOutOfDiagram { wire: 5 })",
+            ),
+            (
+                "wires 1 and 2 on a cycle",
+                cyclic(),
+                "Err(DiagramCyclic { wire: 1 })",
+            ),
+            (
+                "fork with wire 3",
+                unproduced,
+                "Err(NotLeftMonogamous { wire: 3, count: 0 })",
+            ),
+        ] {
+            assert_debug(&format!("{name}, box_order"), &d.box_order(), expected);
+            assert_interp_debug(name, &d, &objects, &kernels, &[0, 1, 2], expected);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn interp_rejects_a_wire_without_an_object() -> Result<()> {
+        let (objects, kernels) = fork_model()?;
+        for (count, expected) in [
+            (0, "Err(WireWithoutObject { wire: 0 })"),
+            (1, "Err(WireWithoutObject { wire: 1 })"),
+            (2, "Err(WireWithoutObject { wire: 2 })"),
+        ] {
+            assert_interp_debug(
+                &format!("fork with {count} objects"),
+                &fork(&[0, 1, 2]),
+                &objects[..count],
+                &kernels,
+                &[0, 1, 2],
+                expected,
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn interp_rejects_a_box_without_a_kernel() -> Result<()> {
+        let (objects, kernels) = fork_model()?;
+        for (count, expected) in [
+            (0, "Err(BoxWithoutKernel { box_id: 0 })"),
+            (1, "Err(BoxWithoutKernel { box_id: 1 })"),
+            (2, "Err(BoxWithoutKernel { box_id: 2 })"),
+        ] {
+            assert_interp_debug(
+                &format!("fork with {count} kernels"),
+                &fork(&[0, 1, 2]),
+                &objects,
+                &kernels[..count],
+                &[0, 1, 2],
+                expected,
+            );
+        }
+        Ok(())
+    }
+
+    /// The factors are compared, not the cardinalities, and with their
+    /// labels. The last case has two input wires whose tensor overflows
+    /// `usize`.
+    #[test]
+    fn interp_rejects_a_kernel_between_other_objects() -> Result<()> {
+        let (objects, kernels) = fork_model()?;
+        let (one, two, three) = (FinObj::new(1), FinObj::new(2), FinObj::new(3));
+        let constant =
+            |dom: &FinObj, cod: &FinObj| Kernel::<Exact>::from_fn(dom.clone(), cod.clone(), |_| 0);
+        for (name, at, kernel, expected) in [
+            (
+                "kernel 0 on [2] and not on the unit object",
+                0,
+                constant(&two, &two)?,
+                "Err(BoxKernelMismatch { box_id: 0 })",
+            ),
+            (
+                "kernel 1 on [3]",
+                1,
+                constant(&three, &two)?,
+                "Err(BoxKernelMismatch { box_id: 1 })",
+            ),
+            (
+                "kernel 1 into [3]",
+                1,
+                constant(&two, &three)?,
+                "Err(BoxKernelMismatch { box_id: 1 })",
+            ),
+            (
+                "kernel 2 on [2] ⊗ [1]",
+                2,
+                constant(&two.tensor(&one)?, &two)?,
+                "Err(BoxKernelMismatch { box_id: 2 })",
+            ),
+            (
+                "kernel 2 into {a, b}",
+                2,
+                constant(&two, &labels(&["a", "b"])?)?,
+                "Err(BoxKernelMismatch { box_id: 2 })",
+            ),
+        ] {
+            let mut kernels = kernels.clone();
+            kernels[at] = kernel;
+            let d = fork(&[0, 1, 2]);
+            assert_interp_debug(name, &d, &objects, &kernels, &[0, 1, 2], expected);
+        }
+
+        let mut two_wrong = kernels.clone();
+        two_wrong[1] = constant(&three, &two)?;
+        two_wrong[2] = constant(&three, &two)?;
+        assert_interp_debug(
+            "kernels 1 and 2 on [3]",
+            &fork(&[0, 1, 2]),
+            &objects,
+            &two_wrong,
+            &[0, 1, 2],
+            "Err(BoxKernelMismatch { box_id: 1 })",
+        );
+
+        let wide = FinObj::new(usize::MAX);
+        assert_interp_debug(
+            "a kernel on [1] at the box [0, 1] → [2], wires 0 and 1 of usize::MAX states",
+            &diagram(&[0, 1, 2], &[0], &[&[0, 1]], &[&[2]], &[0, 1], &[2]),
+            &[wide.clone(), wide, two.clone()],
+            &[constant(&one, &two)?],
+            &[0],
+            "Err(BoxKernelMismatch { box_id: 0 })",
+        );
+        Ok(())
+    }
+
+    /// Lists that leave a box out, repeat one, hold an id not in `boxes`, or
+    /// list a box before the box that makes its input wire.
+    #[test]
+    fn interp_in_order_rejects_a_list_that_is_no_box_order() -> Result<()> {
+        let (objects, kernels) = fork_model()?;
+        for order in [
+            &[][..],
+            &[0, 1],
+            &[0, 1, 1],
+            &[0, 1, 2, 2],
+            &[0, 1, 3],
+            &[0, 1, 2, 3],
+            &[1, 0, 2],
+        ] {
+            assert_debug(
+                &format!("fork, interp_in_order at {order:?}"),
+                &fork(&[0, 1, 2]).interp_in_order(&objects, &kernels, order),
+                &format!("Err(NotABoxOrder {{ order: {order:?} }})"),
+            );
+        }
+        Ok(())
+    }
+
+    /// On inputs that fail two checks, the earlier check's error, and
+    /// `Error::TooLarge` after every check.
+    #[test]
+    fn interp_checks_run_in_order() -> Result<()> {
+        let (objects, kernels) = fork_model()?;
+        let wrong = Kernel::<Exact>::identity(&FinObj::new(3))?;
+        let d = fork(&[0, 1, 2]);
+        assert_interp_debug(
+            "a cycle, no object",
+            &cyclic(),
+            &[],
+            &kernels,
+            &[0, 1, 2],
+            "Err(DiagramCyclic { wire: 1 })",
+        );
+        assert_interp_debug(
+            "2 objects, 1 kernel",
+            &d,
+            &objects[..2],
+            &kernels[..1],
+            &[0, 1, 2],
+            "Err(WireWithoutObject { wire: 2 })",
+        );
+        assert_interp_debug(
+            "1 kernel, on [3]",
+            &d,
+            &objects,
+            std::slice::from_ref(&wrong),
+            &[0, 1, 2],
+            "Err(BoxWithoutKernel { box_id: 1 })",
+        );
+        assert_debug(
+            "kernel 2 on [3], order []",
+            &d.interp_in_order(
+                &objects,
+                &[kernels[0].clone(), kernels[1].clone(), wrong],
+                &[],
+            ),
+            "Err(BoxKernelMismatch { box_id: 2 })",
+        );
+
+        let through = diagram(&[0], &[], &[], &[], &[0], &[]);
+        let wide = [FinObj::new(usize::MAX)];
+        assert_debug(
+            "wire 0 of usize::MAX states, order [0]",
+            &through.interp_in_order::<Exact>(&wide, &[], &[0]),
+            "Err(NotABoxOrder { order: [0] })",
+        );
+        let max = usize::MAX;
+        assert_interp_debug(
+            "wire 0 of usize::MAX states",
+            &through,
+            &wide,
+            &[],
+            &[],
+            &format!("Err(TooLarge {{ fst: {max}, snd: {max}, source: None }})"),
+        );
+        Ok(())
+    }
+
+    /// Wire 0 on `[2] ⊗ [3]`, wire 1 on `[2]`, both global inputs, and a box
+    /// from the wires `[1, 0]` to wire 2 on `[12]` that sends `(r, p, q)` to
+    /// its index: with `outs = [2, 0]`, the input `(p, q, r)` goes to
+    /// `(6r + 3p + q, p, q)`.
+    #[test]
+    fn interp_reads_an_object_of_two_factors() -> Result<()> {
+        let (two, three, twelve) = (FinObj::new(2), FinObj::new(3), FinObj::new(12));
+        let pair = two.tensor(&three)?;
+        let index = Kernel::<Exact>::from_fn(two.tensor(&pair)?, twelve.clone(), |i| i)?;
+        let d = diagram(&[0, 1, 2], &[0], &[&[1, 0]], &[&[2]], &[0, 1], &[2, 0]);
+        let got = d.interp(&[pair.clone(), two.clone(), twelve.clone()], &[index])?;
+        let expected = Kernel::from_fn(pair.tensor(&two)?, twelve.tensor(&pair)?, |i| {
+            let (pq, r) = (i / 2, i % 2);
+            (6 * r + pq) * 6 + pq
+        })?;
+        assert_kernel("interp with wire 0 on [2] ⊗ [3]", &got, &expected);
+        Ok(())
+    }
+
+    /// The fork with `outs = [0, 0]`: `X ~ (3/8, 5/8)` copied, with the wires
+    /// 1 and 2 summed out.
+    #[test]
+    fn interp_repeats_and_drops_wires_of_outs() -> Result<()> {
+        let (objects, kernels) = fork_model()?;
+        let two = FinObj::new(2);
+        assert_kernel(
+            "fork with outs [0, 0]",
+            &fork(&[0, 0]).interp(&objects, &kernels)?,
+            &Kernel::state(two.tensor(&two)?, vec![r(3, 8), r(0, 1), r(0, 1), r(5, 8)])?,
+        );
+        Ok(())
+    }
+
+    /// Wire 0 with weights `(1/4, 3/4)` read twice by a box whose columns at
+    /// `00, 01, 10, 11` are `(1/2, 1/2)`, `(1, 0)`, `(0, 1)`, `(1/3, 2/3)`.
+    #[test]
+    fn interp_of_a_box_that_reads_one_wire_twice() -> Result<()> {
+        let two = FinObj::new(2);
+        let kernels = [
+            Kernel::state(two.clone(), vec![r(1, 4), r(3, 4)])?,
+            lit(
+                two.tensor(&two)?,
+                two.clone(),
+                &[
+                    &[r(1, 2), r(1, 2)],
+                    &[r(1, 1), r(0, 1)],
+                    &[r(0, 1), r(1, 1)],
+                    &[r(1, 3), r(2, 3)],
+                ],
+            )?,
+        ];
+        let d = diagram(
+            &[0, 1],
+            &[0, 1],
+            &[&[], &[0, 0]],
+            &[&[0], &[1]],
+            &[],
+            &[0, 1],
+        );
+        assert_kernel(
+            "a box from the wires [0, 0]",
+            &d.interp(&[two.clone(), two.clone()], &kernels)?,
+            &Kernel::state(two.tensor(&two)?, vec![r(1, 8), r(1, 8), r(1, 4), r(1, 2)])?,
+        );
+        Ok(())
+    }
+
+    /// The diagram with no box: the identity of the unit object on no wire,
+    /// and with `ins = [0, 1]`, `outs = [1, 0]` the swap.
+    #[test]
+    fn interp_of_a_diagram_with_no_box() -> Result<()> {
+        let (two, three) = (FinObj::new(2), FinObj::new(3));
+        let empty = diagram(&[], &[], &[], &[], &[], &[]);
+        assert_kernel(
+            "no wire and no box",
+            &empty.interp(&[], &[])?,
+            &Kernel::state(FinObj::unit(), vec![r(1, 1)])?,
+        );
+        let crossed = diagram(&[0, 1], &[], &[], &[], &[0, 1], &[1, 0]);
+        assert_kernel(
+            "ins [0, 1], outs [1, 0] and no box",
+            &crossed.interp(&[two.clone(), three.clone()], &[])?,
+            &Kernel::from_fn(two.tensor(&three)?, three.tensor(&two)?, |i| {
+                (i % 3) * 2 + i / 3
+            })?,
+        );
+        Ok(())
+    }
+
+    /// A box with no output leaves the joint of the other boxes, and a global
+    /// input on the empty object gives the kernel with no column.
+    #[test]
+    fn interp_of_an_effect_and_of_an_empty_object() -> Result<()> {
+        let (empty, two) = (FinObj::new(0), FinObj::new(2));
+        let state = Kernel::state(two.clone(), vec![r(1, 4), r(3, 4)])?;
+        let effect = diagram(&[0], &[0, 1], &[&[], &[0]], &[&[0], &[]], &[], &[0]);
+        assert_kernel(
+            "a state and a box with no output",
+            &effect.interp(
+                std::slice::from_ref(&two),
+                &[state.clone(), Kernel::del(&two)?],
+            )?,
+            &state,
+        );
+        let from_empty = diagram(&[0, 1], &[0], &[&[0]], &[&[1]], &[0], &[1]);
+        let no_column = Kernel::new(empty.clone(), two.clone(), vec![])?;
+        assert_kernel(
+            "a box from the empty object",
+            &from_empty.interp(&[empty, two], std::slice::from_ref(&no_column))?,
+            &no_column,
+        );
+        Ok(())
+    }
+
+    /// The kernel of `d`, whose wires are `0..objects.len()`: the weight at
+    /// `(y | x)` is the sum, over the elements of all wires that agree with
+    /// `x` on `ins` and with `y` on `outs`, of the product of the weights of
+    /// the boxes.
+    fn joint_by_sum(
+        d: &GsDiagram,
+        objects: &[FinObj],
+        kernels: &[Kernel<Exact>],
+    ) -> Result<Kernel<Exact>> {
+        let tensor_over = |wires: &[usize]| {
+            wires.iter().try_fold(FinObj::unit(), |object, &wire| {
+                object.tensor(&objects[wire])
+            })
+        };
+        let (dom, cod) = (tensor_over(&d.ins)?, tensor_over(&d.outs)?);
+        let mut data = vec![Exact::zero(); dom.card() * cod.card()];
+        for code in 0..objects.iter().map(FinObj::card).product::<usize>() {
+            let mut rest = code;
+            let mut elements = Vec::new();
+            for object in objects {
+                elements.push(rest % object.card());
+                rest /= object.card();
+            }
+            let index = |wires: &[usize]| {
+                wires.iter().fold(0, |index, &wire| {
+                    index * objects[wire].card() + elements[wire]
+                })
+            };
+            let weight = d.boxes.iter().fold(Exact::one(), |weight, &b| {
+                let column = kernels[b]
+                    .column(index(&d.inp[b]))
+                    .expect("invariant: the kernel of b has the objects of b");
+                weight * &column[index(&d.out[b])]
+            });
+            data[index(&d.ins) * cod.card() + index(&d.outs)] += weight;
+        }
+        Kernel::new(dom, cod, data)
+    }
+
+    /// `interp` and `interp_in_order` against `joint_by_sum`, at four lists
+    /// `outs` and every box order, on the wires `0 : [2]`, `1 : [3]`,
+    /// `2 : [2] ⊗ [2]`, `3 : [2]`, `4 : [2]` with `ins = [3, 0]`, the boxes
+    /// `[0] → [1, 2]`, `[2, 3, 2] → [4]` and one with no wire.
+    #[test]
+    fn interp_is_the_sum_of_the_products_of_the_boxes() -> Result<()> {
+        let two = FinObj::new(2);
+        let objects = [
+            two.clone(),
+            FinObj::new(3),
+            two.tensor(&two)?,
+            two.clone(),
+            two.clone(),
+        ];
+        let graded = |dom: FinObj, cod: FinObj| {
+            let (inputs, outputs) = (dom.card(), cod.card());
+            let data = (0..inputs)
+                .flat_map(|x| {
+                    let ratios: Vec<usize> = (0..outputs).map(|y| 1 + (x + 1) * y).collect();
+                    let total: usize = ratios.iter().sum();
+                    ratios
+                        .into_iter()
+                        .map(move |ratio| Exact::new(ratio.into(), total.into()))
+                })
+                .collect();
+            Kernel::new(dom, cod, data)
+        };
+        let kernels = [
+            graded(two.clone(), objects[1].tensor(&objects[2])?)?,
+            graded(objects[2].tensor(&two)?.tensor(&objects[2])?, two.clone())?,
+            Kernel::identity(&FinObj::unit())?,
+        ];
+        for outs in [&[4, 2, 1, 4, 3][..], &[0, 1, 2, 3, 4], &[1], &[]] {
+            let d = diagram(
+                &[0, 1, 2, 3, 4],
+                &[0, 1, 2],
+                &[&[0], &[2, 3, 2], &[]],
+                &[&[1, 2], &[4], &[]],
+                &[3, 0],
+                outs,
+            );
+            let expected = joint_by_sum(&d, &objects, &kernels)?;
+            assert_kernel(
+                &format!("outs {outs:?}, interp"),
+                &d.interp(&objects, &kernels)?,
+                &expected,
+            );
+            for order in [[0, 1, 2], [0, 2, 1], [2, 0, 1]] {
+                assert_kernel(
+                    &format!("outs {outs:?}, interp_in_order at {order:?}"),
+                    &d.interp_in_order(&objects, &kernels, &order)?,
+                    &expected,
+                );
+            }
+        }
+        Ok(())
+    }
+
     #[test]
     fn diagram_and_factor_list_errors_name_their_fields() {
         for (error, expected) in [
@@ -1818,6 +2326,22 @@ mod diagrams {
                     count: 2,
                 },
                 "box 0 has 2 output wires, expected 1",
+            ),
+            (
+                Error::WireWithoutObject { wire: 3 },
+                "wire 3 has no object in the list of objects",
+            ),
+            (
+                Error::BoxWithoutKernel { box_id: 2 },
+                "box 2 has no kernel in the list of kernels",
+            ),
+            (
+                Error::BoxKernelMismatch { box_id: 1 },
+                "the kernel of box 1 does not go from its input objects to its output objects",
+            ),
+            (
+                Error::NotABoxOrder { order: vec![1, 0] },
+                "[1, 0] is not a box order of the diagram",
             ),
         ] {
             let shown = error.to_string();
