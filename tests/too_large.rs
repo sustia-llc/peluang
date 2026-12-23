@@ -53,7 +53,10 @@
 //! `g : I → [8]` at 0 and `h = 𝟙 [8]`, where `8 * 8` is `REFUSED`. Under it,
 //! `GsDiagram::interp_in_order` returns `Error::TooLarge` for the buffer of
 //! the joint kernel after a box into `[REFUSED]` whose output wire is not in
-//! `outs`, and its `Error::NotABoxOrder` before that reservation.
+//! `outs`, and its `Error::NotABoxOrder` before that reservation. Under it,
+//! `decision::hurwicz` returns `Error::TooLarge` for the buffer of the result
+//! on a table of `REFUSED` alternatives, and its `Error::OptimismOutOfRange`
+//! on that table before that reservation.
 //! `refusing` restores the limit when `op` panics.
 
 use std::alloc::{GlobalAlloc, Layout, System};
@@ -66,6 +69,7 @@ use std::ptr;
 
 use peluang::bayes::bayesian_inverse;
 use peluang::conditional::conditional_snd;
+use peluang::decision::{ValueTable, hurwicz};
 use peluang::diagram::GsDiagram;
 use peluang::error::{Error, Result};
 use peluang::expectation::expectation;
@@ -835,6 +839,31 @@ fn interp_in_order_reports_a_refused_reservation() -> Result<()> {
     assert!(
         matches!(&got, Err(Error::NotABoxOrder { order }) if *order == [0, 0]),
         "interp_in_order at [0, 0]: expected NotABoxOrder {{ order: [0, 0] }}, observed {got:?}"
+    );
+    Ok(())
+}
+
+/// On the table of 1 scenario by `REFUSED` alternatives, each value 1:
+/// `hurwicz` returns `Error::OptimismOutOfRange` at the optimism 3/2, before
+/// a reservation of `REFUSED * 1` scores, and `Error::TooLarge` for
+/// `REFUSED * 1` at the optimism 1/2, the buffer of the result.
+#[test]
+fn hurwicz_rejects_before_it_reserves_and_reports_a_refused_reservation() -> Result<()> {
+    let table = ValueTable::new(1, REFUSED, vec![Exact::one(); REFUSED])?;
+    let (half, above) = (
+        Exact::new(1.into(), 2.into()),
+        Exact::new(3.into(), 2.into()),
+    );
+    let got = refusing(|| hurwicz(&table, &above));
+    assert!(
+        matches!(&got, Err(Error::OptimismOutOfRange { optimism }) if *optimism == above),
+        "hurwicz at 3/2: expected OptimismOutOfRange {{ optimism: 3/2 }}, observed {got:?}"
+    );
+    assert_refused(
+        "hurwicz at 1/2, result buffer",
+        &refusing(|| hurwicz(&table, &half)),
+        REFUSED,
+        1,
     );
     Ok(())
 }

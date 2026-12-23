@@ -6,6 +6,8 @@
 pub mod almost_sure;
 pub mod bayes;
 pub mod conditional;
+pub mod credal;
+pub mod decision;
 pub mod deterministic;
 pub mod diagram;
 pub mod error;
