@@ -2,8 +2,8 @@
 //! `displaysCondIndepAsym_boxStep`: `GsDiagram::box_order`,
 //! `GsDiagram::interp_in_order` and `GsDiagram::interp` on the DAG models of
 //! at most 3 or 4 wires, on the models of Fritz–Klingler, Example 25, on
-//! `two_box`, and on a kernel into three wires followed by one step, each with
-//! a control.
+//! `two_box`, on a kernel into three wires followed by one step, and on two
+//! wires with no box, each with a control.
 
 use std::collections::BTreeSet;
 

@@ -238,11 +238,12 @@ no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
   the answers of Example 25 on the fork, chain and collider.
 - A box order of a diagram lists its boxes once each, each after the boxes
   that make its input wires. A gs-monoidal string diagram has one, and the
-  wires made by a prefix of it are closed under ancestors
-  (arXiv:2207.05740v3, proof of Lemma 30). In a pure bloom, a whole box
-  order makes the global outputs, and each prefix, with the wires that it
-  makes as outputs, is a pure bloom (the same proof). A pure bloom with a
-  box has a final box, whose outputs no box reads (footnote 8).
+  global inputs with the outputs of a prefix of it are closed under
+  ancestors (arXiv:2207.05740v3, proof of Lemma 30). In a pure bloom, the
+  global inputs with the outputs of all the boxes are the global outputs,
+  and each prefix, with the global inputs and its own outputs as global
+  outputs, is a pure bloom (the same proof). A pure bloom with a box has a
+  final box, whose outputs no box reads (footnote 8).
 - `interp φ ob mor hφ` is the morphism of a gs-monoidal string diagram `φ`
   in a copy-discard category, at an object for each wire and a morphism for
   each box. It is the same along every box order, it unfolds at the last

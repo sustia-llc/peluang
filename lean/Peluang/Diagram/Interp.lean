@@ -150,8 +150,7 @@ gives any list `vs` of wires that are made, those of `l₁` included; the page f
 and its second factor gives the wires outside `W_i`. The statement has any diagram, any list `ws`
 of wires and any list of boxes that is runnable from `ws` and makes no wire twice; the page has a
 pure bloom and all its boxes from `in(φ)`. The statement has no other hypothesis; the page has
-those of Lemma 30: conditionals, a partition of the wires, d-separation and a compatible
-morphism. -/
+those of Lemma 30. -/
 theorem interpFrom_append (ws : List W) (l₁ l₂ : List B) (vs : List W)
     (hn : (φ.stateAfter ws (l₁ ++ l₂)).Nodup) (hr : φ.Runnable ws (l₁ ++ l₂))
     (hv : ∀ v ∈ vs, v ∈ φ.stateAfter ws (l₁ ++ l₂)) :
@@ -303,8 +302,7 @@ equality of interpretations at given objects and morphisms; the page has an equa
 The wires made by `l₁` are a list, in the order in which the boxes make them; the page has a set
 `W_i`. The second factor gives all the global outputs from the wires made by `l₁`; the page copies
 `W_i`, and its `ψ_i` gives the wires outside `W_i`. The statement is for each box order; the page
-chooses one. The statement has no other hypothesis; the page has those of Lemma 30: conditionals, a
-partition of the wires, d-separation and a compatible morphism. -/
+chooses one. The statement has no other hypothesis; the page has those of Lemma 30. -/
 theorem IsBoxOrder.interp_eq_interp_initial_comp (hφ : φ.IsPureBloom) {l₁ l₂ : List B}
     (h : φ.IsBoxOrder (l₁ ++ l₂)) :
     φ.interp ob mor hφ.1.1 =
@@ -331,8 +329,7 @@ interpretation of `φ.initial []` is the identity, as the `eqToHom` of `φ.ins +
 statement is on the interpretation at given objects and morphisms; the page has an identity of
 `FreeMarkov_Σ`. The category is any copy-discard category; the page has a strict Markov category.
 The statement is for every gs-monoidal string diagram; the page has a pure bloom. The statement has
-no other hypothesis; the page has those of Lemma 30: conditionals, a partition of the wires,
-d-separation and a compatible morphism. -/
+no other hypothesis; the page has those of Lemma 30. -/
 theorem interp_initial_nil (hφ : φ.IsGsDiagram) :
     (φ.initial []).interp ob
         (fun b hb => mor b (absurd (List.mem_toFinset.1 hb) List.not_mem_nil))

@@ -252,8 +252,7 @@ pure bloom. The wires made along a box order are a list, in the order in which t
 them; the page has a chain of sets. The statement has a box order alone; the page also has the end
 `W_k = out(φ)` of the chain, which is `IsBoxOrder.perm_stateAfter_outs`, and the closure
 `An(W_i) = W_i`, which is `IsBoxOrder.ancestors_stateAfter`. The statement has no other hypothesis;
-the page has those of Lemma 30: conditionals, a partition of the wires, d-separation and a
-compatible morphism. -/
+the page has those of Lemma 30. -/
 theorem IsGsDiagram.exists_isBoxOrder (h : φ.IsGsDiagram) : ∃ bs, φ.IsBoxOrder bs := by
   obtain ⟨hwf, hac, hlm⟩ := h
   refine hac.exists_runnable φ.boxes subset_rfl φ.ins fun c hc w hw => ?_
@@ -309,8 +308,7 @@ theorem IsBoxOrder.nodup_stateAfter (hφ : φ.IsGsDiagram) {bs : List B} (h : φ
 permutation of the global outputs of `φ` (Fritz–Klingler, arXiv:2207.05740 v3, Lemma 30, proof
 (p. 31), `W_k = out(φ)`). The statement has a permutation of two lists; the page has an equality of
 sets. The statement is for each box order; the page chooses one. The statement has no other
-hypothesis; the page has those of Lemma 30: conditionals, a partition of the wires, d-separation
-and a compatible morphism. -/
+hypothesis; the page has those of Lemma 30. -/
 theorem IsBoxOrder.perm_stateAfter_outs (hφ : φ.IsPureBloom) {bs : List B}
     (h : φ.IsBoxOrder bs) : (φ.stateAfter φ.ins bs).Perm φ.outs := by
   refine (List.perm_ext_iff_of_nodup (h.nodup_stateAfter hφ.1.1) hφ.1.2.2).2 fun w => ?_
@@ -323,8 +321,7 @@ theorem IsBoxOrder.perm_stateAfter_outs (hφ : φ.IsPureBloom) {bs : List B}
 proof (p. 31), the inclusion `An(W_i) ⊆ W_i`). The statement is for every gs-monoidal string
 diagram; the page has a pure bloom. The wires made are a list, in the order in which the boxes make
 them; the page has a set. The statement is for each box order; the page chooses one. The statement
-has no other hypothesis; the page has those of Lemma 30: conditionals, a partition of the wires,
-d-separation and a compatible morphism. -/
+has no other hypothesis; the page has those of Lemma 30. -/
 theorem IsBoxOrder.mem_stateAfter_of_ancestor (hφ : φ.IsGsDiagram) {l₁ l₂ : List B}
     (h : φ.IsBoxOrder (l₁ ++ l₂)) {A D : W} (hA : φ.Ancestor A D)
     (hD : D ∈ φ.stateAfter φ.ins l₁) : A ∈ φ.stateAfter φ.ins l₁ := by
@@ -345,8 +342,7 @@ theorem IsBoxOrder.mem_stateAfter_of_ancestor (hφ : φ.IsGsDiagram) {l₁ l₂ 
 by `l₁` from `φ.ins` has `An(W_i) = W_i` (Fritz–Klingler, arXiv:2207.05740 v3, Lemma 30, proof
 (p. 31)). The statement is for every gs-monoidal string diagram; the page has a pure bloom. The
 statement is for each box order; the page chooses one. The statement has no other hypothesis; the
-page has those of Lemma 30: conditionals, a partition of the wires, d-separation and a compatible
-morphism. -/
+page has those of Lemma 30. -/
 theorem IsBoxOrder.ancestors_stateAfter [Fintype W] (hφ : φ.IsGsDiagram) {l₁ l₂ : List B}
     (h : φ.IsBoxOrder (l₁ ++ l₂)) :
     φ.ancestors (φ.stateAfter φ.ins l₁).toFinset = (φ.stateAfter φ.ins l₁).toFinset := by
@@ -363,8 +359,8 @@ theorem IsBoxOrder.ancestors_stateAfter [Fintype W] (hφ : φ.IsGsDiagram) {l₁
 
 /-- For a diagram `φ` and a list `l₁` of boxes, the diagram with the boxes of `l₁`, the ports and
 global inputs of `φ`, and the wires made by `l₁` from `φ.ins` as its wires and, in the order in
-which the boxes make them, as its global outputs. For a prefix `l₁` of a box order it is `η_i` of
-Fritz–Klingler, arXiv:2207.05740 v3, Lemma 30, proof (p. 31). -/
+which the boxes make them, as its global outputs. For a prefix `l₁` of a box order of a pure bloom
+it is `η_i` of Fritz–Klingler, arXiv:2207.05740 v3, Lemma 30, proof (p. 31). -/
 def initial [DecidableEq B] (φ : GsDiagram W B) (l₁ : List B) : GsDiagram W B :=
   { φ with
     wires := (φ.stateAfter φ.ins l₁).toFinset
@@ -417,8 +413,7 @@ theorem IsGsDiagram.isGsDiagram_initial_nil [DecidableEq B] (hφ : φ.IsGsDiagra
 arXiv:2207.05740 v3, Lemma 30, proof (p. 31), `η_i` is again a pure bloom). The statement has a
 diagram whose global outputs are a list, in the order in which the boxes make them; the page has a
 morphism of `FreeMarkov_Σ` with a set `W_i` of outputs. The statement is for each box order; the
-page chooses one. The statement has no other hypothesis; the page has those of Lemma 30:
-conditionals, a partition of the wires, d-separation and a compatible morphism. -/
+page chooses one. The statement has no other hypothesis; the page has those of Lemma 30. -/
 theorem IsBoxOrder.isPureBloom_initial [DecidableEq B] (hφ : φ.IsPureBloom) {l₁ l₂ : List B}
     (h : φ.IsBoxOrder (l₁ ++ l₂)) : (φ.initial l₁).IsPureBloom := by
   refine ⟨⟨h.isGsDiagram_initial hφ.1.1, fun b hb he => ?_, h.nodup_stateAfter_left hφ.1.1⟩, rfl⟩
