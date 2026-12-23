@@ -236,9 +236,22 @@ no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
   `X`, `Y` and `Z` among the outputs and `Z` disjoint from `X` and `Y`,
   `DSeparates` and `ClassicalDSeparates` agree (Prop. 28), and both give
   the answers of Example 25 on the fork, chain and collider.
+- A box order of a diagram lists its boxes once each, each after the boxes
+  that make its input wires. A gs-monoidal string diagram has one, and the
+  wires made by a prefix of it are closed under ancestors
+  (arXiv:2207.05740v3, proof of Lemma 30). A pure bloom with a box has a
+  final box, whose outputs no box reads (footnote 8).
+- `interp φ ob mor hφ` is the morphism of a gs-monoidal string diagram `φ`
+  in a copy-discard category, at an object for each wire and a morphism for
+  each box. It is the same along every box order, it unfolds at the last
+  box, and it splits at each point of the order. `Compatible` says that a
+  morphism is the interpretation of a labeled diagram at some assignment of
+  its signature (Def. 14, for any gs-monoidal string diagram and any
+  copy-discard category). The outputs of a step are independent of the
+  older wires given the wires that the step reads, in the sense of Def. 20.
 
-At `v0.5.16`, `THEOREM_MAP.md` has 174 rows that pair a Lean id with a Rust test.
-The crate has 413 tests with all features on.
+At `v0.5.17`, `THEOREM_MAP.md` has 182 rows that pair a Lean id with a Rust test.
+The crate has 435 tests with all features on.
 
 [![Mathlib classes and the main peluang declarations](docs/diagrams/lean-1-classes.svg)](docs/diagrams/lean-1-classes.svg)
 
@@ -270,7 +283,9 @@ The crate has 413 tests with all features on.
   - `expectation.rs`: `expectation`.
   - `diagram.rs`: `GsDiagram`, with `validate`, `normalize`, `marginal`,
     `cut`, `u_path`, `d_separates`, `is_dag_model`, `ancestors`,
-    `descendants`, `classical_d_separates` and `bayes_ball_d_separates`.
+    `descendants`, `classical_d_separates`, `bayes_ball_d_separates`,
+    `box_order`, and `interp` and `interp_in_order`, the joint kernel of a
+    diagram from an object for each wire and a kernel for each box.
   - `exec.rs` (behind `async`) and `error.rs`.
 - `lean/`: the Lake project (`Peluang`), pinned by `lean/lean-toolchain`,
   `lean/lakefile.lean` and `lean/lake-manifest.json`; `lean/Peluang.lean` is

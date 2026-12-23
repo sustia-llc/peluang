@@ -6,6 +6,29 @@ git tag is the authoritative pin.
 
 ## [Unreleased]
 
+### Added
+
+- `lean/Peluang/Monoidal/WireList.lean`: `projFst` and `projSnd`;
+  `wireTensor` and `wireAppend`, the tensor of the objects of a list of
+  wires; `selectAt` and `posSel`, the selection of wires from it; `boxStep`,
+  which copies the wires and appends the outputs of a morphism.
+- `lean/Peluang/Diagram/BoxOrder.lean`: `Runnable`, `stateAfter`,
+  `IsBoxOrder` and `IsFinalBox`; a pure bloom with a box has a final box
+  (arXiv:2207.05740v3, Lemma 27, footnote 8); a gs-monoidal string diagram
+  has a box order, and the wires made by a prefix of it are closed under
+  ancestors (proof of Lemma 30).
+- `lean/Peluang/Diagram/Interp.lean`: `interpFrom`, `interpOrder` and
+  `interp`, the morphism of a diagram at an object for each wire and a
+  morphism for each box; `interpOrder_eq`, `interpFrom_concat` and
+  `interpFrom_append` (proof of Lemma 30); `Signature`, `Labeling`,
+  `Assignment` and `Compatible` (Def. 14); the diagram `twoBox`, with
+  `displaysCondIndepAt_interp_twoBox`.
+- `displaysCondIndepAsym_boxStep`: the outputs of a step are independent of
+  the older wires given the wires that the step reads.
+- `GsDiagram::box_order`, `GsDiagram::interp_in_order` and
+  `GsDiagram::interp`, with the errors `WireWithoutObject`,
+  `BoxWithoutKernel`, `BoxKernelMismatch` and `NotABoxOrder`.
+
 ## [0.5.16] - 2026-12-22
 
 ### Changed
