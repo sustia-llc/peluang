@@ -6,6 +6,8 @@ git tag is the authoritative pin.
 
 ## [Unreleased]
 
+## [0.5.17] - 2026-12-22
+
 ### Added
 
 - `lean/Peluang/Monoidal/WireList.lean`: `projFst` and `projSnd`;
