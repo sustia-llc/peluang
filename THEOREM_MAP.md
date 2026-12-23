@@ -36,7 +36,16 @@ sentence after it", `Cho–Jacobs Example N.M`
 `arXiv:2401.14669v3 Def./Prop. N.M`, which can carry a part number in
 parentheses, or `eq. (N.M)`,
 `arXiv:2207.05740v3 Def./Lemma/Prop./Remark/Example/Corollary N`, which can
-carry "proof" or a footnote number, and/or the
+carry "proof" or a footnote number,
+`arXiv:1002.4546 v1, Def. N.M`, which can carry a part number in
+parentheses,
+`arXiv:1807.03705 v1, eq. (N)` or `§N.M`, or the name of an item with no
+number,
+`Milnor 1954, §N` (Milnor, "Games against Nature") or
+`Radner–Marschak 1954, eq. (N)` (Radner and Marschak, "Note on Some Proposed
+Decision Criteria"), two chapters of one volume, with the page of a file of
+the two chapters, which is the printed page minus 48,
+and/or the
 Café post's `D`/`T` id, or `no paper anchor` for a row that cites no paper.
 A page in parentheses after a number, as in `Prop. 4.2, eq. (4.3) (p. 26)`,
 is the PDF page of the statement.
@@ -234,3 +243,38 @@ of the environment of its probe, which imports `Peluang` and `PeluangLint`.
 | CategoryTheory.GsDiagram.IsBoxOrder.interp_eq_interp_initial_comp | tests/formalization_lean/interp_tests.rs::witness_is_box_order_interp_eq_interp_initial_comp | arXiv:2207.05740v3 Lemma 30, proof (p. 31) |
 | CategoryTheory.GsDiagram.interp_initial_nil | tests/formalization_lean/interp_tests.rs::witness_interp_initial_nil | arXiv:2207.05740v3 Lemma 30, proof (p. 31) |
 | CategoryTheory.GsDiagram.displaysCondIndepAt_interp_twoBox | tests/formalization_lean/interp_tests.rs::witness_displays_cond_indep_at_interp_two_box | no paper anchor |
+| FinStoch.expectAt_add | tests/formalization_lean/credal_tests.rs::witness_expect_at_add | no paper anchor |
+| FinStoch.expectAt_smul | tests/formalization_lean/credal_tests.rs::witness_expect_at_smul | no paper anchor |
+| FinStoch.expectAt_mono | tests/formalization_lean/credal_tests.rs::witness_expect_at_mono | no paper anchor |
+| FinStoch.expectAt_const | tests/formalization_lean/credal_tests.rs::witness_expect_at_const | no paper anchor |
+| FinStoch.isLeast_expect_comp_lowerExpect | tests/formalization_lean/credal_tests.rs::witness_is_least_expect_comp_lower_expect | arXiv:1807.03705 v1, the lower and upper expected utility (p. 4) |
+| FinStoch.isGreatest_expect_comp_upperExpect | tests/formalization_lean/credal_tests.rs::witness_is_greatest_expect_comp_upper_expect | arXiv:1807.03705 v1, the lower and upper expected utility (p. 4) |
+| FinStoch.inf'_le_lowerExpect | tests/formalization_lean/credal_tests.rs::witness_inf_le_lower_expect | no paper anchor |
+| FinStoch.upperExpect_le_sup' | tests/formalization_lean/credal_tests.rs::witness_upper_expect_le_sup | no paper anchor |
+| FinStoch.lowerExpect_id | tests/formalization_lean/credal_tests.rs::witness_lower_expect_id | no paper anchor |
+| FinStoch.inf'_lt_lowerExpect_credalExample | tests/formalization_lean/credal_tests.rs::witness_inf_lt_lower_expect_credal_example | arXiv:1807.03705 v1, the example (p. 4) |
+| FinStoch.upperExpect_mono | tests/formalization_lean/credal_tests.rs::witness_upper_expect_mono | arXiv:1002.4546 v1, Def. 1.1 (i) (p. 9) |
+| FinStoch.upperExpect_const | tests/formalization_lean/credal_tests.rs::witness_upper_expect_const | arXiv:1002.4546 v1, Def. 1.1 (ii) (p. 9) |
+| FinStoch.upperExpect_add_le | tests/formalization_lean/credal_tests.rs::witness_upper_expect_add_le | arXiv:1002.4546 v1, Def. 1.1 (iii) (p. 10) |
+| FinStoch.upperExpect_smul | tests/formalization_lean/credal_tests.rs::witness_upper_expect_smul | arXiv:1002.4546 v1, Def. 1.1 (iv) (p. 10) |
+| FinStoch.lowerExpect_eq_neg_upperExpect_neg | tests/formalization_lean/credal_tests.rs::witness_lower_expect_eq_neg_upper_expect_neg | arXiv:1807.03705 v1, the upper expected utility (p. 4) |
+| FinStoch.exists_upperExpect_add_lt | tests/formalization_lean/credal_tests.rs::witness_exists_upper_expect_add_lt | no paper anchor |
+| FinStoch.isLeast_expect_comp_worst | tests/formalization_lean/credal_tests.rs::witness_is_least_expect_comp_worst | arXiv:1807.03705 v1, eq. (6) (p. 5) |
+| FinStoch.isGreatest_expect_comp_best | tests/formalization_lean/credal_tests.rs::witness_is_greatest_expect_comp_best | arXiv:1807.03705 v1, §3.1 (p. 5) |
+| FinStoch.isGreatest_regret_expect_comp | tests/formalization_lean/credal_tests.rs::witness_is_greatest_regret_expect_comp | no paper anchor |
+| FinStoch.credalTable_expectAt | tests/formalization_lean/credal_tests.rs::witness_credal_table_expect_at | no paper anchor |
+| Decision.hurwicz_zero | tests/formalization_lean/decision_tests.rs::witness_hurwicz_zero | Milnor 1954, §1 (p. 2) |
+| Decision.hurwicz_one | tests/formalization_lean/decision_tests.rs::witness_hurwicz_one | no paper anchor |
+| Decision.worst_le_hurwicz | tests/formalization_lean/decision_tests.rs::witness_worst_le_hurwicz | no paper anchor |
+| Decision.hurwicz_le_best | tests/formalization_lean/decision_tests.rs::witness_hurwicz_le_best | no paper anchor |
+| Decision.regret_nonneg | tests/formalization_lean/decision_tests.rs::witness_regret_nonneg | no paper anchor |
+| Decision.exists_regret_eq_zero | tests/formalization_lean/decision_tests.rs::witness_exists_regret_eq_zero | no paper anchor |
+| Decision.inf'_sub_sup'_eq_neg_maxRegret | tests/formalization_lean/decision_tests.rs::witness_inf_sub_sup_eq_neg_max_regret | Milnor 1954, §1 (p. 2); Radner–Marschak 1954, eq. (3) (p. 14), (p. 15) |
+| Decision.mem_maximisers | tests/formalization_lean/decision_tests.rs::witness_mem_maximisers | no paper anchor |
+| Decision.mem_minimisers | tests/formalization_lean/decision_tests.rs::witness_mem_minimisers | no paper anchor |
+| Decision.maximisers_nonempty | tests/formalization_lean/decision_tests.rs::witness_maximisers_nonempty | no paper anchor |
+| Decision.minimisers_nonempty | tests/formalization_lean/decision_tests.rs::witness_minimisers_nonempty | no paper anchor |
+| Decision.maximisers_worst_milnorTable | tests/formalization_lean/decision_tests.rs::witness_maximisers_worst_milnor_table | Milnor 1954, §1 (p. 2) |
+| Decision.maximisers_hurwicz_milnorTable | tests/formalization_lean/decision_tests.rs::witness_maximisers_hurwicz_milnor_table | Milnor 1954, §1 (p. 2) |
+| Decision.maximisers_hurwicz_quarter_milnorTable | tests/formalization_lean/decision_tests.rs::witness_maximisers_hurwicz_quarter_milnor_table | no paper anchor |
+| Decision.minimisers_maxRegret_milnorTable | tests/formalization_lean/decision_tests.rs::witness_minimisers_max_regret_milnor_table | Milnor 1954, §1 (p. 2) |

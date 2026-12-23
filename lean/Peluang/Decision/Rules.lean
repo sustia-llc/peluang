@@ -160,12 +160,13 @@ def maxRegret (v : N → A → ℚ) (a : A) : ℚ :=
   Finset.univ.sup' Finset.univ_nonempty fun n => regret v n a
 
 /-- The least over the states `n` of `v n a` minus the greatest of the `v n a'` is
-`-maxRegret v a` (Milnor 1954, §1 (p. 2), printed page 50; Radner–Marschak 1954, eq. (3) (p. 15),
-printed page 63). The statement has the equality, up to the sign, of the value that Milnor's
-Savage criterion maximizes and of the value that Radner–Marschak's criterion minimizes; Milnor's
-page has "choose a row [or mixture of rows] for which `Min_j r_ij` … is maximized", for the
-negative regret `r_ij = a_ij − Max_k a_kj`, and Radner–Marschak's page has "Choose that strategy
-which minimizes `Sup_n R(s,n)`", for `R(s,n) = Sup_{s'} U(s',n) − U(s,n)`. The statement has a
+`-maxRegret v a` (Milnor 1954, §1 (p. 2), printed page 50; Radner–Marschak 1954, eq. (3) (p. 14),
+(p. 15), printed pages 62 and 63). The statement has the equality, up to the sign, of the value
+that Milnor's Savage criterion maximizes and of the value that Radner–Marschak's criterion
+minimizes; Milnor's page has "choose a row [or mixture of rows] for which `Min_j r_ij` … is
+maximized", for the negative regret `r_ij = a_ij − Max_k a_kj`, and Radner–Marschak's pages have
+"Choose that strategy which minimizes `Sup_n R(s,n)`" (p. 14), for
+`R(s,n) = Sup_{s'} U(s',n) − U(s,n)` (p. 15). The statement has a
 table `v : N → A → ℚ`, with the state first; Milnor's page has a matrix whose row is the choice of
 the player and whose column is the state of Nature, and Radner–Marschak's page has `U(s,n)`, with
 the strategy `s` first. The statement has values in `ℚ` and the least and the greatest over
