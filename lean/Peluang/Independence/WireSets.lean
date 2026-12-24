@@ -39,7 +39,7 @@ keeps `X ⊥ Y | Z`, and with conditionals so does a step that reads and makes w
   side of `X` that makes no wire of `Z`, with no conditionals.
 * `CopyDiscardCategory.DisplaysCondIndepAsym.comp_posSel` - stability under a reordering of the
   list of wires.
-* `CopyDiscardCategory.DisplaysCondIndepAsym.displaysCondIndepAt` - the independence on `ws` is
+* `CopyDiscardCategory.DisplaysCondIndepAsym.displaysCondIndepAt` - the independence on `ws` gives
   `DisplaysCondIndepAt` at the positions `filterPos`.
 
 ## References
@@ -517,9 +517,13 @@ category with conditionals. The statement has none of the hypotheses of Lemma 30
 d-separation, no pure bloom, no cover of the wires and no compatible morphism. `m` is any morphism
 that reads wires `rs` and makes wires `us`; the page has `F(b_i)` for a box `b_i` of `φ`. The
 wires made so far are the list `ws`, and those in a set are a filter of `ws`; the page has the set
-`W_i` and `X ∩ W_i`. The morphisms `h_i`, `k_i`, `ℓ_i` and `r_i` of the page are not named: they
-are the morphisms that `DisplaysCondIndepAsym` asks to exist. The sentence of the page on carrying
-`(Z ∩ W_i)'` forward on a separate wire (p. 33) and its footnote 10 (p. 32) have no statement. -/
+`W_i` and `X ∩ W_i`. The statement has the hypothesis that `ws ++ us` has no repeats; the page has
+sets of wires and does not state that the outputs of `b_i` are new. The conclusion is on `g`
+followed by the step, with no factor for the boxes that come later; the page proves its step for
+`f`, with `F(ψ_{i+1})` on top. The morphisms `h_i`, `k_i`, `ℓ_i` and `r_i` of the page are not
+named: they are the morphisms that `DisplaysCondIndepAsym` asks to exist. The sentence of the page
+on carrying `(Z ∩ W_i)'` forward on a separate wire (p. 33) and its footnote 10 (p. 32) have no
+statement. -/
 theorem displaysCondIndepAsym_boxStep_sel3W_right {A : C} {ws us rs : List W} {X Z Y : Finset W}
     (hn : (ws ++ us).Nodup) (g : A ⟶ wireTensor ob ws) (m : wireTensor ob rs ⟶ wireTensor ob us)
     (hrs : ∀ v ∈ rs, v ∈ ws) (hXY : Disjoint X Y) (hXZ : Disjoint X Z) (hYZ : Disjoint Y Z)
@@ -642,10 +646,15 @@ category with conditionals, and Def. 15 (p. 22) defines conditionals for a Marko
 statement has none of the hypotheses of Lemma 30: no d-separation, no pure bloom, no cover of the
 wires and no compatible morphism. `m` is any morphism that reads wires `rs` and makes wires `us`;
 the page has `F(b_i)` for a box `b_i` of `φ`. The wires made so far are the list `ws`, and those
-in a set are a filter of `ws`; the page has the set `W_i` and `X ∩ W_i`. The morphisms `h_i`,
-`k_i`, `ℓ_i` and `r_i` of the page are not named: they are the morphisms that
-`DisplaysCondIndepAsym` asks to exist. The sentence of the page on carrying `(Z ∩ W_i)'` forward
-on a separate wire (p. 33) and its footnote 10 (p. 32) have no statement. -/
+in a set are a filter of `ws`; the page has the set `W_i` and `X ∩ W_i`. The statement has the
+hypothesis that `ws ++ us` has no repeats; the page has sets of wires and does not state that the
+outputs of `b_i` are new. The conclusion is on `g` followed by the step, with no factor for the
+boxes that come later; the page proves its step for `f`, with `F(ψ_{i+1})` on top. `g` is the
+morphism before the step; the page writes `g` for a part of its decomposition (p. 33), which the
+statement does not have. The morphisms `h_i`, `k_i`, `ℓ_i` and `r_i` of the page are not named:
+they are the morphisms that `DisplaysCondIndepAsym` asks to exist. The sentence of the page on
+carrying `(Z ∩ W_i)'` forward on a separate wire (p. 33) and its footnote 10 (p. 32) have no
+statement. -/
 theorem displaysCondIndepAsym_boxStep_sel3W_left [HasConditionals C] {A : C} {ws us rs : List W}
     {X Z Y : Finset W} (hn : (ws ++ us).Nodup) (g : A ⟶ wireTensor ob ws)
     (m : wireTensor ob rs ⟶ wireTensor ob us) (hrs : ∀ v ∈ rs, v ∈ ws) (hXY : Disjoint X Y)

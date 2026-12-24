@@ -80,9 +80,11 @@ for a Markov category. The statement is on the interpretation of the list of box
 `F(η_i)` of the page; the page proves (20) for `f`, with `F(ψ_i)` on top, and the two agree at
 `i = k`, where `W_k^c = ∅`. The statement has, for each box of the list, the conclusion of
 Lemma 29 as a hypothesis, and none of the hypotheses of Lemma 30: no d-separation, no pure bloom,
-no cover of the wires and no compatible morphism. It is for every diagram, every list `ws` of
-wires in `Y ∪ Z` and every list of boxes that is runnable from `ws` and makes no wire twice; the
-page has a pure bloom, the start `in(φ)` and one chosen order of all its boxes. The wires made are
+no cover of the wires and no compatible morphism. `X`, `Y`, `Z` are `Finset`s of `W` and can hold
+wires that are not wires of `φ`; the page has subsets of `out(φ)`. It is for every diagram, every
+list `ws` of wires in `Y ∪ Z` and every list of boxes that is runnable from `ws` and makes no wire
+twice; the page has a pure bloom, the start `in(φ)` and one chosen order of all its boxes. The
+wires made are
 the list `φ.stateAfter ws bs`, in the order in which the boxes make them, and those in a set are a
 filter of it; the page has the set `W_i` and `X ∩ W_i`. The morphisms `h_i`, `k_i`, `ℓ_i` and
 `r_i` of the page are not named: they are the morphisms that `DisplaysCondIndepAsym` asks to
