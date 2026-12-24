@@ -116,10 +116,11 @@ fn maximisers_take_three_forms_of_one_value_as_equal() -> Result<()> {
 #[test]
 fn hurwicz_tests_the_range_of_a_raw_optimism_by_value() -> Result<()> {
     let table = ValueTable::new(2, 1, vec![raw(1, -2), r(1, 3)])?;
-    assert_values(
-        "hurwicz of the 2×1 table (1/-2, 1/3) at the optimism -1/-2",
-        &hurwicz(&table, &raw(-1, -2))?,
-        &[r(-1, 12)],
+    let got = hurwicz(&table, &raw(-1, -2));
+    assert!(
+        matches!(&got, Ok(scores) if scores.iter().map(Exact::reduced).eq([r(-1, 12)])),
+        "hurwicz of the 2×1 table (1/-2, 1/3) at the optimism -1/-2: expected Ok((-1/12)), \
+         observed {got:?}"
     );
     for (optimism, value) in [(raw(1, -2), r(-1, 2)), (raw(-3, -2), r(3, 2))] {
         let got = hurwicz(&table, &optimism);
