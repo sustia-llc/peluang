@@ -3,9 +3,22 @@
 //! weighted sum, the regret of each entry and the greatest regret of each
 //! alternative, and the indices of the greatest and of the least score.
 
+use core::cmp::Ordering;
+
 use crate::error::{Error, Result};
 use crate::finset::{product, reserve};
 use crate::prob::{Exact, Prob};
+
+/// The order of the value of `a` against the value of `b`, for `a` and `b`
+/// with a denominator other than 0.
+fn cmp_values(a: &Exact, b: &Exact) -> Ordering {
+    let order = (a.numer() * b.denom()).cmp(&(b.numer() * a.denom()));
+    if num_traits::Signed::is_negative(a.denom()) == num_traits::Signed::is_negative(b.denom()) {
+        order
+    } else {
+        order.reverse()
+    }
+}
 
 /// A table of `scenarios * alternatives` values, both counts at least 1.
 /// Entry `n * alternatives + a` of the data is the value of alternative `a`
@@ -77,7 +90,7 @@ pub fn worst(table: &ValueTable) -> Result<Vec<Exact>> {
     for alternative in 0..table.alternatives {
         let least = table
             .column(alternative)
-            .min()
+            .min_by(|x, y| cmp_values(x, y))
             .expect("invariant: a table has at least one scenario");
         out.push(least.clone());
     }
@@ -93,7 +106,7 @@ pub fn best(table: &ValueTable) -> Result<Vec<Exact>> {
     for alternative in 0..table.alternatives {
         let greatest = table
             .column(alternative)
-            .max()
+            .max_by(|x, y| cmp_values(x, y))
             .expect("invariant: a table has at least one scenario");
         out.push(greatest.clone());
     }
@@ -108,7 +121,7 @@ pub fn best(table: &ValueTable) -> Result<Vec<Exact>> {
 /// the `Vec` capacity of the result fails; no other allocation reports an
 /// error.
 pub fn hurwicz(table: &ValueTable, optimism: &Exact) -> Result<Vec<Exact>> {
-    if *optimism < Exact::zero() || *optimism > Exact::one() {
+    if cmp_values(optimism, &Exact::zero()).is_lt() || cmp_values(optimism, &Exact::one()).is_gt() {
         return Err(Error::OptimismOutOfRange {
             optimism: optimism.clone(),
         });
@@ -118,11 +131,11 @@ pub fn hurwicz(table: &ValueTable, optimism: &Exact) -> Result<Vec<Exact>> {
     for alternative in 0..table.alternatives {
         let greatest = table
             .column(alternative)
-            .max()
+            .max_by(|x, y| cmp_values(x, y))
             .expect("invariant: a table has at least one scenario");
         let least = table
             .column(alternative)
-            .min()
+            .min_by(|x, y| cmp_values(x, y))
             .expect("invariant: a table has at least one scenario");
         out.push(optimism * greatest + &rest * least);
     }
@@ -139,7 +152,7 @@ pub fn regret(table: &ValueTable) -> Result<ValueTable> {
     for row in table.data.chunks_exact(table.alternatives) {
         let top = row
             .iter()
-            .max()
+            .max_by(|x, y| cmp_values(x, y))
             .expect("invariant: a table has at least one alternative");
         data.extend(row.iter().map(|value| top - value));
     }
@@ -164,7 +177,7 @@ pub fn max_regret(table: &ValueTable) -> Result<Vec<Exact>> {
 /// is empty. Returns `Error::TooLarge` when reserving the `Vec` capacity of
 /// the result fails; no other allocation reports an error.
 pub fn maximisers(scores: &[Exact]) -> Result<Vec<usize>> {
-    indices_of(scores, scores.iter().max())
+    indices_of(scores, scores.iter().max_by(|x, y| cmp_values(x, y)))
 }
 
 /// Each index `i` of `scores` with no score below `scores[i]`, in increasing
@@ -172,14 +185,15 @@ pub fn maximisers(scores: &[Exact]) -> Result<Vec<usize>> {
 /// is empty. Returns `Error::TooLarge` when reserving the `Vec` capacity of
 /// the result fails; no other allocation reports an error.
 pub fn minimisers(scores: &[Exact]) -> Result<Vec<usize>> {
-    indices_of(scores, scores.iter().min())
+    indices_of(scores, scores.iter().min_by(|x, y| cmp_values(x, y)))
 }
 
-/// Each index `i` of `scores` with `Some(&scores[i]) == optimum`, in
-/// increasing order, or `Error::TooLarge` when reserving the `Vec` capacity
-/// of that many indices fails.
+/// Each index `i` of `scores` whose score has the value of `optimum`, in
+/// increasing order, for scores and an `optimum` with a denominator other
+/// than 0; no index when `optimum` is `None`. Returns `Error::TooLarge` when
+/// reserving the `Vec` capacity of that many indices fails.
 fn indices_of(scores: &[Exact], optimum: Option<&Exact>) -> Result<Vec<usize>> {
-    let attains = |score: &Exact| Some(score) == optimum;
+    let attains = |score: &Exact| optimum.is_some_and(|optimum| cmp_values(score, optimum).is_eq());
     let count = scores.iter().filter(|score| attains(score)).count();
     let mut out = reserve(count, 1)?;
     out.extend(

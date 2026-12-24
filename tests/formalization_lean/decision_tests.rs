@@ -2,8 +2,10 @@
 //! `decision::best`, `decision::hurwicz`, `decision::regret`,
 //! `decision::max_regret`, `decision::maximisers` and `decision::minimisers`
 //! compared with literals and with each other, on Milnor's table of 4
-//! scenarios by 4 alternatives and on lists of scores. Each has a control
-//! that gives the other answer.
+//! scenarios by 4 alternatives, on the tables `T2` and `T3` of 2 scenarios by
+//! 2 alternatives, on the tables of the values of Milnor's table and of `T2`
+//! minus the greatest value of their scenario, and on lists of scores. Each
+//! has a control that gives the other answer.
 
 use peluang::decision::{
     ValueTable, best, hurwicz, max_regret, maximisers, minimisers, regret, worst,
@@ -28,6 +30,23 @@ fn milnor() -> Result<ValueTable> {
 /// The integers `values` as `Exact`.
 fn ints(values: &[i64]) -> Vec<Exact> {
     values.iter().map(|&n| r(n, 1)).collect()
+}
+
+/// `T2`: 2 scenarios by 2 alternatives, with the values `(3, 1)` at scenario
+/// 0 and `(0, 2)` at scenario 1.
+fn t2() -> Result<ValueTable> {
+    ValueTable::new(2, 2, ints(&[3, 1, 0, 2]))
+}
+
+/// `T3`: 2 scenarios by 2 alternatives, with the values `(3, 1)` at scenario
+/// 0 and `(2, 0)` at scenario 1.
+fn t3() -> Result<ValueTable> {
+    ValueTable::new(2, 2, ints(&[3, 1, 2, 0]))
+}
+
+/// The scores `[1/3, 2, 1/3, 5/2]`.
+fn other_scores() -> [Exact; 4] {
+    [r(1, 3), r(2, 1), r(1, 3), r(5, 2)]
 }
 
 /// The values of alternative `a` of `table`, by scenario.
@@ -145,13 +164,18 @@ fn witness_worst_le_hurwicz() -> Result<()> {
         assert_values(&format!("hurwicz(t, {optimism})"), &scores, &literal);
     }
 
-    let half = hurwicz(&t, &r(1, 2))?;
+    let scores = hurwicz(&t, &r(3, 4))?;
+    assert_values(
+        "hurwicz(t, 3/4)",
+        &scores,
+        &[r(3, 2), r(1, 1), r(3, 1), r(9, 4)],
+    );
     assert!(
-        half[2] > low[2],
-        "control: hurwicz(t, 1/2) at alternative 2 against worst(t) = {}, the comparison \
+        scores[2] > low[2],
+        "control: hurwicz(t, 3/4) at alternative 2 against worst(t) = {}, the comparison \
          reversed: expected a value above it, observed {}",
         low[2],
-        half[2]
+        scores[2]
     );
     Ok(())
 }
@@ -174,13 +198,18 @@ fn witness_hurwicz_le_best() -> Result<()> {
         assert_values(&format!("hurwicz(t, {optimism})"), &scores, &literal);
     }
 
-    let half = hurwicz(&t, &r(1, 2))?;
+    let scores = hurwicz(&t, &r(3, 4))?;
+    assert_values(
+        "hurwicz(t, 3/4)",
+        &scores,
+        &[r(3, 2), r(1, 1), r(3, 1), r(9, 4)],
+    );
     assert!(
-        half[2] < high[2],
-        "control: hurwicz(t, 1/2) at alternative 2 against best(t) = {}, the comparison \
+        scores[2] < high[2],
+        "control: hurwicz(t, 3/4) at alternative 2 against best(t) = {}, the comparison \
          reversed: expected a value below it, observed {}",
         high[2],
-        half[2]
+        scores[2]
     );
     Ok(())
 }
@@ -210,11 +239,13 @@ fn witness_regret_nonneg() -> Result<()> {
         show_values(regrets.values())
     );
 
-    let signed = minus_scenario_top(&t);
+    let regrets = regret(&t2()?)?;
+    assert_values("regret(T2)", regrets.values(), &ints(&[0, 2, 2, 0]));
+    let signed: Vec<Exact> = regrets.values().iter().map(|value| -value).collect();
     assert!(
         signed.iter().any(|value| *value < zero),
-        "control: the values of t minus the greatest value of their scenario: expected a value \
-         below 0, observed {}",
+        "control: the values of regret(T2) with the sign changed: expected a value below 0, \
+         observed {}",
         show_values(&signed)
     );
     Ok(())
@@ -240,17 +271,13 @@ fn witness_exists_regret_eq_zero() -> Result<()> {
         );
     }
 
-    let top = greatest(t.values());
+    let regrets = regret(&t3()?)?;
+    assert_values("regret(T3)", regrets.values(), &ints(&[0, 2, 0, 2]));
+    let zeros = zeros_of(&column(&regrets, 1));
     assert!(
-        top == r(4, 1),
-        "the greatest value of t: expected 4, observed {top}"
-    );
-    let against: Vec<Exact> = t.values()[..4].iter().map(|value| &top - value).collect();
-    assert!(
-        zeros_of(&against).is_empty(),
-        "control: the greatest value {top} of t minus each value of scenario 0: expected no 0, \
-         observed {}",
-        show_values(&against)
+        zeros.is_empty(),
+        "control: regret(T3) at alternative 1, by scenario: expected the value 0 at no scenario, \
+         observed it at the scenarios {zeros:?}"
     );
     Ok(())
 }
@@ -274,9 +301,18 @@ fn witness_inf_sub_sup_eq_neg_max_regret() -> Result<()> {
         &least,
     );
 
+    let t2 = t2()?;
+    let least = worst(&ValueTable::new(2, 2, minus_scenario_top(&t2))?)?;
+    assert_values(
+        "worst(T2 minus the greatest value of each scenario)",
+        &least,
+        &ints(&[-2, -2]),
+    );
+    let scores = max_regret(&t2)?;
+    assert_values("max_regret(T2)", &scores, &ints(&[2, 2]));
     assert_values_differ(
-        "control: max_regret(t), with no sign, against worst(t minus the greatest value of each \
-         scenario)",
+        "control: max_regret(T2), with no sign, against worst(T2 minus the greatest value of \
+         each scenario)",
         &scores,
         &least,
     );
@@ -298,10 +334,13 @@ fn witness_mem_maximisers() -> Result<()> {
         );
     }
 
-    let beaten = scores.iter().any(|other| *other > scores[3]);
+    let scores = other_scores();
+    let picks = maximisers(&scores)?;
+    assert_indices("maximisers([1/3, 2, 1/3, 5/2])", &picks, &[3]);
+    let beaten = scores.iter().any(|other| *other > scores[1]);
     assert!(
-        !picks.contains(&3) && beaten,
-        "control: index 3 of [1/2, 1, 1, 3/4], with a score above 3/4 ({beaten}): expected it \
+        !picks.contains(&1) && beaten,
+        "control: index 1 of [1/3, 2, 1/3, 5/2], with a score above 2 ({beaten}): expected it \
          outside maximisers, observed {picks:?}"
     );
     Ok(())
@@ -326,13 +365,12 @@ fn witness_mem_minimisers() -> Result<()> {
         }
     }
 
-    let scores = &lists[1].0;
-    let picks = minimisers(scores)?;
-    let beaten = scores.iter().any(|other| *other < scores[0]);
+    let picks = minimisers(&other_scores())?;
+    assert_indices("minimisers([1/3, 2, 1/3, 5/2])", &picks, &[0, 2]);
     assert!(
-        !picks.contains(&0) && beaten,
-        "control: index 0 of (1, 0, 0), with a score below 1 ({beaten}): expected it outside \
-         minimisers, observed {picks:?}"
+        !picks.contains(&3),
+        "control: index 3 of [1/3, 2, 1/3, 5/2]: expected it outside minimisers, observed \
+         {picks:?}"
     );
     Ok(())
 }
@@ -436,10 +474,12 @@ fn witness_maximisers_hurwicz_quarter_milnor_table() -> Result<()> {
     let picks = maximisers(&scores)?;
     assert_indices("maximisers(hurwicz(t, 1/4))", &picks, &[1, 2]);
 
+    let others = maximisers(&hurwicz(&t, &r(1, 2))?)?;
+    assert_indices("maximisers(hurwicz(t, 1/2))", &others, &[2]);
     assert!(
-        picks != [2],
-        "control: maximisers(hurwicz(t, 1/4)) against the indices [2] of an optimism above 1/4: \
-         expected indices != [2], observed {picks:?}"
+        others != [1, 2],
+        "control: maximisers(hurwicz(t, 1/2)), an optimism above 1/4: expected indices != [1, 2], \
+         observed {others:?}"
     );
     Ok(())
 }

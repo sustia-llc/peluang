@@ -4,9 +4,17 @@
 //! `expectation::expectation`, `CredalSet::lower`, `CredalSet::upper`, and
 //! `CredalSet::table` under `decision::worst`, `decision::best` and
 //! `decision::max_regret`, compared with literals, with each other and with
-//! the expectation under 11 mixtures of the listed states, on a set of two
-//! states of a coin and six vectors of values. Each has a control that gives
-//! the other answer.
+//! the expectation under 11 mixtures of the listed states. On a coin of two
+//! outcomes, the inputs are the kernel and the credal set of the listed
+//! states `(7/25, 18/25)` and `(7/10, 3/10)`, the two point states and their
+//! credal set, the vectors of values `J1` to `J6`, sums and multiples of
+//! them, `J6` with one entry multiplied, `(3, 4)`, `(47/20, 3)` and the
+//! constants `47/20`, `-3` and `0`, and the table by outcome whose
+//! alternatives are `J1` to `J6`. The inputs of `credalTable_expectAt` are
+//! the kernel of `rollout::table` on the two models and the four policies of
+//! `fixtures`, the values `prefs`, and the kernel and the credal set of the
+//! states `(1/3, 2/3)` and `(3/4, 1/4)` of the object of the models. Each has
+//! a control that gives the other answer.
 
 use peluang::credal::CredalSet;
 use peluang::decision::{ValueTable, best, max_regret, worst};
@@ -358,12 +366,16 @@ fn witness_inf_le_lower_expect() -> Result<()> {
         );
     }
 
-    let j1 = gamble(0);
-    let (bottom, lower) = (least("J1", &j1), set.lower(&j1)?);
+    let above = [r(3, 1), r(4, 1)];
+    let (bottom, lower) = (least("(3, 4)", &above), set.lower(&above)?);
+    assert!(
+        lower == r(33, 10),
+        "lower((3, 4)): expected 33/10, observed {lower}"
+    );
     assert!(
         lower > bottom,
-        "control: lower(J1) against the least entry {bottom} of J1, the comparison reversed: \
-         expected a value above it, observed {lower}"
+        "control: lower((3, 4)) against the least entry {bottom} of (3, 4), the comparison \
+         reversed: expected a value above it, observed {lower}"
     );
     Ok(())
 }
@@ -381,12 +393,16 @@ fn witness_upper_expect_le_sup() -> Result<()> {
         );
     }
 
-    let j1 = gamble(0);
-    let (top, upper) = (greatest("J1", &j1), set.upper(&j1)?);
+    let above = [r(3, 1), r(4, 1)];
+    let (top, upper) = (greatest("(3, 4)", &above), set.upper(&above)?);
+    assert!(
+        upper == r(93, 25),
+        "upper((3, 4)): expected 93/25, observed {upper}"
+    );
     assert!(
         upper < top,
-        "control: upper(J1) against the greatest entry {top} of J1, the comparison reversed: \
-         expected a value below it, observed {upper}"
+        "control: upper((3, 4)) against the greatest entry {top} of (3, 4), the comparison \
+         reversed: expected a value below it, observed {upper}"
     );
     Ok(())
 }
@@ -620,13 +636,20 @@ fn witness_is_least_expect_comp_worst() -> Result<()> {
     let scores = worst(&by_listed)?;
     assert_values("worst(E.table(v))", &scores, &lowers());
     for (score, (name, g)) in scores.iter().zip(gambles()) {
-        for ((mixture, _), value) in mixtures.iter().zip(under_each(&mixtures, &g)?) {
+        let values = under_each(&mixtures, &g)?;
+        for ((mixture, _), value) in mixtures.iter().zip(&values) {
             assert!(
-                value >= *score,
+                value >= score,
                 "expectation({mixture}, {name}): expected a value at or above the score {score} \
                  of {name} in worst(E.table(v)), observed {value}"
             );
         }
+        assert!(
+            values.contains(score),
+            "expectation of {name} under the 11 mixtures: expected the score {score} of {name} \
+             in worst(E.table(v)) at one of them, observed {}",
+            show_values(&values)
+        );
     }
 
     let skipped = worst(&by_outcome)?;
@@ -650,13 +673,20 @@ fn witness_is_greatest_expect_comp_best() -> Result<()> {
     let scores = best(&set.table(&by_outcome)?)?;
     assert_values("best(E.table(v))", &scores, &uppers());
     for (score, (name, g)) in scores.iter().zip(gambles()) {
-        for ((mixture, _), value) in mixtures.iter().zip(under_each(&mixtures, &g)?) {
+        let values = under_each(&mixtures, &g)?;
+        for ((mixture, _), value) in mixtures.iter().zip(&values) {
             assert!(
-                value <= *score,
+                value <= score,
                 "expectation({mixture}, {name}): expected a value at or below the score {score} \
                  of {name} in best(E.table(v)), observed {value}"
             );
         }
+        assert!(
+            values.contains(score),
+            "expectation of {name} under the 11 mixtures: expected the score {score} of {name} \
+             in best(E.table(v)) at one of them, observed {}",
+            show_values(&values)
+        );
     }
 
     let skipped = best(&by_outcome)?;

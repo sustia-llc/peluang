@@ -26,7 +26,7 @@ pub enum Error {
 
     /// `kernel::Kernel::new` or `decision::ValueTable::new` received data of
     /// the wrong length.
-    #[error("kernel data has length {found}, expected {expected}")]
+    #[error("data has length {found}, expected {expected}")]
     DataLength {
         /// `dom.card() * cod.card()` in `kernel::Kernel::new`,
         /// `scenarios * alternatives` in `decision::ValueTable::new`.
@@ -192,7 +192,7 @@ pub enum Error {
     /// length is not the cardinality of the object of the states, or
     /// `credal::CredalSet::table` a table whose count of scenarios is not
     /// that cardinality.
-    #[error("value slice has length {found}, expected {expected}")]
+    #[error("received {found} values or scenarios, expected {expected}")]
     ValueLength {
         /// The cardinality of the codomain, or of the object of the states.
         expected: usize,
