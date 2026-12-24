@@ -296,7 +296,7 @@ no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
   Def. 20.
 
 At `v0.5.18`, `THEOREM_MAP.md` has 221 rows that pair a Lean id with a Rust test.
-The crate has 486 tests with all features on.
+The crate has 491 tests with all features on.
 
 [![Mathlib classes and the main peluang declarations](docs/diagrams/lean-1-classes.svg)](docs/diagrams/lean-1-classes.svg)
 

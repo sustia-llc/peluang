@@ -38,6 +38,15 @@ git tag is the authoritative pin.
   weights.
 - The errors `EmptyCredalSet`, `EmptyTable` and `OptimismOutOfRange`.
 
+### Changed
+
+- `Error::DataLength` is also returned by `ValueTable::new`, and its text
+  is "data has length {found}, expected {expected}". `Error::ValueLength`
+  is also returned by `CredalSet::lower`, `upper` and `table`, and its text
+  is "received {found} values or scenarios, expected {expected}".
+  `Error::NegativeWeight`, `NotNormalized`, `NotAState` and `NotParallel`
+  are also returned by `CredalSet::new`.
+
 ## [0.5.17] - 2026-12-22
 
 ### Added

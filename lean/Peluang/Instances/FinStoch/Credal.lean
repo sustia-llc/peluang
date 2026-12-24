@@ -101,7 +101,8 @@ of finitely additive probability measures `μ`, described by the linear inequali
 `P(f) ≤ E_μ(f)` of a lower prevision `P`. The statement has `lowerExpect E g` defined as the
 least over the columns of `E`, and it is the least over the set; the page has the lower expected
 utility `E_P(g)` defined "by minimising `E_μ(g)` subject to the above constraints". The statement
-has values in `ℚ` on finite types; the page has real values. -/
+has a nonempty `J`, so its set has a state; the page's `M` can be empty, and `E_P` is then
+undefined. The statement has values in `ℚ` on finite types; the page has real values. -/
 theorem isLeast_expect_comp_lowerExpect [Nonempty J.carrier] (E : J ⟶ K) (g : K.carrier → ℚ) :
     IsLeast (Set.range fun w : 𝟙_ FinStoch ⟶ J => expect (w ≫ E) g) (lowerExpect E g) :=
   isLeast_expect_comp E g
@@ -114,8 +115,9 @@ convex set `M` of finitely additive probability measures `μ`, described by the 
 inequalities `P(f) ≤ E_μ(f)` of a lower prevision `P`. The statement has `upperExpect E g`
 defined as the greatest over the columns of `E`, and it is the greatest over the set; the page
 has the upper expected utility of `g` defined as `−E_P(−g)`, for the lower expected utility
-`E_P`, "by maximising `E_μ(g)` over the above constraints". The statement has values in `ℚ` on
-finite types; the page has real values. -/
+`E_P`, "by maximising `E_μ(g)` over the above constraints". The statement has a nonempty `J`, so
+its set has a state; the page's `M` can be empty, and `E_P` is then undefined. The statement has
+values in `ℚ` on finite types; the page has real values. -/
 theorem isGreatest_expect_comp_upperExpect [Nonempty J.carrier] (E : J ⟶ K)
     (g : K.carrier → ℚ) :
     IsGreatest (Set.range fun w : 𝟙_ FinStoch ⟶ J => expect (w ≫ E) g) (upperExpect E g) :=
@@ -240,7 +242,10 @@ theorem upperExpect_smul [Nonempty J.carrier] (E : J ⟶ K) {t : ℚ} (ht : 0 �
 /-- For a nonempty `J` and `E : J ⟶ K`, `lowerExpect E g` is `-upperExpect E (-g)` (Troffaes,
 arXiv:1807.03705 v1, the upper expected utility (p. 4)). The statement has a theorem on
 `lowerExpect E` and `upperExpect E`, each defined over the columns of `E`; the page has the upper
-expected utility of `g` defined as `−E_P(−g)`, for the lower expected utility `E_P`. -/
+expected utility of `g` defined as `−E_P(−g)`, for the lower expected utility `E_P`. The statement
+has the lower expectation of `g` as the negative of the upper expectation of `-g`; the page has
+the upper one as the negative of the lower one of `−g`. The statement has values in `ℚ` on finite
+types; the page has real values. -/
 theorem lowerExpect_eq_neg_upperExpect_neg [Nonempty J.carrier] (E : J ⟶ K)
     (g : K.carrier → ℚ) : lowerExpect E g = -upperExpect E (-g) := by
   refine le_antisymm (le_neg.2 (Finset.sup'_le _ _ fun j _ => ?_))

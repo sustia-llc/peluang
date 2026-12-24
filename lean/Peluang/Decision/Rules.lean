@@ -99,7 +99,8 @@ def hurwicz (α : ℚ) (v : N → A → ℚ) (a : A) : ℚ :=
 the equality of the two values of each alternative; the page has "For `α = 0` this reduces to the
 Wald criterion". The statement has a table `v : N → A → ℚ`, with the state first; the page has a
 matrix whose row is the choice of the player and whose column is the state of Nature. The
-statement has `hurwicz α` defined for each `α : ℚ`; the page has a constant `0 ≤ α ≤ 1`. -/
+statement has `hurwicz α` defined for each `α : ℚ`; the page has a constant `0 ≤ α ≤ 1`. The
+statement has values in `ℚ`; the page has real values. -/
 theorem hurwicz_zero (v : N → A → ℚ) (a : A) : hurwicz 0 v a = worst v a := by
   rw [hurwicz, zero_mul, zero_add, sub_zero, one_mul]
 
@@ -289,7 +290,8 @@ theorem maximisers_worst_milnorTable : maximisers (worst milnorTable) = {1} := b
 
 /-- On `milnorTable` and for `1 / 4 < α`, the set of the alternatives with the greatest
 `hurwicz α` is `{2}` (Milnor 1954, §1 (p. 2), printed page 50). The statement has `1 / 4 < α` and
-no upper bound on `α`; the page has "Hurwicz (for `α > 1/4`)", for a constant `0 ≤ α ≤ 1`. The
+no upper bound on `α`, for `α : ℚ`; the page has "Hurwicz (for `α > 1/4`)", for a real constant
+`0 ≤ α ≤ 1`. The
 statement has the set of the maximisers of `hurwicz α` equal to one alternative; the page has the
 row `(0 4 0 0)` as "the preferred row" under the Hurwicz criterion, and "Choose a row [or
 probability mixture of rows] for which `αA + (1−α)a` is maximized". The statement has the
