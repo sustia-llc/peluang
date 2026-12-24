@@ -6,6 +6,15 @@ git tag is the authoritative pin.
 
 ## [Unreleased]
 
+## [0.5.19] - 2026-12-24
+
+### Changed
+
+- `Cargo.lock` moves 13 packages: `tokio` to 1.55.0, `thiserror` and
+  `thiserror-impl` to 2.0.24, `anyhow` to 1.0.105, and `autocfg`,
+  `cpufeatures`, `getrandom`, `libc`, `pin-project-lite`, `r-efi`, `rand`,
+  `regex-syntax` and `syn`.
+
 ## [0.5.18] - 2026-12-23
 
 ### Added
@@ -1079,7 +1088,8 @@ git tag is the authoritative pin.
 - `CLAUDE.md` (build and gate commands, gotchas), `README.md`, `LICENSE`
   (MIT), `THIRD-PARTY.md`, `rust-toolchain.toml`.
 
-[Unreleased]: https://github.com/sustia-llc/peluang/compare/v0.5.18...HEAD
+[Unreleased]: https://github.com/sustia-llc/peluang/compare/v0.5.19...HEAD
+[0.5.19]: https://github.com/sustia-llc/peluang/compare/v0.5.18...v0.5.19
 [0.5.18]: https://github.com/sustia-llc/peluang/compare/v0.5.17...v0.5.18
 [0.5.17]: https://github.com/sustia-llc/peluang/compare/v0.5.16...v0.5.17
 [0.5.16]: https://github.com/sustia-llc/peluang/compare/v0.5.15...v0.5.16
