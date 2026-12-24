@@ -6,6 +6,49 @@ git tag is the authoritative pin.
 
 ## [Unreleased]
 
+## [0.5.20] - 2026-12-24
+
+### Added
+
+- `lean/Peluang/Diagram/BoxSides.lean`: in a pure bloom whose wires are in
+  `X ∪ Y ∪ Z`, if `Z` d-separates `X` and `Y`, each box has all its input
+  and output wires in `X ∪ Z` or all of them in `Y ∪ Z`
+  (arXiv:2207.05740v3, Lemma 29), with the form for a normalized diagram
+  and one box; the converse, for every diagram with `X` and `Y` disjoint;
+  the two as an `↔` on a pure bloom; `DSeparates.disjoint`.
+- `lean/Peluang/Independence/WireSets.lean`: `sel3W`, the selection of the
+  wires of a list in three `Finset`s, and `filterPos`, their positions;
+  `pairStep` and `posSelIso`;
+  `displaysCondIndepAsym_boxStep_sel3W_right` and
+  `displaysCondIndepAsym_boxStep_sel3W_left`, the steps of a box on the
+  side of `Y` and on the side of `X` (Lemma 30, proof, cases (ii) and (i)),
+  with `displaysCondIndepAsym_boxStep_sel3W_left_of_forall_mem` and the
+  forms of the two steps for any lists of wires;
+  `DisplaysCondIndepAsym.displaysCondIndepAt`, from `sel3W` to
+  `DisplaysCondIndepAt` at the positions `filterPos`.
+- `lean/Peluang/Diagram/Soundness.lean`:
+  `displaysCondIndepAsym_interpFrom_sel3W`, the decomposition (20) of the
+  proof of Lemma 30 for a list of boxes that are each on one side; Lemma 30
+  for `interp` of a pure bloom and for a morphism that is `Compatible` with
+  it, in a copy-discard category with conditionals.
+- `lean/Peluang/Diagram/OneBox.lean`: `oneBox`, the diagram with one box
+  from `[A]` to `[Z, X]`; in a Markov category its interpretation at `m`
+  displays `X ⊥ ∅ | A, Z` if and only if `m` has a conditional on `Z`, and
+  the direction from a conditional holds in a copy-discard category.
+- `lean/Peluang/Markov/CopyPair.lean` and
+  `lean/Peluang/Monoidal/WireList.lean`: `deterministic_copyPair`,
+  `copyPair_discard`, `braiding_hom_eq_copyPair` with the braiding followed
+  by each projection, and lemmas on `copyPair` with `projFst`, `projSnd`
+  and `tensorLeftComm`.
+- `tests/formalization_lean/soundness_tests.rs`: eight witnesses on `Exact`
+  weights, on `GsDiagram::d_separates`, `GsDiagram::interp`,
+  `is_cond_independent_asym` and `conditional`.
+
+### Changed
+
+- `THEOREM_MAP.md`: an anchor of arXiv:2207.05740v3 can carry a case or an
+  equation number of a proof.
+
 ## [0.5.19] - 2026-12-24
 
 ### Changed
@@ -1088,7 +1131,8 @@ git tag is the authoritative pin.
 - `CLAUDE.md` (build and gate commands, gotchas), `README.md`, `LICENSE`
   (MIT), `THIRD-PARTY.md`, `rust-toolchain.toml`.
 
-[Unreleased]: https://github.com/sustia-llc/peluang/compare/v0.5.19...HEAD
+[Unreleased]: https://github.com/sustia-llc/peluang/compare/v0.5.20...HEAD
+[0.5.20]: https://github.com/sustia-llc/peluang/compare/v0.5.19...v0.5.20
 [0.5.19]: https://github.com/sustia-llc/peluang/compare/v0.5.18...v0.5.19
 [0.5.18]: https://github.com/sustia-llc/peluang/compare/v0.5.17...v0.5.18
 [0.5.17]: https://github.com/sustia-llc/peluang/compare/v0.5.16...v0.5.17

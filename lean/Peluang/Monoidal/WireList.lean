@@ -225,6 +225,79 @@ theorem deterministic_comp_eqToHom {X Y Z : C} (f : X ⟶ Y) [hf : Deterministic
   rw [eqToHom_refl, Category.comp_id]
   exact hf
 
+-- WITNESS: none (step of displaysCondIndepAsym_boxStep_sel3W_right; witnessed through it)
+/-- For `x : V ⟶ P` and `y : V ⊗ X ⟶ Q` in a copy-discard category,
+`copyPair (projFst V X ≫ x) y = Δ[V] ▷ X ≫ (α_ V V X).hom ≫ (x ⊗ₘ y)`. -/
+theorem copyPair_projFst_comp {V X P Q : C} (x : V ⟶ P) (y : V ⊗ X ⟶ Q) :
+    copyPair (projFst V X ≫ x) y = Δ[V] ▷ X ≫ (α_ V V X).hom ≫ (x ⊗ₘ y) := by
+  have e : (projFst V X ≫ x) ⊗ₘ y = (projFst V X) ▷ (V ⊗ X) ≫ (x ⊗ₘ y) := by
+    rw [← tensorHom_id, tensorHom_comp_tensorHom, Category.id_comp]
+  unfold copyPair
+  rw [e]
+  unfold projFst
+  rw [reassoc_of% copy_comp_fst_whiskerRight]
+
+-- WITNESS: none (step of displaysCondIndepAsym_boxStep_sel3W_left; witnessed through it)
+/-- For objects `X`, `Y` of a copy-discard category, the braiding `(β_ X Y).hom` is the pairing of
+`projSnd X Y` and `projFst X Y`. -/
+theorem braiding_hom_eq_copyPair (X Y : C) :
+    (β_ X Y).hom = copyPair (projSnd X Y) (projFst X Y) := by
+  rw [← copyPair_comp_braiding, copyPair_projFst_projSnd, Category.id_comp]
+
+-- WITNESS: none (step of displaysCondIndepAsym_boxStep_sel3W_left; witnessed through it)
+/-- For objects `X`, `Y` of a copy-discard category,
+`(β_ X Y).hom ≫ projFst Y X = projSnd X Y`. -/
+theorem braiding_hom_comp_projFst (X Y : C) : (β_ X Y).hom ≫ projFst Y X = projSnd X Y := by
+  rw [braiding_hom_eq_copyPair, copyPair_comp_projFst]
+
+-- WITNESS: none (step of displaysCondIndepAsym_boxStep_sel3W_left; witnessed through it)
+/-- For objects `X`, `Y` of a copy-discard category,
+`(β_ X Y).hom ≫ projSnd Y X = projFst X Y`. -/
+theorem braiding_hom_comp_projSnd (X Y : C) : (β_ X Y).hom ≫ projSnd Y X = projFst X Y := by
+  rw [braiding_hom_eq_copyPair, copyPair_comp_projSnd]
+
+-- WITNESS: none (step of displaysCondIndepAsym_boxStep_sel3W_left; witnessed through it)
+/-- For `g : V ⟶ X`, `x : V ⟶ P` and `y : X ⊗ V ⟶ Q` in a copy-discard category,
+`copyPair g (𝟙 V) ≫ copyPair y (projSnd X V ≫ x) = copyPair (copyPair g (𝟙 V) ≫ y) x`. -/
+theorem copyPair_id_right_comp_copyPair_projSnd {V X P Q : C} (g : V ⟶ X) (x : V ⟶ P)
+    (y : X ⊗ V ⟶ Q) :
+    copyPair g (𝟙 V) ≫ copyPair y (projSnd X V ≫ x) = copyPair (copyPair g (𝟙 V) ≫ y) x := by
+  rw [← copyPair_comp_braiding (𝟙 V) g, Category.assoc, comp_copyPair (β_ V X).hom,
+    reassoc_of% braiding_hom_comp_projSnd, copyPair_id_comp_copyPair_projFst']
+  simp only [Category.assoc]
+
+-- WITNESS: none (step of displaysCondIndepAsym_interp_oneBox_iff; witnessed through it)
+/-- For `f : V ⟶ U`, `u : U ⟶ P` and `v : U ⟶ Q` in a copy-discard category,
+`copyPair (𝟙 V) f ≫ copyPair (projSnd V U ≫ u) (copyPair (projFst V U) (projSnd V U ≫ v))` equals
+`copyPair (𝟙 V) (f ≫ copyPair u v) ≫ (tensorLeftComm V P Q).hom`. -/
+@[reassoc]
+theorem copyPair_id_comp_copyPair_projSnd_projFst {V U P Q : C} (f : V ⟶ U) (u : U ⟶ P)
+    (v : U ⟶ Q) :
+    copyPair (𝟙 V) f ≫ copyPair (projSnd V U ≫ u) (copyPair (projFst V U) (projSnd V U ≫ v)) =
+      copyPair (𝟙 V) (f ≫ copyPair u v) ≫ (tensorLeftComm V P Q).hom := by
+  have h := copyPair_id_comp_copyPair_projFst f (𝟙 V) (projSnd V U ≫ copyPair u v)
+  rw [Category.comp_id, ← Category.assoc (copyPair (𝟙 V) f) (projSnd V U), copyPair_comp_projSnd,
+    comp_copyPair (projSnd V U) u v] at h
+  rw [← h, Category.assoc, copyPair_comp_tensorLeftComm]
+
+-- WITNESS: none (step of displaysCondIndepAsym_interp_oneBox_iff; witnessed through it)
+/-- For an isomorphism `w : T ≅ V ⊗ U` with `w.hom` deterministic, `f : V ⟶ U`, `u : U ⟶ P`,
+`v : U ⟶ Q` and `k : V ⊗ Q ⟶ R` in a copy-discard category, `copyPair (𝟙 V) f ≫ w.inv` followed
+by the pairing of `w.hom ≫ projSnd V U ≫ u` with the pairing of
+`copyPair (w.hom ≫ projFst V U) (w.hom ≫ projSnd V U ≫ v) ≫ k` and `ε[T]` equals
+`copyPair (𝟙 V) (f ≫ copyPair u v) ≫ (tensorLeftComm V P Q).hom ≫ P ◁ (k ≫ (ρ_ R).inv)`. -/
+theorem copyPair_id_comp_inv_comp_copyPair {V U T P Q R : C} (w : T ≅ V ⊗ U)
+    [Deterministic w.hom] (f : V ⟶ U) (u : U ⟶ P) (v : U ⟶ Q) (k : V ⊗ Q ⟶ R) :
+    (copyPair (𝟙 V) f ≫ w.inv) ≫ copyPair (w.hom ≫ projSnd V U ≫ u)
+        (copyPair (copyPair (w.hom ≫ projFst V U) (w.hom ≫ projSnd V U ≫ v) ≫ k) ε[T]) =
+      copyPair (𝟙 V) (f ≫ copyPair u v) ≫ (tensorLeftComm V P Q).hom ≫
+        P ◁ (k ≫ (ρ_ R).inv) := by
+  rw [copyPair_discard, Category.assoc (copyPair _ _) k,
+    ← copyPair_comp_whiskerLeft _ _ (k ≫ (ρ_ R).inv), ← comp_copyPair w.hom (projFst V U),
+    ← comp_copyPair w.hom (projSnd V U ≫ u)]
+  simp only [Category.assoc, Iso.inv_hom_id_assoc]
+  rw [copyPair_id_comp_copyPair_projSnd_projFst_assoc]
+
 /-! ### The selection at a list of positions of a list of wires -/
 
 section Wires

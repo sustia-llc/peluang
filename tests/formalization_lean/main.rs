@@ -21,4 +21,5 @@ mod prob_space_tests;
 mod reorder_tests;
 mod rollout_tests;
 mod semigraphoid_tests;
+mod soundness_tests;
 mod table_tests;

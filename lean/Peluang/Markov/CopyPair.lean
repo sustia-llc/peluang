@@ -215,6 +215,48 @@ theorem whiskerLeft_comp_copy_tensor_of_peel (A : C) {S S' : C} {j : S ⟶ S'} {
     _ = _ := by
       rw [copy_tensor, e2, Category.assoc, ← tensorμ_natural]
 
+/-- For deterministic `x : S ⟶ P` and `y : S ⟶ Q` in a copy-discard category `C`, `copyPair x y`
+is deterministic. -/
+instance deterministic_copyPair {S P Q : C} (x : S ⟶ P) (y : S ⟶ Q) [Deterministic x]
+    [Deterministic y] : Deterministic (copyPair x y) := by
+  unfold copyPair
+  infer_instance
+
+-- WITNESS: none (step of displaysCondIndepAsym_interp_oneBox_iff; witnessed through it)
+/-- For `x : S ⟶ P` in a copy-discard category `C`, `copyPair x ε[S] = x ≫ (ρ_ P).inv`. -/
+theorem copyPair_discard {S P : C} (x : S ⟶ P) : copyPair x ε[S] = x ≫ (ρ_ P).inv :=
+  comul_counit_hom x
+
+-- WITNESS: none (step of displaysCondIndepAsym_interp_oneBox_iff; witnessed through it)
+/-- For `w : V ⟶ Q ⊗ P` in a copy-discard category `C`, `copyPair (𝟙 V) w` followed by
+`(tensorLeftComm V Q P).hom` equals `copyPair w (𝟙 V) ≫ (α_ Q P V).hom ≫ Q ◁ (β_ P V).hom`. -/
+@[reassoc]
+theorem copyPair_id_comp_tensorLeftComm {V Q P : C} (w : V ⟶ Q ⊗ P) :
+    copyPair (𝟙 V) w ≫ (tensorLeftComm V Q P).hom =
+      copyPair w (𝟙 V) ≫ (α_ Q P V).hom ≫ Q ◁ (β_ P V).hom := by
+  rw [← copyPair_comp_braiding (𝟙 V) w, tensorLeftComm_hom,
+    BraidedCategory.braiding_tensor_right_hom]
+  simp only [Category.assoc, Iso.inv_hom_id_assoc, ← whiskerLeft_comp,
+    SymmetricCategory.symmetry, whiskerLeft_id, Category.comp_id]
+
+-- WITNESS: none (step of displaysCondIndepAsym_interp_oneBox_iff; witnessed through it)
+/-- For an isomorphism `s : V ≅ A` with `s.hom` deterministic, `n : A ⟶ R` and `t : R ⟶ R'` in a
+copy-discard category `C`,
+`copyPair ((s.hom ≫ n) ≫ t) (𝟙 V) = s.hom ≫ Δ[A] ≫ n ▷ A ≫ R ◁ s.inv ≫ t ▷ V`. -/
+theorem copyPair_iso_hom_comp_id {V A R R' : C} (s : V ≅ A) [Deterministic s.hom] (n : A ⟶ R)
+    (t : R ⟶ R') :
+    copyPair ((s.hom ≫ n) ≫ t) (𝟙 V) = s.hom ≫ Δ[A] ≫ n ▷ A ≫ R ◁ s.inv ≫ t ▷ V := by
+  have e : Δ[A] ≫ n ▷ A = copyPair n (𝟙 A) := by rw [copyPair, tensorHom_id]
+  rw [reassoc_of% e, copyPair_comp_whiskerLeft_assoc, copyPair_comp_whiskerRight, comp_copyPair,
+    Category.id_comp, Iso.hom_inv_id, Category.assoc]
+
+-- WITNESS: none (step of displaysCondIndepAsym_interp_oneBox_iff; witnessed through it)
+/-- For `k : A ⟶ R` in a copy-discard category `C`,
+`Δ[A] ≫ k ▷ A ≫ R ◁ ε[A] ≫ (ρ_ R).hom = k`. -/
+theorem copy_whiskerRight_comp_fst {A R : C} (k : A ⟶ R) :
+    Δ[A] ≫ k ▷ A ≫ R ◁ ε[A] ≫ (ρ_ R).hom = k := by
+  rw [← whisker_exchange_assoc, comul_counit_assoc, rightUnitor_naturality, Iso.inv_hom_id_assoc]
+
 end CopyDiscardCategory
 
 end CategoryTheory

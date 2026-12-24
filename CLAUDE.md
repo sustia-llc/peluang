@@ -167,18 +167,20 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
 - Lean/Mathlib move together as a pair, pinned in `lean/lean-toolchain`,
   `lean/lakefile.lean` and `lean/lake-manifest.json`; never `lake update`.
 - Anchors cite Fritz 2020 (arXiv:1908.07021) by definition/theorem number,
-  and Fritz–Klingler 2022 (arXiv:2207.05740 v3) by definition/remark/
-  corollary number with its PDF page (`Def. 20, Remark 21 (p. 24)`).
+  and Fritz–Klingler 2022 (arXiv:2207.05740 v3) by definition/lemma/
+  proposition/remark/example/corollary number with its PDF page
+  (`Def. 20, Remark 21 (p. 24)`); the number can carry "proof", a case or
+  an equation number of the proof, or a footnote number
+  (`Lemma 30, proof, (20) (p. 32)`).
   Milnor, "Games against Nature", and Radner–Marschak, "Note on Some
   Proposed Decision Criteria", two chapters of one volume, are cited by
   section or equation number with the page of a file of the two chapters,
   which is the printed page minus 48 (`Milnor 1954, §1 (p. 2)`,
   `Radner–Marschak 1954, eq. (3) (p. 14), (p. 15)`); a docstring that cites
-  one of
-  them also gives the printed page. Peng (arXiv:1002.4546 v1) is cited by
-  definition number with its PDF page (`Def. 1.1 (iii) (p. 10)`), and
-  Troffaes (arXiv:1807.03705 v1) by equation or section number with its PDF
-  page (`eq. (6) (p. 5)`); an item of it with no number is named
+  one of them also gives the printed page. Peng (arXiv:1002.4546 v1) is
+  cited by definition number with its PDF page (`Def. 1.1 (iii) (p. 10)`),
+  and Troffaes (arXiv:1807.03705 v1) by equation or section number with
+  its PDF page (`eq. (6) (p. 5)`); an item of it with no number is named
   (`the lower and upper expected utility (p. 4)`).
   A `THEOREM_MAP.md` row that cites no paper has the anchor cell
   `no paper anchor`.
