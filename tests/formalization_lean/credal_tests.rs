@@ -12,9 +12,10 @@
 //! constants `47/20`, `-3` and `0`, and the table by outcome whose
 //! alternatives are `J1` to `J6`. The inputs of `credalTable_expectAt` are
 //! the kernel of `rollout::table` on the two models and the four policies of
-//! `fixtures`, the values `prefs`, and the kernel and the credal set of the
-//! states `(1/3, 2/3)` and `(3/4, 1/4)` of the object of the models. Each has
-//! a control that gives the other answer.
+//! `fixtures`, the values `prefs`, the kernel and the credal set of the
+//! states `(1/3, 2/3)` and `(3/4, 1/4)` of the object of the models, and the
+//! kernel of the two states exchanged. Each has a control that gives the
+//! other answer.
 
 use peluang::credal::CredalSet;
 use peluang::decision::{ValueTable, best, max_regret, worst};
