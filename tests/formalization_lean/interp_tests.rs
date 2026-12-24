@@ -20,7 +20,7 @@ use crate::fixtures::{assert_differs, assert_kernel, lit, r, show};
 
 /// Box `0` from the global input `A = 0` to `U = 1`, `V = 2` and box `1` from
 /// `U` to `W = 3`, with the global outputs `[A, U, V, W]`.
-fn two_box() -> GsDiagram {
+pub(super) fn two_box() -> GsDiagram {
     GsDiagram {
         wires: (0..4).collect(),
         boxes: [0, 1].into(),
@@ -55,12 +55,12 @@ fn two_box_kernels() -> Result<Vec<Kernel<Exact>>> {
 }
 
 /// The objects with one factor of each of `cards`.
-fn objects(cards: &[usize]) -> Vec<FinObj> {
+pub(super) fn objects(cards: &[usize]) -> Vec<FinObj> {
     cards.iter().copied().map(FinObj::new).collect()
 }
 
 /// The tensor of the objects of `wires`, in list order.
-fn tensor_over(objects: &[FinObj], wires: &[usize]) -> Result<FinObj> {
+pub(super) fn tensor_over(objects: &[FinObj], wires: &[usize]) -> Result<FinObj> {
     wires.iter().try_fold(FinObj::unit(), |object, &wire| {
         object.tensor(&objects[wire])
     })
@@ -69,7 +69,7 @@ fn tensor_over(objects: &[FinObj], wires: &[usize]) -> Result<FinObj> {
 /// A kernel for each box `b` of `d`, whose column at input `x` has at output
 /// `y` a weight in the ratio `1 + (x + 1 + b) · y`; panics when two columns of
 /// one kernel are equal.
-fn graded_kernels(d: &GsDiagram, objects: &[FinObj]) -> Result<Vec<Kernel<Exact>>> {
+pub(super) fn graded_kernels(d: &GsDiagram, objects: &[FinObj]) -> Result<Vec<Kernel<Exact>>> {
     (0..d.inp.len())
         .map(|b| {
             let dom = tensor_over(objects, &d.inp[b])?;
@@ -156,7 +156,7 @@ fn with_box_ids_reversed(d: &GsDiagram) -> GsDiagram {
 
 /// The boxes `boxes` of `d`, with the wires that they make from `d.ins` as
 /// wires and as global outputs.
-fn initial(d: &GsDiagram, boxes: &[usize]) -> GsDiagram {
+pub(super) fn initial(d: &GsDiagram, boxes: &[usize]) -> GsDiagram {
     let state = state_after(d, boxes);
     GsDiagram {
         wires: state.iter().copied().collect(),
@@ -186,7 +186,7 @@ fn sorted(mut list: Vec<usize>) -> Vec<usize> {
 }
 
 /// A diagram, the objects of its wires and the kernels of its boxes.
-type Model = (GsDiagram, Vec<FinObj>, Vec<Kernel<Exact>>);
+pub(super) type Model = (GsDiagram, Vec<FinObj>, Vec<Kernel<Exact>>);
 
 /// The 12 DAG models of at most 3 wires, on wires of 2, 3 and 2 states, and
 /// `two_box`.

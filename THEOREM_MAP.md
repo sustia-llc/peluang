@@ -36,7 +36,8 @@ sentence after it", `Cho–Jacobs Example N.M`
 `arXiv:2401.14669v3 Def./Prop. N.M`, which can carry a part number in
 parentheses, or `eq. (N.M)`,
 `arXiv:2207.05740v3 Def./Lemma/Prop./Remark/Example/Corollary N`, which can
-carry "proof" or a footnote number,
+carry "proof", a case or an equation number of the proof, or a footnote
+number,
 `arXiv:1002.4546 v1, Def. N.M`, which can carry a part number in
 parentheses,
 `arXiv:1807.03705 v1, eq. (N)` or `§N.M`, or the name of an item with no
@@ -278,3 +279,11 @@ of the environment of its probe, which imports `Peluang` and `PeluangLint`.
 | Decision.maximisers_hurwicz_milnorTable | tests/formalization_lean/decision_tests.rs::witness_maximisers_hurwicz_milnor_table | Milnor 1954, §1 (p. 2) |
 | Decision.maximisers_hurwicz_quarter_milnorTable | tests/formalization_lean/decision_tests.rs::witness_maximisers_hurwicz_quarter_milnor_table | no paper anchor |
 | Decision.minimisers_maxRegret_milnorTable | tests/formalization_lean/decision_tests.rs::witness_minimisers_max_regret_milnor_table | Milnor 1954, §1 (p. 2) |
+| CategoryTheory.GsDiagram.IsPureBloom.ports_subset_of_dSeparates | tests/formalization_lean/soundness_tests.rs::witness_is_pure_bloom_ports_subset_of_d_separates | arXiv:2207.05740v3 Lemma 29 (p. 30) |
+| CategoryTheory.GsDiagram.dSeparates_of_ports_subset | tests/formalization_lean/soundness_tests.rs::witness_d_separates_of_ports_subset | no paper anchor |
+| CategoryTheory.CopyDiscardCategory.displaysCondIndepAsym_boxStep_sel3W_right | tests/formalization_lean/soundness_tests.rs::witness_displays_cond_indep_asym_box_step_sel3w_right | arXiv:2207.05740v3 Lemma 30, proof, case (ii) (p. 34) |
+| CategoryTheory.CopyDiscardCategory.displaysCondIndepAsym_boxStep_sel3W_left | tests/formalization_lean/soundness_tests.rs::witness_displays_cond_indep_asym_box_step_sel3w_left | arXiv:2207.05740v3 Lemma 30, proof, case (i) (p. 33), (p. 34) |
+| CategoryTheory.GsDiagram.displaysCondIndepAsym_interpFrom_sel3W | tests/formalization_lean/soundness_tests.rs::witness_displays_cond_indep_asym_interp_from_sel3w | arXiv:2207.05740v3 Lemma 30, proof, (20) (p. 32) |
+| CategoryTheory.GsDiagram.IsPureBloom.displaysCondIndepAsym_interp | tests/formalization_lean/soundness_tests.rs::witness_is_pure_bloom_displays_cond_indep_asym_interp | arXiv:2207.05740v3 Lemma 30 (p. 31) |
+| CategoryTheory.GsDiagram.Compatible.displaysCondIndepAt_of_dSeparates | tests/formalization_lean/soundness_tests.rs::witness_compatible_displays_cond_indep_at_of_d_separates | arXiv:2207.05740v3 Lemma 30 (p. 31) |
+| CategoryTheory.MarkovCategory.displaysCondIndepAsym_interp_oneBox_iff | tests/formalization_lean/soundness_tests.rs::witness_displays_cond_indep_asym_interp_one_box_iff | no paper anchor |
