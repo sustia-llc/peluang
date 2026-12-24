@@ -12,7 +12,7 @@ arXiv:1908.07021. Citations use definition and theorem numbers. A row of
 
 ## Results
 
-Release `v0.5.19` proves these statements under `lean/Peluang/`. The proofs have
+Release `v0.5.20` proves these statements under `lean/Peluang/`. The proofs have
 no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
 `Quot.sound`.
 
@@ -294,9 +294,25 @@ no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
   and any copy-discard category). The outputs of a step are independent of
   the older wires given the wires that the step reads, in the sense of
   Def. 20.
+- In a pure bloom whose wires are in `X ∪ Y ∪ Z`, if `Z` d-separates `X` and
+  `Y`, each box has all its input and output wires in `X ∪ Z` or all of
+  them in `Y ∪ Z` (arXiv:2207.05740v3, Lemma 29). In any diagram with `X`
+  and `Y` disjoint, the converse holds. If also `Z` is disjoint from `X`
+  and from `Y` and the global inputs are in `Y ∪ Z`, then in a copy-discard
+  category with conditionals the interpretation of the pure bloom displays
+  `X ⊥ Y | Z` in the sense of Def. 20, with the factors in the order `X`,
+  `Z`, `Y`, and so does each morphism that is `Compatible` with it
+  (Lemma 30). A step that reads and makes wires of `Y ∪ Z` keeps
+  `X ⊥ Y | Z` in any copy-discard category, and with conditionals so does a
+  step that reads and makes wires of `X ∪ Z` (the two cases of the proof).
+  From wires of `Y ∪ Z`, the wires made by any list of boxes that each have
+  their wires in `X ∪ Z` or in `Y ∪ Z` display `X ⊥ Y | Z` ((20) of the
+  proof). On `oneBox`, the diagram with one box from `[A]` to `[Z, X]`, in
+  a Markov category, the interpretation displays `X ⊥ ∅ | A, Z` if and only
+  if the morphism of the box has a conditional on `Z`.
 
-At `v0.5.19`, `THEOREM_MAP.md` has 221 rows that pair a Lean id with a Rust test.
-The crate has 492 tests with all features on.
+At `v0.5.20`, `THEOREM_MAP.md` has 229 rows that pair a Lean id with a Rust test.
+The crate has 500 tests with all features on.
 
 [![Mathlib classes and the main peluang declarations](docs/diagrams/lean-1-classes.svg)](docs/diagrams/lean-1-classes.svg)
 
