@@ -13,6 +13,7 @@ public import Peluang.BayesianInverse
 public import Peluang.Causal
 public import Peluang.Conditional
 public import Peluang.Conditional.Snd
+public import Peluang.Decision.Rules
 public import Peluang.Deterministic.Lemmas
 public import Peluang.Deterministic.Wide
 public import Peluang.Diagram.Basic
@@ -31,6 +32,7 @@ public import Peluang.Instances.FinStoch.Basic
 public import Peluang.Instances.FinStoch.BayesFilter
 public import Peluang.Instances.FinStoch.BayesianInverse
 public import Peluang.Instances.FinStoch.Conditional
+public import Peluang.Instances.FinStoch.Credal
 public import Peluang.Instances.FinStoch.Deterministic
 public import Peluang.Instances.FinStoch.Expectation
 public import Peluang.Instances.FinStoch.Independence

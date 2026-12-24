@@ -1,6 +1,7 @@
 //! Error type returned by every fallible function in the crate.
 
 use crate::finset::FinObj;
+use crate::prob::Exact;
 
 /// Failure of a crate operation; `law` names the violated axiom as the
 /// verifier's identifier string.
@@ -23,29 +24,34 @@ pub enum Error {
         source: tokio_rayon::rayon::ThreadPoolBuildError,
     },
 
-    /// `kernel::Kernel::new` received data of the wrong length.
-    #[error("kernel data has length {found}, expected {expected}")]
+    /// `kernel::Kernel::new` or `decision::ValueTable::new` received data of
+    /// the wrong length.
+    #[error("data has length {found}, expected {expected}")]
     DataLength {
-        /// `dom.card() * cod.card()`.
+        /// `dom.card() * cod.card()` in `kernel::Kernel::new`,
+        /// `scenarios * alternatives` in `decision::ValueTable::new`.
         expected: usize,
         /// The length received.
         found: usize,
     },
 
-    /// `kernel::Kernel::new` received an entry that fails `Prob::is_nonneg`.
+    /// `kernel::Kernel::new` received an entry, or `credal::CredalSet::new`
+    /// a state with an entry, that fails `Prob::is_nonneg`.
     #[error("kernel weight at input {input}, output {output} fails is_nonneg")]
     NegativeWeight {
-        /// The input index of the entry.
+        /// The input index of the entry; in `credal::CredalSet::new`, the
+        /// index of the state in the list.
         input: usize,
         /// The output index of the entry.
         output: usize,
     },
 
-    /// `kernel::Kernel::new` received a column that fails
-    /// `Prob::is_normalized`.
+    /// `kernel::Kernel::new` received a column, or `credal::CredalSet::new`
+    /// a state with a column, that fails `Prob::is_normalized`.
     #[error("kernel column of input {input} fails is_normalized")]
     NotNormalized {
-        /// The input index of the column.
+        /// The input index of the column; in `credal::CredalSet::new`, the
+        /// index of the state in the list.
         input: usize,
     },
 
@@ -59,22 +65,25 @@ pub enum Error {
     },
 
     /// Two morphisms compared as parallel whose domains or codomains differ.
-    /// `kernel::Kernel::from_states` returns it for a state whose codomain
-    /// is not the codomain given, and `rollout::table` for an observation
-    /// kernel whose codomain is not the object of outcomes.
+    /// `kernel::Kernel::from_states` and `credal::CredalSet::new` return it
+    /// for a state whose codomain is not the codomain given, and
+    /// `rollout::table` for an observation kernel whose codomain is not the
+    /// object of outcomes.
     #[error("not parallel: {:?} → {:?} and {:?} → {:?}", .fst.0, .fst.1, .snd.0, .snd.1)]
     NotParallel {
         /// The domain and codomain of the first morphism: of `f` in
         /// `almost_sure::as_equal`, of `psi ≫ f` in
         /// `prob_space::is_state_preserving`, of the state in
-        /// `kernel::Kernel::from_states`; in `rollout::table`,
-        /// `FinObj::unit()` and the codomain of the observation kernel.
+        /// `kernel::Kernel::from_states` and in `credal::CredalSet::new`; in
+        /// `rollout::table`, `FinObj::unit()` and the codomain of the
+        /// observation kernel.
         fst: Box<(FinObj, FinObj)>,
         /// The domain and codomain of the second morphism: of `g` in
         /// `almost_sure::as_equal`, of `phi` in
         /// `prob_space::is_state_preserving`; `FinObj::unit()` and the
-        /// codomain given in `kernel::Kernel::from_states`, `FinObj::unit()`
-        /// and the object of outcomes in `rollout::table`.
+        /// codomain given in `kernel::Kernel::from_states` and in
+        /// `credal::CredalSet::new`, `FinObj::unit()` and the object of
+        /// outcomes in `rollout::table`.
         snd: Box<(FinObj, FinObj)>,
     },
 
@@ -92,8 +101,9 @@ pub enum Error {
     /// `bayes::bayesian_inverse` received a `p`, or `prob_space::coupling`,
     /// `prob_space::is_state_preserving` or
     /// `independence::is_cond_independent_state` a `psi`, or
-    /// `kernel::Kernel::from_states` a state, or `rollout::table` a start
-    /// state, or `filter::step` a `prior`, whose domain is not the unit object.
+    /// `kernel::Kernel::from_states` or `credal::CredalSet::new` a state, or
+    /// `rollout::table` a start state, or `filter::step` a `prior`, whose
+    /// domain is not the unit object.
     #[error("domain {domain:?} is not the unit object")]
     NotAState {
         /// The domain of that kernel.
@@ -177,12 +187,17 @@ pub enum Error {
     },
 
     /// `expectation::expectation` received a value slice whose length is not
-    /// the cardinality of the codomain of the kernel.
-    #[error("value slice has length {found}, expected {expected}")]
+    /// the cardinality of the codomain of the kernel, or
+    /// `credal::CredalSet::lower` or `credal::CredalSet::upper` one whose
+    /// length is not the cardinality of the object of the states, or
+    /// `credal::CredalSet::table` a table whose count of scenarios is not
+    /// that cardinality.
+    #[error("received {found} values or scenarios, expected {expected}")]
     ValueLength {
-        /// The cardinality of the codomain.
+        /// The cardinality of the codomain, or of the object of the states.
         expected: usize,
-        /// The length received.
+        /// The length received; in `credal::CredalSet::table`, the count of
+        /// scenarios received.
         found: usize,
     },
 
@@ -366,6 +381,27 @@ pub enum Error {
     NotABoxOrder {
         /// The list received.
         order: Vec<usize>,
+    },
+
+    /// `credal::CredalSet::new` received an empty list of states.
+    #[error("the list of states of a credal set is empty")]
+    EmptyCredalSet,
+
+    /// `decision::ValueTable::new` received a count of scenarios or a count
+    /// of alternatives that is 0.
+    #[error("a table of {scenarios} scenarios by {alternatives} alternatives holds no value")]
+    EmptyTable {
+        /// The count of scenarios received.
+        scenarios: usize,
+        /// The count of alternatives received.
+        alternatives: usize,
+    },
+
+    /// `decision::hurwicz` received an `optimism` below 0 or above 1.
+    #[error("optimism {optimism} is not in [0, 1]")]
+    OptimismOutOfRange {
+        /// The `optimism` received.
+        optimism: Exact,
     },
 }
 

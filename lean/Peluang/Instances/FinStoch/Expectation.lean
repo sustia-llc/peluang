@@ -4,6 +4,7 @@ Released under the MIT license as described in the file LICENSE.
 -/
 module
 
+public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Data.NNRat.BigOperators
 public import Peluang.Instances.FinStoch.Table
@@ -21,6 +22,11 @@ public import Peluang.Instances.FinStoch.Table
 
 * `FinStoch.expectAt_comp` - the expectation under a composite.
 * `FinStoch.expectAt_ofFun` - the expectation under `Hom.ofFun f`.
+* `FinStoch.expectAt_id`, `FinStoch.expectAt_mono`, `FinStoch.expectAt_const`,
+  `FinStoch.expectAt_add`, `FinStoch.expectAt_smul`, `FinStoch.expectAt_neg` - the expectation
+  under a column of `𝟙 X` is the value of the function, and the expectation under a column of
+  `f : X ⟶ Y` is monotone in the function, preserves constants, and commutes with the sum, with
+  the multiplication by `t : ℚ` and with the negation.
 * `FinStoch.expect_point_comp_table` - the expectation under a column of `table`.
 * `FinStoch.expect_comp` - the expectation under `w ≫ T`, for a state `w`, is the sum of the
   expectations under the columns of `T` with the weights of `w`.
@@ -67,6 +73,42 @@ theorem expectAt_ofFun (f : X.carrier → Y.carrier) (c : Y.carrier → ℚ) (x 
   · intro y _ hy
     simp [Ne.symm hy]
   · simp
+
+-- WITNESS: none (step of lowerExpect_id; witnessed through it)
+/-- The expectation of `c` under the column of `𝟙 X` at `x` is `c x`. -/
+theorem expectAt_id (c : X.carrier → ℚ) : expectAt (𝟙 X) c = c :=
+  funext (expectAt_ofFun id c)
+
+/-- For `c ≤ d`, the expectation of `c` under the column of `f` at `x` is at most that of
+`d`. -/
+theorem expectAt_mono (f : X ⟶ Y) {c d : Y.carrier → ℚ} (h : c ≤ d) (x : X.carrier) :
+    expectAt f c x ≤ expectAt f d x :=
+  Finset.sum_le_sum fun y _ => mul_le_mul_of_nonneg_left (h y) (NNRat.coe_nonneg _)
+
+/-- The expectation of the constant function with value `a` under the column of `f` at `x` is
+`a`. -/
+theorem expectAt_const (f : X ⟶ Y) (a : ℚ) (x : X.carrier) : expectAt f (fun _ => a) x = a := by
+  have hf : ∑ y, (f.mass x y : ℚ) = 1 := by exact_mod_cast f.sum_one x
+  rw [expectAt, ← Finset.sum_mul, hf, one_mul]
+
+/-- The expectation of `c + d` under the column of `f` at `x` is the sum of the expectations of
+`c` and of `d`. -/
+theorem expectAt_add (f : X ⟶ Y) (c d : Y.carrier → ℚ) (x : X.carrier) :
+    expectAt f (c + d) x = expectAt f c x + expectAt f d x := by
+  simp only [expectAt, Pi.add_apply, mul_add, Finset.sum_add_distrib]
+
+/-- The expectation of `t • c` under the column of `f` at `x` is `t` times the expectation of
+`c`. -/
+theorem expectAt_smul (f : X ⟶ Y) (t : ℚ) (c : Y.carrier → ℚ) (x : X.carrier) :
+    expectAt f (t • c) x = t * expectAt f c x := by
+  simp only [expectAt, Pi.smul_apply, smul_eq_mul, Finset.mul_sum, mul_left_comm]
+
+-- WITNESS: none (step of lowerExpect_eq_neg_upperExpect_neg; witnessed through it)
+/-- The expectation of `-c` under the column of `f` at `x` is the negative of the expectation of
+`c`. -/
+theorem expectAt_neg (f : X ⟶ Y) (c : Y.carrier → ℚ) (x : X.carrier) :
+    expectAt f (-c) x = -expectAt f c x := by
+  simp only [expectAt, Pi.neg_apply, mul_neg, Finset.sum_neg_distrib]
 
 -- WITNESS: none (step of expect_comp; witnessed through it)
 /-- The expectation of `c` under the state `point k ≫ T` is the expectation of `c` under the

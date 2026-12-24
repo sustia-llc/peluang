@@ -6,6 +6,47 @@ git tag is the authoritative pin.
 
 ## [Unreleased]
 
+## [0.5.18] - 2026-12-23
+
+### Added
+
+- `lean/Peluang/Instances/FinStoch/Expectation.lean`: `expectAt_add`,
+  `expectAt_smul`, `expectAt_mono` and `expectAt_const`, with `expectAt_id`
+  and `expectAt_neg`.
+- `lean/Peluang/Instances/FinStoch/Credal.lean`: `lowerExpect` and
+  `upperExpect`, the least and the greatest expectation under a column of
+  `E : J ⟶ K`; they are the least and the greatest expectation over the
+  states `w ≫ E` (arXiv:1807.03705 v1, p. 4), and lie between the least
+  and the greatest value of the function; `upperExpect E` is monotone,
+  preserves constants, is sub-additive and commutes with the multiplication
+  by `t ≥ 0` (arXiv:1002.4546 v1, Def. 1.1), and `lowerExpect E g` is
+  `-upperExpect E (-g)`; `credalExample`, with a strict lower bound and a
+  strict sub-additivity on it; `credalTable`, with the least and the
+  greatest expectation and the greatest regret of an alternative over the
+  states `w ≫ E`, and `credalTable_expectAt`.
+- `lean/Peluang/Decision/Rules.lean`: `worst`, `best`, `hurwicz`, `regret`,
+  `maxRegret`, `maximisers` and `minimisers` on a table `N → A → ℚ`;
+  `hurwicz_zero`, `hurwicz_one` and the two bounds of `hurwicz`;
+  `regret_nonneg` and `exists_regret_eq_zero`;
+  `inf'_sub_sup'_eq_neg_maxRegret`; the membership and the nonemptiness of
+  `maximisers` and `minimisers`; `milnorTable`, the table of the example of
+  Milnor, "Games against Nature", §1, with the maximisers of `worst` and of
+  `hurwicz α` and the minimisers of `maxRegret` on it.
+- `decision::ValueTable`, `decision::worst`, `best`, `hurwicz`, `regret`,
+  `max_regret`, `maximisers` and `minimisers`, on `Exact` values.
+- `credal::CredalSet`, with `lower`, `upper` and `table`, on `Exact`
+  weights.
+- The errors `EmptyCredalSet`, `EmptyTable` and `OptimismOutOfRange`.
+
+### Changed
+
+- `Error::DataLength` is also returned by `ValueTable::new`, and its text
+  is "data has length {found}, expected {expected}". `Error::ValueLength`
+  is also returned by `CredalSet::lower`, `upper` and `table`, and its text
+  is "received {found} values or scenarios, expected {expected}".
+  `Error::NegativeWeight`, `NotNormalized`, `NotAState` and `NotParallel`
+  are also returned by `CredalSet::new`.
+
 ## [0.5.17] - 2026-12-22
 
 ### Added
@@ -1038,7 +1079,10 @@ git tag is the authoritative pin.
 - `CLAUDE.md` (build and gate commands, gotchas), `README.md`, `LICENSE`
   (MIT), `THIRD-PARTY.md`, `rust-toolchain.toml`.
 
-[Unreleased]: https://github.com/sustia-llc/peluang/compare/v0.5.15...HEAD
+[Unreleased]: https://github.com/sustia-llc/peluang/compare/v0.5.18...HEAD
+[0.5.18]: https://github.com/sustia-llc/peluang/compare/v0.5.17...v0.5.18
+[0.5.17]: https://github.com/sustia-llc/peluang/compare/v0.5.16...v0.5.17
+[0.5.16]: https://github.com/sustia-llc/peluang/compare/v0.5.15...v0.5.16
 [0.5.15]: https://github.com/sustia-llc/peluang/compare/v0.5.14...v0.5.15
 [0.5.14]: https://github.com/sustia-llc/peluang/compare/v0.5.13...v0.5.14
 [0.5.13]: https://github.com/sustia-llc/peluang/compare/v0.5.12...v0.5.13

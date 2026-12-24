@@ -45,6 +45,28 @@ example (f : X.carrier → Y.carrier) (c : Y.carrier → ℚ) (x : X.carrier) :
 example (k : K.carrier) (c : K.carrier → ℚ) : expect (point k) c = c k :=
   expectAt_ofFun (X := 𝟙_ FinStoch) (fun _ => k) c PUnit.unit
 
+example (c : X.carrier → ℚ) : expectAt (𝟙 X) c = c :=
+  expectAt_id c
+
+example (f : X ⟶ Y) {c d : Y.carrier → ℚ} (h : c ≤ d) (x : X.carrier) :
+    expectAt f c x ≤ expectAt f d x :=
+  expectAt_mono f h x
+
+example (f : X ⟶ Y) (a : ℚ) (x : X.carrier) : expectAt f (fun _ => a) x = a :=
+  expectAt_const f a x
+
+example (f : X ⟶ Y) (c d : Y.carrier → ℚ) (x : X.carrier) :
+    expectAt f (c + d) x = expectAt f c x + expectAt f d x :=
+  expectAt_add f c d x
+
+example (f : X ⟶ Y) (t : ℚ) (c : Y.carrier → ℚ) (x : X.carrier) :
+    expectAt f (t • c) x = t * expectAt f c x :=
+  expectAt_smul f t c x
+
+example (f : X ⟶ Y) (c : Y.carrier → ℚ) (x : X.carrier) :
+    expectAt f (-c) x = -expectAt f c x :=
+  expectAt_neg f c x
+
 example (k : K.carrier) (T : K ⟶ O) (c : O.carrier → ℚ) :
     expect (point k ≫ T) c = expectAt T c k :=
   expect_point_comp k T c

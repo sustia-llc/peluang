@@ -12,7 +12,7 @@ arXiv:1908.07021. Citations use definition and theorem numbers. A row of
 
 ## Results
 
-Release `v0.5.17` proves these statements under `lean/Peluang/`. The proofs have
+Release `v0.5.18` proves these statements under `lean/Peluang/`. The proofs have
 no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
 `Quot.sound`.
 
@@ -198,7 +198,47 @@ no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
   mixture `w ≫ T` is the sum of the expectations under the columns of `T`
   with the weights of `w`. For a nonempty `K` and `T : K ⟶ O`, the least and
   the greatest expectation under `w ≫ T`, over all states `w` of `K`, are the
-  least and the greatest expectation under a column of `T`.
+  least and the greatest expectation under a column of `T`. The expectation
+  under a column of `f` is additive in `c`, commutes with the multiplication
+  by `t : ℚ`, is monotone in `c`, and is `a` on the constant `a`.
+- In FinStoch, a morphism `E : J ⟶ K` from a nonempty `J` gives the set of
+  the states `w ≫ E` of `K`, the mixtures of its columns. `lowerExpect E g`
+  and `upperExpect E g` are the least and the greatest expectation of
+  `g : K.carrier → ℚ` under a column of `E`, and they are the least and the
+  greatest expectation over that set (the lower and upper expected utility
+  of Troffaes, arXiv:1807.03705 v1, p. 4, for a set given by finitely many
+  states and not by constraints). They lie between the least and the
+  greatest value of `g`. `lowerExpect (𝟙 K) g` is the least value of `g`,
+  and on the two-state set of Troffaes's example the lower expectation of
+  one `g` is greater than its least value. `upperExpect E` is monotone,
+  preserves constants, is sub-additive and commutes with the multiplication
+  by `t ≥ 0` (the four properties of Peng, arXiv:1002.4546 v1, Def. 1.1,
+  for this one functional); on the example it is not additive.
+  `lowerExpect E g` is `-upperExpect E (-g)`.
+- `Decision.worst`, `best`, `hurwicz α`, `regret` and `maxRegret` are values
+  of an alternative on a table `v : N → A → ℚ` by state and alternative, and
+  `maximisers s` and `minimisers s` are the `Finset`s of the alternatives
+  with the greatest and with the least value of `s`. `worst`, `hurwicz α`
+  and `maxRegret` are the values of the Wald, Hurwicz and Savage criteria of
+  Milnor, "Games against Nature", §1, and `regret` is that of Radner and
+  Marschak, "Note on Some Proposed Decision Criteria", eq. (3); no
+  statement is about a mixture of alternatives. `hurwicz 0` is `worst` and
+  `hurwicz 1` is `best`; `worst v a ≤ hurwicz α v a` for `0 ≤ α`, and
+  `hurwicz α v a ≤ best v a` for `α ≤ 1`. A regret is at least 0, and at
+  each state it is 0 for some alternative. `maxRegret` is the value of
+  Milnor's Savage criterion with the sign changed. The sets `maximisers s`
+  and `minimisers s` are nonempty on a nonempty `A`. On the table of
+  Milnor's example, the maximisers of `worst` are `{1}`, those of
+  `hurwicz α` are `{2}` for `1 / 4 < α` and `{1, 2}` at `α = 1 / 4`, and the
+  minimisers of `maxRegret` are `{3}`.
+- In FinStoch, `credalTable E u` is the table of the expectations of
+  `u : K.carrier → A → ℚ` under the columns of `E : J ⟶ K`. `worst`, `best`
+  and `maxRegret` of an alternative on it are the least and the greatest
+  expectation of the alternative, and its greatest regret, over the states
+  `w ≫ E` (for `worst` and `best`: the values of Γ-maximin and Γ-maximax of
+  Troffaes, eq. (6) and §3.1, for each alternative, with no admissibility
+  filter). For `u` the expectations under `T : K ⊗ P ⟶ O`, it is the table
+  of the expectations under `(E ⊗ₘ 𝟙 P) ≫ T`.
 - In FinStoch, the entry of `f ≫ Hom.ofFun g` at `x` and `z` is the sum of
   `f.mass x y` over the `y` with `g y = z`. The entry of `cond f` at the row
   `(x, a)` is `f.mass a (x, y) / ∑ y', f.mass a (x, y')` when that sum is not
@@ -255,8 +295,8 @@ no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
   the older wires given the wires that the step reads, in the sense of
   Def. 20.
 
-At `v0.5.17`, `THEOREM_MAP.md` has 186 rows that pair a Lean id with a Rust test.
-The crate has 439 tests with all features on.
+At `v0.5.18`, `THEOREM_MAP.md` has 221 rows that pair a Lean id with a Rust test.
+The crate has 492 tests with all features on.
 
 [![Mathlib classes and the main peluang declarations](docs/diagrams/lean-1-classes.svg)](docs/diagrams/lean-1-classes.svg)
 
@@ -286,6 +326,14 @@ The crate has 439 tests with all features on.
   - `prob_space.rs`: `is_state_preserving` and `coupling`.
   - `rollout.rs`: `trajectory`, `table` and the alias `ModelRefs`.
   - `expectation.rs`: `expectation`.
+  - `decision.rs`: `ValueTable`, a table of `Exact` values by scenario and
+    alternative, with `worst`, `best`, `hurwicz`, `regret`, `max_regret`,
+    and `maximisers` and `minimisers`, the indices of the greatest and of
+    the least score.
+  - `credal.rs`: `CredalSet`, a nonempty list of states on `Exact` weights,
+    with `lower` and `upper`, the least and the greatest expectation over
+    the listed states, and `table`, the table of the expectations of each
+    alternative under each listed state.
   - `diagram.rs`: `GsDiagram`, with `validate`, `normalize`, `marginal`,
     `cut`, `u_path`, `d_separates`, `is_dag_model`, `ancestors`,
     `descendants`, `classical_d_separates`, `bayes_ball_d_separates`,

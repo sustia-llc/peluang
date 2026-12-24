@@ -11,6 +11,7 @@ public import PeluangTest.BayesianInverse
 public import PeluangTest.Causal
 public import PeluangTest.Conditional
 public import PeluangTest.Conditional.Snd
+public import PeluangTest.Decision.Rules
 public import PeluangTest.Deterministic.Lemmas
 public import PeluangTest.Deterministic.Wide
 public import PeluangTest.Diagram.Basic
@@ -29,6 +30,7 @@ public import PeluangTest.Instances.FinStoch.Basic
 public import PeluangTest.Instances.FinStoch.BayesFilter
 public import PeluangTest.Instances.FinStoch.BayesianInverse
 public import PeluangTest.Instances.FinStoch.Conditional
+public import PeluangTest.Instances.FinStoch.Credal
 public import PeluangTest.Instances.FinStoch.Deterministic
 public import PeluangTest.Instances.FinStoch.Expectation
 public import PeluangTest.Instances.FinStoch.Independence
