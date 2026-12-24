@@ -173,7 +173,8 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
   Proposed Decision Criteria", two chapters of one volume, are cited by
   section or equation number with the page of a file of the two chapters,
   which is the printed page minus 48 (`Milnor 1954, §1 (p. 2)`,
-  `Radner–Marschak 1954, eq. (3) (p. 15)`); a docstring that cites one of
+  `Radner–Marschak 1954, eq. (3) (p. 14), (p. 15)`); a docstring that cites
+  one of
   them also gives the printed page. Peng (arXiv:1002.4546 v1) is cited by
   definition number with its PDF page (`Def. 1.1 (iii) (p. 10)`), and
   Troffaes (arXiv:1807.03705 v1) by equation or section number with its PDF
