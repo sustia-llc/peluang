@@ -18,18 +18,19 @@ git tag is the authoritative pin.
   the two as an `↔` on a pure bloom; `DSeparates.disjoint`.
 - `lean/Peluang/Independence/WireSets.lean`: `sel3W`, the selection of the
   wires of a list in three `Finset`s, and `filterPos`, their positions;
-  `pairStep` and `posSelIso`; a step that reads and makes wires of `Y ∪ Z`
-  keeps `X ⊥ Y | Z` in a copy-discard category (Lemma 30, proof, case
-  (ii)); with conditionals, so does a step that reads and makes wires of
-  `X ∪ Z` (case (i)), and with no conditionals a step that reads wires of
-  `X ∪ Z` and makes wires of `X`; the forms of the two steps for any lists
-  of wires; `DisplaysCondIndepAsym.displaysCondIndepAt`, from `sel3W` to
+  `pairStep` and `posSelIso`;
+  `displaysCondIndepAsym_boxStep_sel3W_right` and
+  `displaysCondIndepAsym_boxStep_sel3W_left`, the steps of a box on the
+  side of `Y` and on the side of `X` (Lemma 30, proof, cases (ii) and (i)),
+  with `displaysCondIndepAsym_boxStep_sel3W_left_of_forall_mem` and the
+  forms of the two steps for any lists of wires;
+  `DisplaysCondIndepAsym.displaysCondIndepAt`, from `sel3W` to
   `DisplaysCondIndepAt` at the positions `filterPos`.
-- `lean/Peluang/Diagram/Soundness.lean`: from wires of `Y ∪ Z`, the wires
-  made by a list of boxes that each have their wires in `X ∪ Z` or in
-  `Y ∪ Z` display `X ⊥ Y | Z` (Lemma 30, proof, (20)); Lemma 30 for
-  `interp` of a pure bloom and for a morphism that is `Compatible` with it,
-  in a copy-discard category with conditionals.
+- `lean/Peluang/Diagram/Soundness.lean`:
+  `displaysCondIndepAsym_interpFrom_sel3W`, the decomposition (20) of the
+  proof of Lemma 30 for a list of boxes that are each on one side; Lemma 30
+  for `interp` of a pure bloom and for a morphism that is `Compatible` with
+  it, in a copy-discard category with conditionals.
 - `lean/Peluang/Diagram/OneBox.lean`: `oneBox`, the diagram with one box
   from `[A]` to `[Z, X]`; in a Markov category its interpretation at `m`
   displays `X ⊥ ∅ | A, Z` if and only if `m` has a conditional on `Z`, and

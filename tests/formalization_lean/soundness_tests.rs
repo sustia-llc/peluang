@@ -176,15 +176,19 @@ fn graded(dom: &FinObj, cod: &FinObj, shift: usize) -> Result<Kernel<Exact>> {
 
 /// On the 79 pure blooms of `blooms` and each of the 5773 assignments of
 /// their wires to `x`, `y`, `z`: at each of the 3073 where `d_separates` is
-/// `true`, every box has all its wires in `x ∪ z` or all of them in `y ∪ z`.
-/// The control is the causal model `[] → [0]`, `[0] → [1]` with `outs = [1]`,
-/// no pure bloom, at `x = [1]`, `y = z = []`: `d_separates` is `true` and the
-/// box `1` is on neither side.
+/// `true`, 842 of them with `x` and `y` both nonempty, every box has all its
+/// wires in `x ∪ z` or all of them in `y ∪ z`. The first control is the causal
+/// model `[] → [0]`, `[0] → [1]` with `outs = [1]`, no pure bloom, at
+/// `x = [1]`, `y = z = []`: `d_separates` is `true` and the box `1` is on
+/// neither side. The second control is the causal model `[] → [0]`,
+/// `[0] → [1]`, `[] → [2]` with `outs = [1, 2]`, no pure bloom, at `x = [1]`,
+/// `y = [2]`, `z = []`: `d_separates` is `true` and the box `1` is on neither
+/// side.
 /// THEOREM_MAP: CategoryTheory.GsDiagram.IsPureBloom.ports_subset_of_dSeparates
 #[test]
 fn witness_is_pure_bloom_ports_subset_of_d_separates() -> Result<()> {
     let blooms = blooms()?;
-    let (mut assignments, mut separated) = (0_usize, 0_usize);
+    let (mut assignments, mut separated, mut both) = (0_usize, 0_usize, 0_usize);
     for (d, _, _) in &blooms {
         for parts in partitions(&d.outs) {
             let [x, y, z] = &parts;
@@ -193,6 +197,7 @@ fn witness_is_pure_bloom_ports_subset_of_d_separates() -> Result<()> {
                 continue;
             }
             separated += 1;
+            both += usize::from(!x.is_empty() && !y.is_empty());
             let stray = on_neither_side(d, d.boxes.iter().copied(), &parts);
             assert!(
                 stray.is_empty(),
@@ -203,10 +208,10 @@ fn witness_is_pure_bloom_ports_subset_of_d_separates() -> Result<()> {
         }
     }
     assert_eq!(
-        (blooms.len(), assignments, separated),
-        (79, 5773, 3073),
-        "(pure blooms, assignments, assignments with d_separates true): observed on the left, \
-         expected on the right"
+        (blooms.len(), assignments, separated, both),
+        (79, 5773, 3073, 842),
+        "(pure blooms, assignments, assignments with d_separates true, those with x and y both \
+         nonempty): observed on the left, expected on the right"
     );
 
     let latent = GsDiagram {
@@ -226,23 +231,46 @@ fn witness_is_pure_bloom_ports_subset_of_d_separates() -> Result<()> {
     assert_eq!(
         observed,
         (false, true, false, false),
-        "control, [] → [0], [0] → [1] with outs [1] at x = [1], y = z = []: (is_pure_bloom, \
-         d_separates, box 1 on the side of x, box 1 on the side of y) observed on the left, \
-         expected on the right"
+        "first control, [] → [0], [0] → [1] with outs [1] at x = [1], y = z = []: \
+         (is_pure_bloom, d_separates, box 1 on the side of x, box 1 on the side of y) observed \
+         on the left, expected on the right"
+    );
+
+    let apart = GsDiagram {
+        wires: (0..3).collect(),
+        boxes: [0, 1, 2].into(),
+        inp: vec![vec![], vec![0], vec![]],
+        out: vec![vec![0], vec![1], vec![2]],
+        ins: vec![],
+        outs: vec![1, 2],
+    };
+    let observed = (
+        apart.is_pure_bloom(),
+        apart.d_separates(&[1], &[2], &[])?,
+        on_side(&apart, 1, &[1], &[]),
+        on_side(&apart, 1, &[2], &[]),
+    );
+    assert_eq!(
+        observed,
+        (false, true, false, false),
+        "second control, [] → [0], [0] → [1], [] → [2] with outs [1, 2] at x = [1], y = [2], \
+         z = []: (is_pure_bloom, d_separates, box 1 on the side of x, box 1 on the side of y) \
+         observed on the left, expected on the right"
     );
     Ok(())
 }
 
 /// On the 79 pure blooms of `blooms` and each of the 5773 assignments of
 /// their wires to `x`, `y`, `z`: at each of the 3073 where every box has all
-/// its wires in `x ∪ z` or all of them in `y ∪ z`, `d_separates` is `true`.
+/// its wires in `x ∪ z` or all of them in `y ∪ z`, 842 of them with `x` and
+/// `y` both nonempty, `d_separates` is `true`.
 /// The control is forkInput at `x = [2]`, `y = [4, 0]`, `z = []`: the box `0`
 /// is on neither side and `d_separates` is `false`.
 /// THEOREM_MAP: CategoryTheory.GsDiagram.dSeparates_of_ports_subset
 #[test]
 fn witness_d_separates_of_ports_subset() -> Result<()> {
     let blooms = blooms()?;
-    let (mut assignments, mut one_sided) = (0_usize, 0_usize);
+    let (mut assignments, mut one_sided, mut both) = (0_usize, 0_usize, 0_usize);
     for (d, _, _) in &blooms {
         for parts in partitions(&d.outs) {
             let [x, y, z] = &parts;
@@ -251,6 +279,7 @@ fn witness_d_separates_of_ports_subset() -> Result<()> {
                 continue;
             }
             one_sided += 1;
+            both += usize::from(!x.is_empty() && !y.is_empty());
             let separated = d.d_separates(x, y, z)?;
             assert!(
                 separated,
@@ -261,10 +290,10 @@ fn witness_d_separates_of_ports_subset() -> Result<()> {
         }
     }
     assert_eq!(
-        (blooms.len(), assignments, one_sided),
-        (79, 5773, 3073),
-        "(pure blooms, assignments, assignments with every box on one side): observed on the \
-         left, expected on the right"
+        (blooms.len(), assignments, one_sided, both),
+        (79, 5773, 3073, 842),
+        "(pure blooms, assignments, assignments with every box on one side, those with x and y \
+         both nonempty): observed on the left, expected on the right"
     );
 
     let d = fork_input();
@@ -382,17 +411,18 @@ fn witness_displays_cond_indep_asym_box_step_sel3w_left() -> Result<()> {
 
 /// On the 79 pure blooms of `blooms`, each assignment of their wires to `x`,
 /// `y`, `z` with `x` nonempty, `ins` in `y ∪ z` and `d_separates` `true`, and
-/// each prefix of `box_order`, 9210 pairs: every box of the prefix has all
-/// its wires in `x ∪ z` or all of them in `y ∪ z`, and `interp` of `initial`
-/// at the prefix displays the independence of its wires of `x` and of `y`
-/// given those of `z`. The control is the collider at `x = [0]`, `y = [1]`,
-/// `z = [2, 3]`: displayed at the prefix of 2 boxes, not displayed at the
-/// prefix of 3.
+/// each prefix of `box_order`, 9210 pairs, 1494 of them with a wire of `x`
+/// and a wire of `y` among the wires of the prefix: every box of the prefix
+/// has all its wires in `x ∪ z` or all of them in `y ∪ z`, and `interp` of
+/// `initial` at the prefix displays the independence of its wires of `x` and
+/// of `y` given those of `z`. The control is the collider at `x = [0]`,
+/// `y = [1]`, `z = [2, 3]`: displayed at the prefix of 2 boxes, not displayed
+/// at the prefix of 3.
 /// THEOREM_MAP: CategoryTheory.GsDiagram.displaysCondIndepAsym_interpFrom_sel3W
 #[test]
 fn witness_displays_cond_indep_asym_interp_from_sel3w() -> Result<()> {
     let blooms = blooms()?;
-    let mut pairs = 0_usize;
+    let (mut pairs, mut both) = (0_usize, 0_usize);
     for (d, objects, kernels) in &blooms {
         let order = d.box_order()?;
         let heads: Vec<(GsDiagram, Kernel<Exact>)> = (0..=order.len())
@@ -426,14 +456,17 @@ fn witness_displays_cond_indep_asym_interp_from_sel3w() -> Result<()> {
                     show(joint)
                 );
                 pairs += 1;
+                both += usize::from(
+                    !positions(&head.outs, x).is_empty() && !positions(&head.outs, y).is_empty(),
+                );
             }
         }
     }
     assert_eq!(
-        (blooms.len(), pairs),
-        (79, 9210),
-        "(pure blooms, pairs of an assignment and a prefix): observed on the left, expected on \
-         the right"
+        (blooms.len(), pairs, both),
+        (79, 9210, 1494),
+        "(pure blooms, pairs of an assignment and a prefix, those with a wire of x and a wire \
+         of y among the wires of the prefix): observed on the left, expected on the right"
     );
 
     let d = collider();
@@ -457,16 +490,17 @@ fn witness_displays_cond_indep_asym_interp_from_sel3w() -> Result<()> {
 
 /// On the 79 pure blooms of `blooms` and each of the 4501 assignments of
 /// their wires to `x`, `y`, `z` with `x` nonempty and `ins` in `y ∪ z`: at
-/// each of the 1870 where `d_separates` is `true`, `interp` displays the
-/// independence of the wires of `x` and of `y` given those of `z`, at their
-/// positions in `outs`. The control is `fork_input_bloom` at `x = [3, 4]`,
-/// `y = [0, 2]`, `z = [1]`: `d_separates` is `true`, the wire `3` of `ins` is
-/// in `x`, and the independence is not displayed.
+/// each of the 1870 where `d_separates` is `true`, 822 of them with `y`
+/// nonempty, `interp` displays the independence of the wires of `x` and of
+/// `y` given those of `z`, at their positions in `outs`. The control is
+/// `fork_input_bloom` at `x = [3, 4]`, `y = [0, 2]`, `z = [1]`: `d_separates`
+/// is `true`, the wire `3` of `ins` is in `x`, and the independence is not
+/// displayed.
 /// THEOREM_MAP: CategoryTheory.GsDiagram.IsPureBloom.displaysCondIndepAsym_interp
 #[test]
 fn witness_is_pure_bloom_displays_cond_indep_asym_interp() -> Result<()> {
     let blooms = blooms()?;
-    let (mut asked, mut separated) = (0_usize, 0_usize);
+    let (mut asked, mut separated, mut nonempty) = (0_usize, 0_usize, 0_usize);
     for (d, objects, kernels) in &blooms {
         let joint = d.interp(objects, kernels)?;
         for parts in partitions(&d.outs) {
@@ -479,6 +513,7 @@ fn witness_is_pure_bloom_displays_cond_indep_asym_interp() -> Result<()> {
                 continue;
             }
             separated += 1;
+            nonempty += usize::from(!y.is_empty());
             let shown = displays(&joint, &d.outs, &parts)?;
             assert!(
                 shown,
@@ -490,10 +525,10 @@ fn witness_is_pure_bloom_displays_cond_indep_asym_interp() -> Result<()> {
         }
     }
     assert_eq!(
-        (blooms.len(), asked, separated),
-        (79, 4501, 1870),
+        (blooms.len(), asked, separated, nonempty),
+        (79, 4501, 1870, 822),
         "(pure blooms, assignments with x nonempty and ins in y ∪ z, those with d_separates \
-         true): observed on the left, expected on the right"
+         true, those of them with y nonempty): observed on the left, expected on the right"
     );
 
     let d = fork_input_bloom();
@@ -530,21 +565,27 @@ fn one_type(d: &GsDiagram) -> Result<(Vec<FinObj>, Vec<Kernel<Exact>>)> {
     Ok((objects, kernels))
 }
 
-/// On the 76 DAG models of at most 4 wires with the objects and kernels of
-/// `one_type`: two boxes with the same number of inputs have equal kernels,
-/// in 71 of the models; over the 4323 assignments of their wires to `x`, `y`,
-/// `z` with `x` nonempty, at each of the 1803 where `d_separates` is `true`,
-/// `interp` displays the independence of the wires of `x` and of `y` given
-/// those of `z`, at their positions in `outs`. The control is the collider
-/// with `one_type` at `x = [0]`, `y = [1]`, `z = [2, 3]`: the kernels of the
-/// boxes `0` and `1` are equal, `d_separates` is `false` and the independence
-/// is not displayed.
+/// On the 76 DAG models of at most 4 wires, each a pure bloom, with the
+/// objects and kernels of `one_type`: two boxes with the same number of
+/// inputs have equal kernels, in 71 of the models; over the 4323 assignments
+/// of their wires to `x`, `y`, `z` with `x` nonempty, at each of the 1803
+/// where `d_separates` is `true`, 780 of them with `y` nonempty, `interp`
+/// displays the independence of the wires of `x` and of `y` given those of
+/// `z`, at their positions in `outs`. The control is the collider with
+/// `one_type` at `x = [0]`, `y = [1]`, `z = [2, 3]`: the kernels of the boxes
+/// `0` and `1` are equal, `d_separates` is `false` and the independence is
+/// not displayed.
 /// THEOREM_MAP: CategoryTheory.GsDiagram.Compatible.displaysCondIndepAt_of_dSeparates
 #[test]
 fn witness_compatible_displays_cond_indep_at_of_d_separates() -> Result<()> {
     let (mut models, mut shared) = (0_usize, 0_usize);
-    let (mut asked, mut separated) = (0_usize, 0_usize);
+    let (mut asked, mut separated, mut nonempty) = (0_usize, 0_usize, 0_usize);
     for d in (0..=4).flat_map(dag_models) {
+        let bloom = d.is_pure_bloom();
+        assert!(
+            bloom,
+            "{d:?}: expected is_pure_bloom true, observed {bloom}"
+        );
         let (objects, kernels) = one_type(&d)?;
         models += 1;
         let twins: Vec<(usize, usize)> = (0..d.inp.len())
@@ -570,6 +611,7 @@ fn witness_compatible_displays_cond_indep_at_of_d_separates() -> Result<()> {
                 continue;
             }
             separated += 1;
+            nonempty += usize::from(!y.is_empty());
             let shown = displays(&joint, &d.outs, &parts)?;
             assert!(
                 shown,
@@ -582,10 +624,11 @@ fn witness_compatible_displays_cond_indep_at_of_d_separates() -> Result<()> {
         }
     }
     assert_eq!(
-        (models, shared, asked, separated),
-        (76, 71, 4323, 1803),
+        (models, shared, asked, separated, nonempty),
+        (76, 71, 4323, 1803, 780),
         "(DAG models, models with two boxes of one number of inputs, assignments with x \
-         nonempty, those with d_separates true): observed on the left, expected on the right"
+         nonempty, those with d_separates true, those of them with y nonempty): observed on the \
+         left, expected on the right"
     );
 
     let d = collider();
@@ -609,8 +652,11 @@ fn witness_compatible_displays_cond_indep_at_of_d_separates() -> Result<()> {
 }
 
 /// For `one_box` on wires of 2, 3 and 2 states with the kernel `m` of
-/// `graded_kernels`: `interp` displays `[2] ⊥ [] | [0, 1]`, and `m` equals
-/// the composite of its first marginal and `conditional(m)` on the wire `1`.
+/// `graded_kernels`: `interp` displays `[2] ⊥ [] | [0, 1]`; `m` equals the
+/// composite of its first marginal and `conditional(m)` on the wire `1`; and
+/// `Kernel::select` of `interp` at the wires `[2, 1, 0]` equals
+/// `cond_indep_asym_form(b, conditional(m))`, with `b` the `Kernel::select`
+/// of `interp` at the wires `[1, 0]`.
 /// The control asks for `[2] ⊥ [0] | [1]`, which is not displayed.
 /// THEOREM_MAP: CategoryTheory.MarkovCategory.displaysCondIndepAsym_interp_oneBox_iff
 #[test]
@@ -632,6 +678,14 @@ fn witness_displays_cond_indep_asym_interp_one_box_iff() -> Result<()> {
         "m of one_box: Δ ≫ (marginalFst m ▷ [0]) ≫ (Δ ▷ [0]) ≫ α ≫ ([1] ◁ conditional(m))",
         &conditional_composite(m, fst, snd, &g)?,
         m,
+    );
+
+    let b = joint.select(&[1, 0])?;
+    assert_kernel(
+        "interp(one_box).select([2, 1, 0]) against cond_indep_asym_form(b, conditional(m)), with \
+         b = interp(one_box).select([1, 0])",
+        &joint.select(&[2, 1, 0])?,
+        &cond_indep_asym_form(&b, &g)?,
     );
 
     assert_displays(

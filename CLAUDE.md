@@ -167,8 +167,11 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
 - Lean/Mathlib move together as a pair, pinned in `lean/lean-toolchain`,
   `lean/lakefile.lean` and `lean/lake-manifest.json`; never `lake update`.
 - Anchors cite Fritz 2020 (arXiv:1908.07021) by definition/theorem number,
-  and Fritz–Klingler 2022 (arXiv:2207.05740 v3) by definition/remark/
-  corollary number with its PDF page (`Def. 20, Remark 21 (p. 24)`).
+  and Fritz–Klingler 2022 (arXiv:2207.05740 v3) by definition/lemma/
+  proposition/remark/example/corollary number with its PDF page
+  (`Def. 20, Remark 21 (p. 24)`); the number can carry "proof", a case or
+  an equation number of the proof, or a footnote number
+  (`Lemma 30, proof, (20) (p. 32)`).
   Milnor, "Games against Nature", and Radner–Marschak, "Note on Some
   Proposed Decision Criteria", two chapters of one volume, are cited by
   section or equation number with the page of a file of the two chapters,
