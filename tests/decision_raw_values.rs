@@ -2,15 +2,16 @@
 //! `decision::regret`, `decision::max_regret`, `decision::maximisers` and
 //! `decision::minimisers` on values built with `Exact::new_raw`, with a
 //! negative denominator or not in lowest terms: each result against literals
-//! on `1/-2` and `1/3`, `maximisers` on three forms of `1/2`, and
+//! on `1/-2` and `1/3`, `maximisers` on three forms of `1/2`,
 //! `maximisers` and `minimisers` on each pair of the raw values `n/d`, `n`
 //! from -3 to 3 and `d` from -3 to 3 without 0, against the same call on the
-//! two reduced values.
+//! two reduced values, and `hurwicz` at the raw values `-1/-2`, `1/-2` and
+//! `-3/-2` of `optimism`.
 
 use peluang::decision::{
     ValueTable, best, hurwicz, max_regret, maximisers, minimisers, regret, worst,
 };
-use peluang::error::Result;
+use peluang::error::{Error, Result};
 use peluang::prob::Exact;
 
 /// `n/d` in lowest terms with a positive denominator.
@@ -109,6 +110,26 @@ fn maximisers_take_three_forms_of_one_value_as_equal() -> Result<()> {
         &maximisers(&scores)?,
         &[0, 1, 2],
     );
+    Ok(())
+}
+
+#[test]
+fn hurwicz_tests_the_range_of_a_raw_optimism_by_value() -> Result<()> {
+    let table = ValueTable::new(2, 1, vec![raw(1, -2), r(1, 3)])?;
+    assert_values(
+        "hurwicz of the 2×1 table (1/-2, 1/3) at the optimism -1/-2",
+        &hurwicz(&table, &raw(-1, -2))?,
+        &[r(-1, 12)],
+    );
+    for (optimism, value) in [(raw(1, -2), r(-1, 2)), (raw(-3, -2), r(3, 2))] {
+        let got = hurwicz(&table, &optimism);
+        assert!(
+            matches!(&got, Err(Error::OptimismOutOfRange { optimism: held })
+                if held.reduced() == value),
+            "hurwicz at the optimism {optimism}: expected OptimismOutOfRange {{ optimism: \
+             {value} }}, observed {got:?}"
+        );
+    }
     Ok(())
 }
 
