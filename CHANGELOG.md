@@ -13,17 +13,17 @@ git tag is the authoritative pin.
 - The lean-bridge copies move to `0.12.0`. No Rust item and no Lean
   statement changes.
   - `check_theorem_map.py`, `check_lean_source.py`, `check_fingerprints.py`
-    and `print_axioms.py` print `<path>: cannot be read (<class>)` for a
-    path that they cannot examine.
+    and `print_axioms.py` have the failure line
+    `<path>: cannot be read (<class>)`.
   - `probe_selftest.py` runs `lake build --no-build Mathlib` first, and
     stops with one failure when that call does not exit 0.
-  - `print_axioms.py` compares the theorems that `check_theorem_map.py`
-    scans with the source theorems of the modules `Peluang` and
-    `Peluang.*`.
+  - `print_axioms.py` takes the source theorems that it compares with the
+    scan of `check_theorem_map.py` from the modules `Peluang` and
+    `Peluang.*`, and no longer from `PeluangLint`.
   - `probe_selftest.py` and `fingerprint_selftest.py` restore the tree on
     SIGHUP and SIGQUIT as on SIGTERM.
-  - `lean-bridge.toml` has a third key, `model_root`. This repo does not
-    set it.
+  - `check_theorem_map.py` and `check_fingerprints.py` accept a third key
+    of `lean-bridge.toml`, `model_root`. This repo does not set it.
 - `.github/workflows/theorem-map.yml` runs its job under Python `3.12` and
   under Python `3.14`, and runs four more test files. Both plugin workflow
   files use `actions/checkout@v7` and `actions/setup-python@v7`, and

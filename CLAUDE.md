@@ -41,7 +41,8 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
   `python3 -I scripts/test_model_files.py`,
   `python3 -I scripts/test_regenerate_model.py`,
   `python3 -I scripts/test_check_model.py`,
-  `python3 -I scripts/test_model_selftest.py`, then
+  `python3 -I scripts/test_model_selftest.py`,
+  `python3 -I scripts/check_lean_source.py`, then
   `python3 -I scripts/check_theorem_map.py`.
   `.github/workflows/theorem-map.yml` runs its job under Python `3.12` and
   under Python `3.14`.
