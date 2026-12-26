@@ -17,7 +17,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fingerprint_selftest as fs  # noqa: E402
-from test_lakefile_names import ascii_stdout, linked_lean, linked_script, tree_bytes, write_lakefile  # noqa: E402
+from test_lakefile_names import ascii_stdout, denied, linked_lean, linked_script, tree_bytes, write_lakefile  # noqa: E402
 from test_probe_selftest import FakeLake as BuildLake  # noqa: E402
 
 LIB = "Demo"
@@ -857,6 +857,46 @@ class LibraryName(unittest.TestCase):
                 after = tree_bytes(root)
                 got = (code, out, err, lake.checks + lake.calls, read.calls)
                 line = f"{module} already exists; refusing to overwrite it"
+                expected = (1, f"{line}\nfingerprint_selftest: 1 problem(s)\n", "", [], [])
+                self.assertEqual(got, expected, f"expected {expected!r}, observed {got!r}")
+                self.assertEqual(after, before, f"expected the tree {before!r}, observed {after!r}")
+
+    def test_module_path_that_is_a_dangling_symlink_is_one_refusal_line_and_no_file_appears_at_its_target(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as other:
+            root = Path(tmp).resolve()
+            write_lakefile(root)
+            (root / "lean" / "Demo.lean").write_text(ROOT_SOURCE, encoding="utf-8")
+            module = root / "lean" / "Demo" / "FingerprintSelfTest.lean"
+            module.parent.mkdir()
+            target = Path(other).resolve() / "target.lean"
+            os.symlink(target, module)
+            before = tree_bytes(root)
+            lake, read = FakeLake(0), reads()
+            with mock.patch.object(fs.ps.pa, "run_lake", lake), mock.patch.object(fs.cf, "read_tree", read):
+                code, out, err = main_output(["fingerprint_selftest.py", str(root)])
+            after = tree_bytes(root)
+            got = (code, out, err, lake.checks + lake.calls, read.calls, os.path.lexists(target), os.path.islink(module))
+            line = f"{module} already exists; refusing to overwrite it"
+            expected = (1, f"{line}\nfingerprint_selftest: 1 problem(s)\n", "", [], [], False, True)
+            self.assertEqual(got, expected, f"expected {expected!r}, observed {got!r}")
+            self.assertEqual(after, before, f"expected the tree {before!r}, observed {after!r}")
+
+    def test_path_that_cannot_be_examined_is_one_line_and_no_file_is_written_and_no_lake_runs(self) -> None:
+        """`os.lstat` is patched to raise `PermissionError` on the module path, then `os.stat` on
+        lean/Demo.lean."""
+        for name, link in (("Demo/FingerprintSelfTest.lean", True), ("Demo.lean", False)):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp).resolve()
+                write_lakefile(root)
+                (root / "lean" / "Demo.lean").write_text(ROOT_SOURCE, encoding="utf-8")
+                path = root / "lean" / name
+                before = tree_bytes(root)
+                lake, read = FakeLake(0), reads()
+                with denied(path, link=link), mock.patch.object(fs.ps.pa, "run_lake", lake), mock.patch.object(fs.cf, "read_tree", read):
+                    code, out, err = main_output(["fingerprint_selftest.py", str(root)])
+                after = tree_bytes(root)
+                got = (code, out, err, lake.checks + lake.calls, read.calls)
+                line = f"{path}: cannot be read (PermissionError)"
                 expected = (1, f"{line}\nfingerprint_selftest: 1 problem(s)\n", "", [], [])
                 self.assertEqual(got, expected, f"expected {expected!r}, observed {got!r}")
                 self.assertEqual(after, before, f"expected the tree {before!r}, observed {after!r}")

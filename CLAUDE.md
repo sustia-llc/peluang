@@ -37,8 +37,15 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
   `python3 -I scripts/test_probe_selftest.py`,
   `python3 -I scripts/test_check_lake_log.py`,
   `python3 -I scripts/test_check_fingerprints.py`,
-  `python3 -I scripts/test_fingerprint_selftest.py`, then
+  `python3 -I scripts/test_fingerprint_selftest.py`,
+  `python3 -I scripts/test_model_files.py`,
+  `python3 -I scripts/test_regenerate_model.py`,
+  `python3 -I scripts/test_check_model.py`,
+  `python3 -I scripts/test_model_selftest.py`,
+  `python3 -I scripts/check_lean_source.py`, then
   `python3 -I scripts/check_theorem_map.py`.
+  `.github/workflows/theorem-map.yml` runs its job under Python `3.12` and
+  under Python `3.14`.
   The plugin `lean-bridge` writes these files: the files `scripts/*.py`,
   the linter `lean/PeluangLint.lean`, `Audit.lean`, `Lint.lean` and
   `Plant/*.lean` under `lean/PeluangTest/`, and the workflow files
@@ -49,7 +56,9 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
   of `PeluangTest` gets a `public import` line in the root file
   `lean/PeluangTest.lean`.
   `lean-bridge.toml` gives `check_theorem_map.py` the forbidden witness text
-  `f64-prob`.
+  `f64-prob`. `scripts/check_model.py`, `scripts/model_selftest.py` and
+  `scripts/regenerate_model.py` take a model root, and `lean-bridge.toml`
+  names none.
 - Lean gates, in order, each to a log file:
   1. `env -C lean lake exe cache get`, then `env -C lean lake build
      --no-build Mathlib` (fail closed: a non-zero exit from either stops the
@@ -111,7 +120,9 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
      theorems; the Lean id of each `THEOREM_MAP.md` row without the
      `mathlib:` prefix is a constant of those modules; the Lean id of each
      row with the `mathlib:` prefix is a constant of the probe environment.
-  5. `python3 -I scripts/probe_selftest.py` (after step 4): the probe
+  5. `python3 -I scripts/probe_selftest.py` (after step 4): it runs
+     `lake build --no-build Mathlib` first, and stops with one failure when
+     that call does not exit 0. The probe
      reports an axiom failure for exactly the six planted
      `sorry`/`native_decide` constants of a planted module, and a kind
      failure for exactly its six kind plants: an `opaque` declaration, two
