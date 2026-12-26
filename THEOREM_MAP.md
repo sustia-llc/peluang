@@ -30,9 +30,10 @@ prefixed `mathlib:` and are optional.
 
 Anchor format: `Fritz 2020 Def./Prop./Thm./Lemma/Remark/Notation/Example N.M`
 (arXiv:1908.07021), which can carry a part letter, a footnote number or "the
-sentence after it", `Cho–Jacobs Example N.M`
+sentence after it", with its PDF page (`Lemma 12.5 (a) (p. 59)`,
+`Remark 13.10 (pp. 77–78)`), `Cho–Jacobs Example N.M (p. N)`
 (arXiv:1709.00322),
-`arXiv:2211.02507 Remark N.M`,
+`arXiv:2211.02507 Remark N.M (p. N)`,
 `arXiv:2401.14669v3 Def./Prop. N.M`, which can carry a part number in
 parentheses, or `eq. (N.M)`,
 `arXiv:2207.05740v3 Def./Lemma/Prop./Remark/Example/Corollary N`, which can
@@ -58,58 +59,58 @@ of the environment of its probe, which imports `Peluang` and `PeluangLint`.
 
 | Lean id | Rust test | anchor |
 |---|---|---|
-| CategoryTheory.CopyDiscardCategory.marginalFst_comp | tests/formalization_lean/marginal_tests.rs::witness_marginal_fst_comp | Fritz 2020 Notation 2.8 |
-| CategoryTheory.CopyDiscardCategory.marginalSnd_comp | tests/formalization_lean/marginal_tests.rs::witness_marginal_snd_comp | Fritz 2020 Notation 2.8 |
-| CategoryTheory.CopyDiscardCategory.marginalFst_copy | tests/formalization_lean/marginal_tests.rs::witness_marginal_fst_copy | Fritz 2020 Notation 2.8, Def. 2.1 |
-| CategoryTheory.CopyDiscardCategory.marginalSnd_copy | tests/formalization_lean/marginal_tests.rs::witness_marginal_snd_copy | Fritz 2020 Notation 2.8, Def. 2.1 |
-| CategoryTheory.CopyDiscardCategory.marginalFst_whiskerRight | tests/formalization_lean/marginal_tests.rs::witness_marginal_fst_whisker_right | Fritz 2020 Notation 2.8 |
-| CategoryTheory.CopyDiscardCategory.marginalSnd_whiskerLeft | tests/formalization_lean/marginal_tests.rs::witness_marginal_snd_whisker_left | Fritz 2020 Notation 2.8 |
-| CategoryTheory.MarkovCategory.marginalFst_copy_comp_tensorHom | tests/formalization_lean/marginal_tests.rs::witness_marginal_fst_copy_comp_tensor_hom | Fritz 2020 Notation 2.8 |
-| CategoryTheory.MarkovCategory.marginalSnd_copy_comp_tensorHom | tests/formalization_lean/marginal_tests.rs::witness_marginal_snd_copy_comp_tensor_hom | Fritz 2020 Notation 2.8 |
-| CategoryTheory.MarkovCategory.marginalFst_tensorHom | tests/formalization_lean/marginal_tests.rs::witness_marginal_fst_tensor_hom | Fritz 2020 Notation 2.8 |
-| CategoryTheory.MarkovCategory.marginalSnd_tensorHom | tests/formalization_lean/marginal_tests.rs::witness_marginal_snd_tensor_hom | Fritz 2020 Notation 2.8 |
-| CategoryTheory.MarkovCategory.marginalSnd_whiskerRight | tests/formalization_lean/marginal_tests.rs::witness_marginal_snd_whisker_right | Fritz 2020 Notation 2.8 |
-| CategoryTheory.MarkovCategory.marginalFst_whiskerLeft | tests/formalization_lean/marginal_tests.rs::witness_marginal_fst_whisker_left | Fritz 2020 Notation 2.8 |
-| CategoryTheory.Deterministic.instCopy | tests/formalization_lean/deterministic_tests.rs::witness_inst_copy | Fritz 2020 Remark 10.2 |
-| CategoryTheory.Deterministic.instDiscard | tests/formalization_lean/deterministic_tests.rs::witness_inst_discard | Fritz 2020 Remark 10.2 |
-| CategoryTheory.Deterministic.instTensorHom | tests/formalization_lean/deterministic_tests.rs::witness_inst_tensor_hom | Fritz 2020 Lemma 10.12 |
-| CategoryTheory.Deterministic.instWhiskerRight | tests/formalization_lean/deterministic_tests.rs::witness_inst_whisker_right | Fritz 2020 Lemma 10.12 |
-| CategoryTheory.Deterministic.instWhiskerLeft | tests/formalization_lean/deterministic_tests.rs::witness_inst_whisker_left | Fritz 2020 Lemma 10.12 |
-| CategoryTheory.Deterministic.instAssociator | tests/formalization_lean/deterministic_tests.rs::witness_inst_associator | Fritz 2020 Lemma 10.12 |
-| CategoryTheory.Deterministic.instLeftUnitor | tests/formalization_lean/deterministic_tests.rs::witness_inst_left_unitor | Fritz 2020 Lemma 10.12 |
-| CategoryTheory.Deterministic.instRightUnitor | tests/formalization_lean/deterministic_tests.rs::witness_inst_right_unitor | Fritz 2020 Lemma 10.12 |
-| CategoryTheory.Deterministic.instBraiding | tests/formalization_lean/deterministic_tests.rs::witness_inst_braiding | Fritz 2020 Lemma 10.12 |
-| FinStoch.comp_mass | tests/formalization_lean/finstoch_tests.rs::witness_comp_mass | Fritz 2020 Example 2.5 |
-| FinStoch.tensorHom_mass | tests/formalization_lean/finstoch_tests.rs::witness_tensor_hom_mass | Fritz 2020 Example 2.5 |
-| FinStoch.ofFun_id | tests/formalization_lean/finstoch_tests.rs::witness_of_fun_id | Fritz 2020 Example 10.3 |
-| FinStoch.ofFun_comp | tests/formalization_lean/finstoch_tests.rs::witness_of_fun_comp | Fritz 2020 Example 10.3 |
-| FinStoch.copy_eq_ofFun | tests/formalization_lean/finstoch_tests.rs::witness_copy_eq_of_fun | Fritz 2020 Example 2.5 |
-| FinStoch.discard_eq_ofFun | tests/formalization_lean/finstoch_tests.rs::witness_discard_eq_of_fun | Fritz 2020 Example 2.5 |
-| FinStoch.braiding_eq_ofFun | tests/formalization_lean/finstoch_tests.rs::witness_braiding_eq_of_fun | Fritz 2020 Example 2.5 |
-| FinStoch.deterministic_iff_mass | tests/formalization_lean/finstoch_tests.rs::witness_deterministic_iff_mass | Fritz 2020 Example 10.3, T12 |
-| FinStoch.deterministic_iff_exists_ofFun | tests/formalization_lean/finstoch_tests.rs::witness_deterministic_iff_exists_of_fun | Fritz 2020 Example 10.3, T12 |
-| FinStoch.not_deterministic_bernoulli | tests/formalization_lean/finstoch_tests.rs::witness_not_deterministic_bernoulli | Fritz 2020 Def. 10.1 |
-| FinStoch.instMarkovCategory | tests/formalization_lean/finstoch_tests.rs::witness_markov_category | Fritz 2020 Example 2.5, T1 |
-| CategoryTheory.CopyDiscardCategory.almostSurelyEq_equivalence | tests/formalization_lean/conditional_tests.rs::witness_almost_surely_eq_equivalence | Fritz 2020 Def. 13.1 |
-| CategoryTheory.CopyDiscardCategory.AlmostSurelyEq.comp | tests/formalization_lean/conditional_tests.rs::witness_almost_surely_eq_comp | Fritz 2020 Lemma 13.4 |
-| CategoryTheory.CopyDiscardCategory.AlmostSurelyEq.copy_tensorHom | tests/formalization_lean/conditional_tests.rs::witness_almost_surely_eq_copy_tensor_hom | Fritz 2020 Lemma 13.5 |
-| FinStoch.almostSurelyEq_iff | tests/formalization_lean/conditional_tests.rs::witness_almost_surely_eq_iff | Fritz 2020 Example 13.2 |
-| FinStoch.copy_comp_whiskerRight_mass | tests/formalization_lean/conditional_tests.rs::witness_copy_comp_whisker_right_mass | Fritz 2020 Def. 13.1 |
-| FinStoch.marginalFst_mass | tests/formalization_lean/conditional_tests.rs::witness_marginal_fst_mass | Fritz 2020 Notation 2.8 |
-| FinStoch.isConditional_cond | tests/formalization_lean/conditional_tests.rs::witness_is_conditional_cond | Fritz 2020 Def. 11.5, Example 11.6 |
-| FinStoch.instHasConditionals | tests/formalization_lean/conditional_tests.rs::witness_has_conditionals | Fritz 2020 Example 11.6 |
-| FinStoch.isConditional_not_unique | tests/formalization_lean/conditional_tests.rs::witness_is_conditional_not_unique | Fritz 2020 Prop. 11.15 |
+| CategoryTheory.CopyDiscardCategory.marginalFst_comp | tests/formalization_lean/marginal_tests.rs::witness_marginal_fst_comp | Fritz 2020 Notation 2.8 (pp. 15–16) |
+| CategoryTheory.CopyDiscardCategory.marginalSnd_comp | tests/formalization_lean/marginal_tests.rs::witness_marginal_snd_comp | Fritz 2020 Notation 2.8 (pp. 15–16) |
+| CategoryTheory.CopyDiscardCategory.marginalFst_copy | tests/formalization_lean/marginal_tests.rs::witness_marginal_fst_copy | Fritz 2020 Notation 2.8 (pp. 15–16), Def. 2.1 (p. 10) |
+| CategoryTheory.CopyDiscardCategory.marginalSnd_copy | tests/formalization_lean/marginal_tests.rs::witness_marginal_snd_copy | Fritz 2020 Notation 2.8 (pp. 15–16), Def. 2.1 (p. 10) |
+| CategoryTheory.CopyDiscardCategory.marginalFst_whiskerRight | tests/formalization_lean/marginal_tests.rs::witness_marginal_fst_whisker_right | Fritz 2020 Notation 2.8 (pp. 15–16) |
+| CategoryTheory.CopyDiscardCategory.marginalSnd_whiskerLeft | tests/formalization_lean/marginal_tests.rs::witness_marginal_snd_whisker_left | Fritz 2020 Notation 2.8 (pp. 15–16) |
+| CategoryTheory.MarkovCategory.marginalFst_copy_comp_tensorHom | tests/formalization_lean/marginal_tests.rs::witness_marginal_fst_copy_comp_tensor_hom | Fritz 2020 Notation 2.8 (pp. 15–16) |
+| CategoryTheory.MarkovCategory.marginalSnd_copy_comp_tensorHom | tests/formalization_lean/marginal_tests.rs::witness_marginal_snd_copy_comp_tensor_hom | Fritz 2020 Notation 2.8 (pp. 15–16) |
+| CategoryTheory.MarkovCategory.marginalFst_tensorHom | tests/formalization_lean/marginal_tests.rs::witness_marginal_fst_tensor_hom | Fritz 2020 Notation 2.8 (pp. 15–16) |
+| CategoryTheory.MarkovCategory.marginalSnd_tensorHom | tests/formalization_lean/marginal_tests.rs::witness_marginal_snd_tensor_hom | Fritz 2020 Notation 2.8 (pp. 15–16) |
+| CategoryTheory.MarkovCategory.marginalSnd_whiskerRight | tests/formalization_lean/marginal_tests.rs::witness_marginal_snd_whisker_right | Fritz 2020 Notation 2.8 (pp. 15–16) |
+| CategoryTheory.MarkovCategory.marginalFst_whiskerLeft | tests/formalization_lean/marginal_tests.rs::witness_marginal_fst_whisker_left | Fritz 2020 Notation 2.8 (pp. 15–16) |
+| CategoryTheory.Deterministic.instCopy | tests/formalization_lean/deterministic_tests.rs::witness_inst_copy | Fritz 2020 Remark 10.2 (p. 31) |
+| CategoryTheory.Deterministic.instDiscard | tests/formalization_lean/deterministic_tests.rs::witness_inst_discard | Fritz 2020 Remark 10.2 (p. 31) |
+| CategoryTheory.Deterministic.instTensorHom | tests/formalization_lean/deterministic_tests.rs::witness_inst_tensor_hom | Fritz 2020 Lemma 10.12 (p. 33) |
+| CategoryTheory.Deterministic.instWhiskerRight | tests/formalization_lean/deterministic_tests.rs::witness_inst_whisker_right | Fritz 2020 Lemma 10.12 (p. 33) |
+| CategoryTheory.Deterministic.instWhiskerLeft | tests/formalization_lean/deterministic_tests.rs::witness_inst_whisker_left | Fritz 2020 Lemma 10.12 (p. 33) |
+| CategoryTheory.Deterministic.instAssociator | tests/formalization_lean/deterministic_tests.rs::witness_inst_associator | Fritz 2020 Lemma 10.12 (p. 33) |
+| CategoryTheory.Deterministic.instLeftUnitor | tests/formalization_lean/deterministic_tests.rs::witness_inst_left_unitor | Fritz 2020 Lemma 10.12 (p. 33) |
+| CategoryTheory.Deterministic.instRightUnitor | tests/formalization_lean/deterministic_tests.rs::witness_inst_right_unitor | Fritz 2020 Lemma 10.12 (p. 33) |
+| CategoryTheory.Deterministic.instBraiding | tests/formalization_lean/deterministic_tests.rs::witness_inst_braiding | Fritz 2020 Lemma 10.12 (p. 33) |
+| FinStoch.comp_mass | tests/formalization_lean/finstoch_tests.rs::witness_comp_mass | Fritz 2020 Example 2.5 (pp. 13–14) |
+| FinStoch.tensorHom_mass | tests/formalization_lean/finstoch_tests.rs::witness_tensor_hom_mass | Fritz 2020 Example 2.5 (pp. 13–14) |
+| FinStoch.ofFun_id | tests/formalization_lean/finstoch_tests.rs::witness_of_fun_id | Fritz 2020 Example 2.5 (pp. 13–14), Example 10.3 (p. 31) |
+| FinStoch.ofFun_comp | tests/formalization_lean/finstoch_tests.rs::witness_of_fun_comp | Fritz 2020 Example 2.5 (pp. 13–14), Example 10.3 (p. 31) |
+| FinStoch.copy_eq_ofFun | tests/formalization_lean/finstoch_tests.rs::witness_copy_eq_of_fun | Fritz 2020 Example 2.5 (pp. 13–14) |
+| FinStoch.discard_eq_ofFun | tests/formalization_lean/finstoch_tests.rs::witness_discard_eq_of_fun | Fritz 2020 Example 2.5 (pp. 13–14) |
+| FinStoch.braiding_eq_ofFun | tests/formalization_lean/finstoch_tests.rs::witness_braiding_eq_of_fun | Fritz 2020 Example 2.5 (pp. 13–14) |
+| FinStoch.deterministic_iff_mass | tests/formalization_lean/finstoch_tests.rs::witness_deterministic_iff_mass | Fritz 2020 Example 10.3 (p. 31), T12 |
+| FinStoch.deterministic_iff_exists_ofFun | tests/formalization_lean/finstoch_tests.rs::witness_deterministic_iff_exists_of_fun | Fritz 2020 Example 10.3 (p. 31), T12 |
+| FinStoch.not_deterministic_bernoulli | tests/formalization_lean/finstoch_tests.rs::witness_not_deterministic_bernoulli | Fritz 2020 Def. 10.1 (p. 30) |
+| FinStoch.instMarkovCategory | tests/formalization_lean/finstoch_tests.rs::witness_markov_category | Fritz 2020 Example 2.5 (pp. 13–14), T1 |
+| CategoryTheory.CopyDiscardCategory.almostSurelyEq_equivalence | tests/formalization_lean/conditional_tests.rs::witness_almost_surely_eq_equivalence | Fritz 2020 Def. 13.1 (p. 73) |
+| CategoryTheory.CopyDiscardCategory.AlmostSurelyEq.comp | tests/formalization_lean/conditional_tests.rs::witness_almost_surely_eq_comp | Fritz 2020 Lemma 13.4 (p. 74) |
+| CategoryTheory.CopyDiscardCategory.AlmostSurelyEq.copy_tensorHom | tests/formalization_lean/conditional_tests.rs::witness_almost_surely_eq_copy_tensor_hom | Fritz 2020 Lemma 13.5 (p. 75) |
+| FinStoch.almostSurelyEq_iff | tests/formalization_lean/conditional_tests.rs::witness_almost_surely_eq_iff | Fritz 2020 Example 13.2 (p. 73) |
+| FinStoch.copy_comp_whiskerRight_mass | tests/formalization_lean/conditional_tests.rs::witness_copy_comp_whisker_right_mass | Fritz 2020 Def. 13.1 (p. 73) |
+| FinStoch.marginalFst_mass | tests/formalization_lean/conditional_tests.rs::witness_marginal_fst_mass | Fritz 2020 Notation 2.8 (pp. 15–16) |
+| FinStoch.isConditional_cond | tests/formalization_lean/conditional_tests.rs::witness_is_conditional_cond | Fritz 2020 Def. 11.5 (p. 42), Example 11.6 (p. 42) |
+| FinStoch.instHasConditionals | tests/formalization_lean/conditional_tests.rs::witness_has_conditionals | Fritz 2020 Example 11.6 (p. 42) |
+| FinStoch.isConditional_not_unique | tests/formalization_lean/conditional_tests.rs::witness_is_conditional_not_unique | Fritz 2020 Prop. 11.15 (p. 47) |
 | CategoryTheory.CopyDiscardCategory.isConditional_unique_as | tests/formalization_lean/conditional_rewrite_tests.rs::witness_is_conditional_unique_as | T13 |
-| CategoryTheory.CopyDiscardCategory.isConditional_unique_as_unit | tests/formalization_lean/conditional_rewrite_tests.rs::witness_is_conditional_unique_as_unit | Fritz 2020 Prop. 13.7, T13 |
-| CategoryTheory.CopyDiscardCategory.IsConditional.nest | tests/formalization_lean/conditional_rewrite_tests.rs::witness_is_conditional_nest | Fritz 2020 Lemma 11.11, T16 |
-| CategoryTheory.MarkovCategory.IsConditional.comp_whiskerLeft | tests/formalization_lean/conditional_rewrite_tests.rs::witness_is_conditional_comp_whisker_left | Fritz 2020 Lemma 11.12, T16 |
-| CategoryTheory.CopyDiscardCategory.IsConditional.deterministic_comp | tests/formalization_lean/conditional_rewrite_tests.rs::witness_is_conditional_deterministic_comp | T16; Fritz 2020 Def. 10.1, Def. 11.5 |
-| FinStoch.not_isConditional_comp_of_coin | tests/formalization_lean/conditional_rewrite_tests.rs::witness_not_is_conditional_comp_of_coin | T16; Fritz 2020 Def. 10.1 |
-| CategoryTheory.MarkovCategory.displaysIndep_iff_exists | tests/formalization_lean/independence_tests.rs::witness_displays_indep_iff_exists | Fritz 2020 Lemma 12.11, T17 |
-| CategoryTheory.CopyDiscardCategory.displaysIndep_iff_isConditional | tests/formalization_lean/independence_tests.rs::witness_displays_indep_iff_is_conditional | D19; Fritz 2020 Def. 11.5 |
-| CategoryTheory.MarkovCategory.displaysCondIndep_unit_iff | tests/formalization_lean/independence_tests.rs::witness_displays_cond_indep_unit_iff | Fritz 2020 Def. 12.16, Def. 12.12 |
-| CategoryTheory.CopyDiscardCategory.displaysCondIndep_iff_state | tests/formalization_lean/independence_tests.rs::witness_displays_cond_indep_iff_state | Fritz 2020 Def. 12.16, Def. 12.1 |
-| FinStoch.not_displaysIndep_coin_copy | tests/formalization_lean/independence_tests.rs::witness_not_displays_indep_coin_copy | Fritz 2020 Def. 12.12, Lemma 12.11 |
+| CategoryTheory.CopyDiscardCategory.isConditional_unique_as_unit | tests/formalization_lean/conditional_rewrite_tests.rs::witness_is_conditional_unique_as_unit | Fritz 2020 Prop. 13.7 (p. 75), T13 |
+| CategoryTheory.CopyDiscardCategory.IsConditional.nest | tests/formalization_lean/conditional_rewrite_tests.rs::witness_is_conditional_nest | Fritz 2020 Lemma 11.11 (pp. 44–45), T16 |
+| CategoryTheory.MarkovCategory.IsConditional.comp_whiskerLeft | tests/formalization_lean/conditional_rewrite_tests.rs::witness_is_conditional_comp_whisker_left | Fritz 2020 Lemma 11.12 (p. 46), T16 |
+| CategoryTheory.CopyDiscardCategory.IsConditional.deterministic_comp | tests/formalization_lean/conditional_rewrite_tests.rs::witness_is_conditional_deterministic_comp | T16; Fritz 2020 Def. 10.1 (p. 30), Def. 11.5 (p. 42) |
+| FinStoch.not_isConditional_comp_of_coin | tests/formalization_lean/conditional_rewrite_tests.rs::witness_not_is_conditional_comp_of_coin | T16; Fritz 2020 Def. 10.1 (p. 30) |
+| CategoryTheory.MarkovCategory.displaysIndep_iff_exists | tests/formalization_lean/independence_tests.rs::witness_displays_indep_iff_exists | Fritz 2020 Lemma 12.11 (p. 64) |
+| CategoryTheory.CopyDiscardCategory.displaysIndep_iff_isConditional | tests/formalization_lean/independence_tests.rs::witness_displays_indep_iff_is_conditional | D19, T17; Fritz 2020 Def. 11.5 (p. 42) |
+| CategoryTheory.MarkovCategory.displaysCondIndep_unit_iff | tests/formalization_lean/independence_tests.rs::witness_displays_cond_indep_unit_iff | Fritz 2020 Def. 12.16 (p. 66), Def. 12.12 (p. 64) |
+| CategoryTheory.CopyDiscardCategory.displaysCondIndep_iff_state | tests/formalization_lean/independence_tests.rs::witness_displays_cond_indep_iff_state | Fritz 2020 Def. 12.16 (p. 66), Def. 12.1 (p. 58) |
+| FinStoch.not_displaysIndep_coin_copy | tests/formalization_lean/independence_tests.rs::witness_not_displays_indep_coin_copy | Fritz 2020 Def. 12.12 (p. 64), Lemma 12.11 (p. 64) |
 | CategoryTheory.CopyDiscardCategory.select_comp_select | tests/formalization_lean/independence_tests.rs::witness_select_comp_select | no paper anchor |
 | CategoryTheory.CopyDiscardCategory.displaysCondIndepAsym_iff_exists | tests/formalization_lean/independence_tests.rs::witness_displays_cond_indep_asym_iff_exists | arXiv:2207.05740v3 Def. 20, Remark 21 (p. 24) |
 | CategoryTheory.CopyDiscardCategory.DisplaysCondIndepAsym.displaysCondIndep | tests/formalization_lean/independence_tests.rs::witness_displays_cond_indep_asym_displays_cond_indep | no paper anchor |
@@ -121,63 +122,63 @@ of the environment of its probe, which imports `Peluang` and `PeluangLint`.
 | CategoryTheory.CopyDiscardCategory.displaysCondIndepAsym_boxStep | tests/formalization_lean/interp_tests.rs::witness_displays_cond_indep_asym_box_step | no paper anchor |
 | FinStoch.exists_displaysCondIndep_not_displaysCondIndepAsym | tests/formalization_lean/independence_tests.rs::witness_exists_displays_cond_indep_not_displays_cond_indep_asym | no paper anchor |
 | FinStoch.exists_displaysCondIndepAsym_not_symm | tests/formalization_lean/independence_tests.rs::witness_exists_displays_cond_indep_asym_not_symm | arXiv:2207.05740v3 Remark 21 (p. 24) |
-| CategoryTheory.CopyDiscardCategory.IsBayesianInverse.unique_as | tests/formalization_lean/bayes_tests.rs::witness_is_bayesian_inverse_unique_as | Fritz 2020 Remark 13.10 |
-| CategoryTheory.CopyDiscardCategory.isBayesianInverse_id | tests/formalization_lean/bayes_tests.rs::witness_is_bayesian_inverse_id | Fritz 2020 Remark 13.10 |
-| CategoryTheory.CopyDiscardCategory.IsBayesianInverse.comp | tests/formalization_lean/bayes_tests.rs::witness_is_bayesian_inverse_comp | Fritz 2020 Remark 13.10 |
-| CategoryTheory.CopyDiscardCategory.IsBayesianInverse.congr | tests/formalization_lean/bayes_tests.rs::witness_is_bayesian_inverse_congr | Fritz 2020 Remark 13.10 |
-| CategoryTheory.CopyDiscardCategory.isBayesianInverse_iff_isConditional | tests/formalization_lean/bayes_tests.rs::witness_is_bayesian_inverse_iff_is_conditional | Fritz 2020 Remark 13.10, Def. 11.5 |
-| CategoryTheory.CopyDiscardCategory.IsBayesianInverse.tensor | tests/formalization_lean/bayes_tests.rs::witness_is_bayesian_inverse_tensor | Fritz 2020 Remark 13.10 |
-| CategoryTheory.CopyDiscardCategory.IsBayesianInverse.comp_eq | tests/formalization_lean/bayes_tests.rs::witness_is_bayesian_inverse_comp_eq | Fritz 2020 Remark 13.10 |
-| CategoryTheory.CopyDiscardCategory.IsBayesianInverse.symm | tests/formalization_lean/bayes_tests.rs::witness_is_bayesian_inverse_symm | Fritz 2020 Remark 13.10 |
-| FinStoch.isBayesianInverse_bayesInv | tests/formalization_lean/bayes_tests.rs::witness_is_bayesian_inverse_bayes_inv | Fritz 2020 Remark 13.10; Cho–Jacobs Example 3.8 |
-| FinStoch.isBayesianInverse_not_unique | tests/formalization_lean/bayes_tests.rs::witness_is_bayesian_inverse_not_unique | Fritz 2020 Remark 13.10 |
-| CategoryTheory.CopyDiscardCategory.isAlmostSurelyDeterministic_of_deterministic | tests/formalization_lean/bayes_tests.rs::witness_is_almost_surely_deterministic_of_deterministic | Fritz 2020 Def. 13.11, Def. 10.1 |
-| CategoryTheory.CopyDiscardCategory.IsAlmostSurelyDeterministic.congr | tests/formalization_lean/bayes_tests.rs::witness_is_almost_surely_deterministic_congr | Fritz 2020 Lemma 13.12 |
-| CategoryTheory.CopyDiscardCategory.IsAlmostSurelyDeterministic.comp_deterministic | tests/formalization_lean/bayes_tests.rs::witness_is_almost_surely_deterministic_comp_deterministic | Fritz 2020 Def. 13.11, Def. 10.1 |
-| FinStoch.isAlmostSurelyDeterministic_iff | tests/formalization_lean/bayes_tests.rs::witness_is_almost_surely_deterministic_iff | Fritz 2020 Def. 13.11 |
-| FinStoch.exists_isAlmostSurelyDeterministic_not_deterministic | tests/formalization_lean/bayes_tests.rs::witness_exists_is_almost_surely_deterministic_not_deterministic | Fritz 2020 Def. 13.11, Def. 10.1 |
-| CategoryTheory.CausalCategory.causal_eq | tests/formalization_lean/information_flow_tests.rs::witness_causal_eq | Fritz 2020 Def. 11.31 |
-| CategoryTheory.CopyDiscardCategory.almostSurelyEq_copy_whiskerRight_of_hasConditionals | tests/formalization_lean/information_flow_tests.rs::witness_almost_surely_eq_copy_whisker_right_of_has_conditionals | Fritz 2020 Prop. 11.34 |
-| CategoryTheory.CopyDiscardCategory.AlmostSurelyEq.of_comp | tests/formalization_lean/information_flow_tests.rs::witness_almost_surely_eq_of_comp | Fritz 2020 Def. 11.31 |
-| CategoryTheory.CopyDiscardCategory.IsAlmostSurelyDeterministic.comp | tests/formalization_lean/information_flow_tests.rs::witness_is_almost_surely_deterministic_comp | Fritz 2020 Remark 13.14 |
-| CategoryTheory.CopyDiscardCategory.copy_comp_natural_of_relativelyPositive | tests/formalization_lean/information_flow_tests.rs::witness_copy_comp_natural_of_relatively_positive | Fritz 2020 Def. 11.22; arXiv:2211.02507 Remark 2.27 |
-| CategoryTheory.CopyDiscardCategory.IsAlmostSurelyDeterministic.of_comp | tests/formalization_lean/information_flow_tests.rs::witness_is_almost_surely_deterministic_of_comp | Fritz 2020 Remark 13.17 (b) |
-| FinStoch.exists_deterministic_comp_not_deterministic | tests/formalization_lean/information_flow_tests.rs::witness_exists_deterministic_comp_not_deterministic | Fritz 2020 Def. 11.22 |
-| FinStoch.exists_almostSurelyEq_comp_ne | tests/formalization_lean/information_flow_tests.rs::witness_exists_almost_surely_eq_comp_ne | Fritz 2020 Def. 11.31 |
-| mathlib:CategoryTheory.PositiveCategory.instDeterministicOfIsIso | tests/formalization_lean/information_flow_tests.rs::mutually_inverse_kernels_are_deterministic | Fritz 2020 Remark 11.28 |
-| CategoryTheory.CopyDiscardCategory.AlmostSurelyEq.tensorHom | tests/formalization_lean/prob_space_tests.rs::witness_almost_surely_eq_tensor_hom | Fritz 2020 Lemma 13.5, the sentence after it |
+| CategoryTheory.CopyDiscardCategory.IsBayesianInverse.unique_as | tests/formalization_lean/bayes_tests.rs::witness_is_bayesian_inverse_unique_as | Fritz 2020 Remark 13.10 (pp. 77–78) |
+| CategoryTheory.CopyDiscardCategory.isBayesianInverse_id | tests/formalization_lean/bayes_tests.rs::witness_is_bayesian_inverse_id | Fritz 2020 Remark 13.10 (pp. 77–78) |
+| CategoryTheory.CopyDiscardCategory.IsBayesianInverse.comp | tests/formalization_lean/bayes_tests.rs::witness_is_bayesian_inverse_comp | Fritz 2020 Remark 13.10 (pp. 77–78) |
+| CategoryTheory.CopyDiscardCategory.IsBayesianInverse.congr | tests/formalization_lean/bayes_tests.rs::witness_is_bayesian_inverse_congr | Fritz 2020 Remark 13.10 (pp. 77–78) |
+| CategoryTheory.CopyDiscardCategory.isBayesianInverse_iff_isConditional | tests/formalization_lean/bayes_tests.rs::witness_is_bayesian_inverse_iff_is_conditional | Fritz 2020 Remark 13.10 (pp. 77–78), Def. 11.5 (p. 42) |
+| CategoryTheory.CopyDiscardCategory.IsBayesianInverse.tensor | tests/formalization_lean/bayes_tests.rs::witness_is_bayesian_inverse_tensor | Fritz 2020 Remark 13.10 (pp. 77–78) |
+| CategoryTheory.CopyDiscardCategory.IsBayesianInverse.comp_eq | tests/formalization_lean/bayes_tests.rs::witness_is_bayesian_inverse_comp_eq | Fritz 2020 Remark 13.10 (pp. 77–78) |
+| CategoryTheory.CopyDiscardCategory.IsBayesianInverse.symm | tests/formalization_lean/bayes_tests.rs::witness_is_bayesian_inverse_symm | Fritz 2020 Remark 13.10 (pp. 77–78) |
+| FinStoch.isBayesianInverse_bayesInv | tests/formalization_lean/bayes_tests.rs::witness_is_bayesian_inverse_bayes_inv | Fritz 2020 Remark 13.10 (pp. 77–78); Cho–Jacobs Example 3.8 (p. 10) |
+| FinStoch.isBayesianInverse_not_unique | tests/formalization_lean/bayes_tests.rs::witness_is_bayesian_inverse_not_unique | Fritz 2020 Remark 13.10 (pp. 77–78) |
+| CategoryTheory.CopyDiscardCategory.isAlmostSurelyDeterministic_of_deterministic | tests/formalization_lean/bayes_tests.rs::witness_is_almost_surely_deterministic_of_deterministic | Fritz 2020 Def. 13.11 (p. 78), Def. 10.1 (p. 30) |
+| CategoryTheory.CopyDiscardCategory.IsAlmostSurelyDeterministic.congr | tests/formalization_lean/bayes_tests.rs::witness_is_almost_surely_deterministic_congr | Fritz 2020 Lemma 13.12 (p. 78) |
+| CategoryTheory.CopyDiscardCategory.IsAlmostSurelyDeterministic.comp_deterministic | tests/formalization_lean/bayes_tests.rs::witness_is_almost_surely_deterministic_comp_deterministic | Fritz 2020 Def. 13.11 (p. 78), Def. 10.1 (p. 30) |
+| FinStoch.isAlmostSurelyDeterministic_iff | tests/formalization_lean/bayes_tests.rs::witness_is_almost_surely_deterministic_iff | Fritz 2020 Def. 13.11 (p. 78) |
+| FinStoch.exists_isAlmostSurelyDeterministic_not_deterministic | tests/formalization_lean/bayes_tests.rs::witness_exists_is_almost_surely_deterministic_not_deterministic | Fritz 2020 Def. 13.11 (p. 78), Def. 10.1 (p. 30) |
+| CategoryTheory.CausalCategory.causal_eq | tests/formalization_lean/information_flow_tests.rs::witness_causal_eq | Fritz 2020 Def. 11.31 (pp. 53–54) |
+| CategoryTheory.CopyDiscardCategory.almostSurelyEq_copy_whiskerRight_of_hasConditionals | tests/formalization_lean/information_flow_tests.rs::witness_almost_surely_eq_copy_whisker_right_of_has_conditionals | Fritz 2020 Prop. 11.34 (p. 55) |
+| CategoryTheory.CopyDiscardCategory.AlmostSurelyEq.of_comp | tests/formalization_lean/information_flow_tests.rs::witness_almost_surely_eq_of_comp | Fritz 2020 Def. 11.31 (pp. 53–54), Remark 13.6 (p. 75) |
+| CategoryTheory.CopyDiscardCategory.IsAlmostSurelyDeterministic.comp | tests/formalization_lean/information_flow_tests.rs::witness_is_almost_surely_deterministic_comp | Fritz 2020 Remark 13.14 (pp. 79–80) |
+| CategoryTheory.CopyDiscardCategory.copy_comp_natural_of_relativelyPositive | tests/formalization_lean/information_flow_tests.rs::witness_copy_comp_natural_of_relatively_positive | Fritz 2020 Def. 11.22 (p. 50); arXiv:2211.02507 Remark 2.27 (p. 26) |
+| CategoryTheory.CopyDiscardCategory.IsAlmostSurelyDeterministic.of_comp | tests/formalization_lean/information_flow_tests.rs::witness_is_almost_surely_deterministic_of_comp | Fritz 2020 Remark 13.17 (b) (p. 81) |
+| FinStoch.exists_deterministic_comp_not_deterministic | tests/formalization_lean/information_flow_tests.rs::witness_exists_deterministic_comp_not_deterministic | Fritz 2020 Def. 11.22 (p. 50) |
+| FinStoch.exists_almostSurelyEq_comp_ne | tests/formalization_lean/information_flow_tests.rs::witness_exists_almost_surely_eq_comp_ne | Fritz 2020 Def. 11.31 (pp. 53–54) |
+| mathlib:CategoryTheory.PositiveCategory.instDeterministicOfIsIso | tests/formalization_lean/information_flow_tests.rs::mutually_inverse_kernels_are_deterministic | Fritz 2020 Remark 11.28 (p. 52) |
+| CategoryTheory.CopyDiscardCategory.AlmostSurelyEq.tensorHom | tests/formalization_lean/prob_space_tests.rs::witness_almost_surely_eq_tensor_hom | Fritz 2020 Lemma 13.5, the sentence after it (p. 75) |
 | CategoryTheory.ProbStoch.functor_map_eq_iff | tests/formalization_lean/prob_space_tests.rs::witness_prob_stoch_functor_map_eq_iff | Fritz 2020 Def. 13.8 (p. 76) |
 | CategoryTheory.ProbStoch.functor_map_tensorHom | tests/formalization_lean/prob_space_tests.rs::witness_prob_stoch_functor_map_tensor_hom | Fritz 2020 Prop. 13.9 (a) (p. 76) |
 | FinStoch.exists_ne_probStoch_map_eq | tests/formalization_lean/prob_space_tests.rs::witness_exists_ne_prob_stoch_map_eq | Fritz 2020 Def. 13.8 (p. 76) |
 | FinStoch.exists_probStoch_map_ne | tests/formalization_lean/prob_space_tests.rs::witness_exists_prob_stoch_map_ne | Fritz 2020 Def. 13.8 (p. 76) |
-| CategoryTheory.CopyDiscardCategory.IsBayesianInverse.almostSurelyEq_of_almostSurelyEq | tests/formalization_lean/prob_space_tests.rs::witness_is_bayesian_inverse_almost_surely_eq_of_almost_surely_eq | Fritz 2020 Remark 13.10 |
+| CategoryTheory.CopyDiscardCategory.IsBayesianInverse.almostSurelyEq_of_almostSurelyEq | tests/formalization_lean/prob_space_tests.rs::witness_is_bayesian_inverse_almost_surely_eq_of_almost_surely_eq | Fritz 2020 Remark 13.10 (pp. 77–78) |
 | CategoryTheory.ProbStoch.dagger_map | tests/formalization_lean/prob_space_tests.rs::witness_prob_stoch_dagger_map | Fritz 2020 Remark 13.10 (pp. 77–78) |
 | CategoryTheory.ProbStoch.dagger_id | tests/formalization_lean/prob_space_tests.rs::witness_prob_stoch_dagger_id | Fritz 2020 Remark 13.10, footnote 28 (p. 77) |
 | CategoryTheory.ProbStoch.dagger_comp | tests/formalization_lean/prob_space_tests.rs::witness_prob_stoch_dagger_comp | Fritz 2020 Remark 13.10, footnote 28 (p. 77) |
 | CategoryTheory.ProbStoch.dagger_dagger | tests/formalization_lean/prob_space_tests.rs::witness_prob_stoch_dagger_dagger | Fritz 2020 Remark 13.10, footnote 28 (p. 77) |
 | CategoryTheory.ProbStoch.homEquivCoupling_map | tests/formalization_lean/prob_space_tests.rs::witness_prob_stoch_hom_equiv_coupling_map | Fritz 2020 Prop. 13.9 (b) (p. 76) |
-| CategoryTheory.MonoidalCategory.tensorRev₃_eq_tensorLeftComm | tests/formalization_lean/reorder_tests.rs::witness_tensor_rev3_eq_tensor_left_comm | Fritz 2020 Lemma 12.5 (a), Prop. 12.17 (a) |
-| CategoryTheory.MonoidalCategory.tensorRev₃_hom_naturality | tests/formalization_lean/reorder_tests.rs::witness_tensor_rev3_hom_naturality | Fritz 2020 Lemma 12.5 (a), Prop. 12.17 (a) |
-| CategoryTheory.MonoidalCategory.tensorTripleInterchange_hom_natural | tests/formalization_lean/composition_tests.rs::witness_tensor_triple_interchange_hom_natural | Fritz 2020 Prop. 12.18 (a) |
-| CategoryTheory.CopyDiscardCategory.isConditionalSnd_iff | tests/formalization_lean/reorder_tests.rs::witness_is_conditional_snd_iff | Fritz 2020 Def. 11.5 |
-| CategoryTheory.CopyDiscardCategory.exists_isConditionalSnd | tests/formalization_lean/reorder_tests.rs::witness_exists_is_conditional_snd | Fritz 2020 Def. 11.5 |
-| CategoryTheory.CopyDiscardCategory.marginalFst_comp_braiding_hom | tests/formalization_lean/reorder_tests.rs::witness_marginal_fst_comp_braiding_hom | Fritz 2020 Notation 2.8 |
-| CategoryTheory.CopyDiscardCategory.marginalSnd_comp_braiding_hom | tests/formalization_lean/semigraphoid_tests.rs::witness_marginal_snd_comp_braiding_hom | Fritz 2020 Notation 2.8 |
-| CategoryTheory.CopyDiscardCategory.DisplaysIndep.symm | tests/formalization_lean/semigraphoid_tests.rs::witness_displays_indep_symm | Fritz 2020 Lemma 12.13 (a) |
-| CategoryTheory.CopyDiscardCategory.DisplaysIndep.decomposition | tests/formalization_lean/semigraphoid_tests.rs::witness_displays_indep_decomposition | Fritz 2020 Lemma 12.13 (b) |
-| CategoryTheory.CopyDiscardCategory.DisplaysCondIndepState.symm | tests/formalization_lean/semigraphoid_tests.rs::witness_displays_cond_indep_state_symm | Fritz 2020 Lemma 12.5 (a) |
-| CategoryTheory.CopyDiscardCategory.DisplaysCondIndepState.decomposition | tests/formalization_lean/semigraphoid_tests.rs::witness_displays_cond_indep_state_decomposition | Fritz 2020 Lemma 12.5 (b) |
-| CategoryTheory.CopyDiscardCategory.DisplaysCondIndepState.contraction | tests/formalization_lean/semigraphoid_tests.rs::witness_displays_cond_indep_state_contraction | Fritz 2020 Lemma 12.5 (c) |
-| CategoryTheory.CopyDiscardCategory.DisplaysCondIndepState.weak_union | tests/formalization_lean/semigraphoid_tests.rs::witness_displays_cond_indep_state_weak_union | Fritz 2020 Lemma 12.5 (d) |
-| CategoryTheory.CopyDiscardCategory.DisplaysCondIndep.symm | tests/formalization_lean/semigraphoid_tests.rs::witness_displays_cond_indep_symm | Fritz 2020 Prop. 12.17 (a) |
-| CategoryTheory.CopyDiscardCategory.DisplaysCondIndep.decomposition | tests/formalization_lean/semigraphoid_tests.rs::witness_displays_cond_indep_decomposition | Fritz 2020 Prop. 12.17 (b) |
-| CategoryTheory.CopyDiscardCategory.DisplaysCondIndep.contraction | tests/formalization_lean/semigraphoid_tests.rs::witness_displays_cond_indep_contraction | Fritz 2020 Prop. 12.17 (c) |
-| CategoryTheory.CopyDiscardCategory.DisplaysCondIndep.weak_union | tests/formalization_lean/semigraphoid_tests.rs::witness_displays_cond_indep_weak_union | Fritz 2020 Prop. 12.17 (d) |
-| CategoryTheory.CopyDiscardCategory.DisplaysCondIndep.tensor | tests/formalization_lean/composition_tests.rs::witness_displays_cond_indep_tensor | Fritz 2020 Prop. 12.18 (a) |
-| CategoryTheory.CopyDiscardCategory.DisplaysCondIndep.comp | tests/formalization_lean/composition_tests.rs::witness_displays_cond_indep_comp | Fritz 2020 Prop. 12.18 (b) |
-| CategoryTheory.CopyDiscardCategory.DisplaysCondIndep.comp_tensorHom | tests/formalization_lean/composition_tests.rs::witness_displays_cond_indep_comp_tensor_hom | Fritz 2020 Prop. 12.18 (c) |
-| CategoryTheory.CopyDiscardCategory.IsConditional.condIndepForm | tests/formalization_lean/composition_tests.rs::witness_is_conditional_cond_indep_form | Fritz 2020 Prop. 12.18 (d), Def. 11.5 |
-| CategoryTheory.CopyDiscardCategory.DisplaysCondIndep.exists_isConditional | tests/formalization_lean/composition_tests.rs::witness_displays_cond_indep_exists_is_conditional | Fritz 2020 Prop. 12.18 (d) |
+| CategoryTheory.MonoidalCategory.tensorRev₃_eq_tensorLeftComm | tests/formalization_lean/reorder_tests.rs::witness_tensor_rev3_eq_tensor_left_comm | no paper anchor |
+| CategoryTheory.MonoidalCategory.tensorRev₃_hom_naturality | tests/formalization_lean/reorder_tests.rs::witness_tensor_rev3_hom_naturality | no paper anchor |
+| CategoryTheory.MonoidalCategory.tensorTripleInterchange_hom_natural | tests/formalization_lean/composition_tests.rs::witness_tensor_triple_interchange_hom_natural | no paper anchor |
+| CategoryTheory.CopyDiscardCategory.isConditionalSnd_iff | tests/formalization_lean/reorder_tests.rs::witness_is_conditional_snd_iff | Fritz 2020 Def. 11.5 (p. 42) |
+| CategoryTheory.CopyDiscardCategory.exists_isConditionalSnd | tests/formalization_lean/reorder_tests.rs::witness_exists_is_conditional_snd | Fritz 2020 Def. 11.5 (p. 42) |
+| CategoryTheory.CopyDiscardCategory.marginalFst_comp_braiding_hom | tests/formalization_lean/reorder_tests.rs::witness_marginal_fst_comp_braiding_hom | Fritz 2020 Notation 2.8 (pp. 15–16) |
+| CategoryTheory.CopyDiscardCategory.marginalSnd_comp_braiding_hom | tests/formalization_lean/semigraphoid_tests.rs::witness_marginal_snd_comp_braiding_hom | Fritz 2020 Notation 2.8 (pp. 15–16) |
+| CategoryTheory.CopyDiscardCategory.DisplaysIndep.symm | tests/formalization_lean/semigraphoid_tests.rs::witness_displays_indep_symm | Fritz 2020 Lemma 12.13 (a) (p. 65) |
+| CategoryTheory.CopyDiscardCategory.DisplaysIndep.decomposition | tests/formalization_lean/semigraphoid_tests.rs::witness_displays_indep_decomposition | Fritz 2020 Lemma 12.13 (b) (p. 65) |
+| CategoryTheory.CopyDiscardCategory.DisplaysCondIndepState.symm | tests/formalization_lean/semigraphoid_tests.rs::witness_displays_cond_indep_state_symm | Fritz 2020 Lemma 12.5 (a) (p. 59) |
+| CategoryTheory.CopyDiscardCategory.DisplaysCondIndepState.decomposition | tests/formalization_lean/semigraphoid_tests.rs::witness_displays_cond_indep_state_decomposition | Fritz 2020 Lemma 12.5 (b) (p. 59) |
+| CategoryTheory.CopyDiscardCategory.DisplaysCondIndepState.contraction | tests/formalization_lean/semigraphoid_tests.rs::witness_displays_cond_indep_state_contraction | Fritz 2020 Lemma 12.5 (c) (p. 59) |
+| CategoryTheory.CopyDiscardCategory.DisplaysCondIndepState.weak_union | tests/formalization_lean/semigraphoid_tests.rs::witness_displays_cond_indep_state_weak_union | Fritz 2020 Lemma 12.5 (d) (p. 59) |
+| CategoryTheory.CopyDiscardCategory.DisplaysCondIndep.symm | tests/formalization_lean/semigraphoid_tests.rs::witness_displays_cond_indep_symm | Fritz 2020 Prop. 12.17 (a) (p. 66) |
+| CategoryTheory.CopyDiscardCategory.DisplaysCondIndep.decomposition | tests/formalization_lean/semigraphoid_tests.rs::witness_displays_cond_indep_decomposition | Fritz 2020 Prop. 12.17 (b) (p. 66) |
+| CategoryTheory.CopyDiscardCategory.DisplaysCondIndep.contraction | tests/formalization_lean/semigraphoid_tests.rs::witness_displays_cond_indep_contraction | Fritz 2020 Prop. 12.17 (c) (p. 66) |
+| CategoryTheory.CopyDiscardCategory.DisplaysCondIndep.weak_union | tests/formalization_lean/semigraphoid_tests.rs::witness_displays_cond_indep_weak_union | Fritz 2020 Prop. 12.17 (d) (p. 66) |
+| CategoryTheory.CopyDiscardCategory.DisplaysCondIndep.tensor | tests/formalization_lean/composition_tests.rs::witness_displays_cond_indep_tensor | Fritz 2020 Prop. 12.18 (a) (pp. 66–67) |
+| CategoryTheory.CopyDiscardCategory.DisplaysCondIndep.comp | tests/formalization_lean/composition_tests.rs::witness_displays_cond_indep_comp | Fritz 2020 Prop. 12.18 (b) (pp. 66–67) |
+| CategoryTheory.CopyDiscardCategory.DisplaysCondIndep.comp_tensorHom | tests/formalization_lean/composition_tests.rs::witness_displays_cond_indep_comp_tensor_hom | Fritz 2020 Prop. 12.18 (c) (pp. 66–67) |
+| CategoryTheory.CopyDiscardCategory.IsConditional.condIndepForm | tests/formalization_lean/composition_tests.rs::witness_is_conditional_cond_indep_form | Fritz 2020 Prop. 12.18 (d) (pp. 66–67), Def. 11.5 (p. 42) |
+| CategoryTheory.CopyDiscardCategory.DisplaysCondIndep.exists_isConditional | tests/formalization_lean/composition_tests.rs::witness_displays_cond_indep_exists_is_conditional | Fritz 2020 Prop. 12.18 (d) (pp. 66–67) |
 | CategoryTheory.rollout_append | tests/formalization_lean/rollout_tests.rs::witness_rollout_append | no paper anchor |
 | CategoryTheory.rollout_concat | tests/formalization_lean/rollout_tests.rs::witness_rollout_concat | no paper anchor |
 | CategoryTheory.comp_rollout | tests/formalization_lean/rollout_tests.rs::witness_comp_rollout | no paper anchor |
@@ -195,8 +196,8 @@ of the environment of its probe, which imports `Peluang` and `PeluangLint`.
 | FinStoch.isLeast_expect_comp | tests/formalization_lean/expectation_tests.rs::witness_is_least_expect_comp | no paper anchor |
 | FinStoch.isGreatest_expect_comp | tests/formalization_lean/expectation_tests.rs::witness_is_greatest_expect_comp | no paper anchor |
 | FinStoch.comp_ofFun_mass_eq_sum | tests/formalization_lean/finstoch_tests.rs::witness_comp_of_fun_mass_eq_sum | no paper anchor |
-| FinStoch.cond_mass_of_sum_ne_zero | tests/formalization_lean/conditional_tests.rs::witness_cond_mass_of_sum_ne_zero | Fritz 2020 Example 11.6 |
-| FinStoch.cond_mass_of_sum_eq_zero | tests/formalization_lean/conditional_tests.rs::witness_cond_mass_of_sum_eq_zero | Fritz 2020 Example 11.6 |
+| FinStoch.cond_mass_of_sum_ne_zero | tests/formalization_lean/conditional_tests.rs::witness_cond_mass_of_sum_ne_zero | Fritz 2020 Example 11.6 (p. 42) |
+| FinStoch.cond_mass_of_sum_eq_zero | tests/formalization_lean/conditional_tests.rs::witness_cond_mass_of_sum_eq_zero | Fritz 2020 Example 11.6 (p. 42) |
 | CategoryTheory.MarkovCategory.IsConditional.filterStep_as | tests/formalization_lean/filter_tests.rs::witness_is_conditional_filter_step_as | arXiv:2401.14669v3 Prop. 4.2, eq. (4.3) (p. 26), Prop. 3.7 (iv), eq. (3.5) (p. 23) |
 | CategoryTheory.MarkovCategory.IsConditional.filterStep_zero_as | tests/formalization_lean/filter_tests.rs::witness_is_conditional_filter_step_zero_as | arXiv:2401.14669v3 Prop. 4.2, eq. (4.4) (p. 26) |
 | CategoryTheory.CopyDiscardCategory.isConditional_filterStep_zero_iff | tests/formalization_lean/filter_tests.rs::witness_is_conditional_filter_step_zero_iff | no paper anchor |
