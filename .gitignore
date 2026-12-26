@@ -2,6 +2,8 @@
 /lean/.lake
 /lean/.beam
 /lean/lake-packages
+/model/lean/.lake
+/model/lean/.beam
 __pycache__/
 /.vscode
 

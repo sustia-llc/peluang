@@ -1,0 +1,94 @@
+name: lean-model
+on:
+  push:
+    branches: [main]
+    paths:
+      - "model/**"
+      - "src/**"
+      - "lean/**"
+      - "scripts/check_lake_log.py"
+      - "scripts/check_lean_source.py"
+      - "scripts/print_axioms.py"
+      - "scripts/check_model.py"
+      - "scripts/model_files.py"
+      - "scripts/check_theorem_map.py"
+      - "scripts/lakefile_names.py"
+      - ".github/workflows/lean-model.yml"
+  pull_request:
+    paths:
+      - "model/**"
+      - "src/**"
+      - "lean/**"
+      - "scripts/check_lake_log.py"
+      - "scripts/check_lean_source.py"
+      - "scripts/print_axioms.py"
+      - "scripts/check_model.py"
+      - "scripts/model_files.py"
+      - "scripts/check_theorem_map.py"
+      - "scripts/lakefile_names.py"
+      - ".github/workflows/lean-model.yml"
+concurrency:
+  group: lean-model-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  MODEL_ROOT: "model"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Cache the elan toolchain
+        id: elan-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.elan
+          key: elan-0e36a07b-${{ hashFiles(format('{0}/lean/lean-toolchain', env.MODEL_ROOT)) }}
+      - name: Install elan (pinned elan-init, leanprover/elan@0e36a07b)
+        if: steps.elan-cache.outputs.cache-hit != 'true'
+        run: |
+          set -eo pipefail
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/0e36a07b9bbcc5381fa6250df109f9a4f94d7bac/elan-init.sh | sh -s -- -y --default-toolchain none
+        shell: bash
+      - name: Put elan on PATH
+        run: echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Install pinned toolchain
+        if: steps.elan-cache.outputs.cache-hit != 'true'
+        run: elan toolchain install "$(cat "$MODEL_ROOT/lean/lean-toolchain")"
+      - name: Cache the packages of the model (dependencies, Mathlib oleans, the Aeneas library)
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.MODEL_ROOT }}/lean/.lake/packages
+          key: lake-model-${{ runner.os }}-${{ hashFiles(format('{0}/lean/lean-toolchain', env.MODEL_ROOT), format('{0}/lean/lake-manifest.json', env.MODEL_ROOT)) }}
+      - name: Fetch Mathlib cache (fail closed)
+        run: |
+          set -eo pipefail
+          if ! env -C "$MODEL_ROOT/lean" lake exe cache get; then
+            echo "::error::Mathlib cache fetch failed; refusing a cold build"
+            exit 1
+          fi
+          if ! env -C "$MODEL_ROOT/lean" lake build --no-build Mathlib; then
+            echo "::error::Mathlib cache incomplete after cache get; refusing a cold build"
+            exit 1
+          fi
+        shell: bash
+      - name: Build the Aeneas library
+        run: env -C "$MODEL_ROOT/lean" lake build Aeneas
+      - name: Build (warning-free)
+        run: |
+          set -eo pipefail
+          rm -f "$MODEL_ROOT"/lean/.lake/build/lib/lean/*Test/Audit.trace
+          env -C "$MODEL_ROOT/lean" lake build 2>&1 | tee lake-model-build.log
+          if ! python3 -I scripts/check_lake_log.py lake-model-build.log "$MODEL_ROOT"; then
+            echo "::error::check_lake_log.py failed on the lake build log of the model"
+            exit 1
+          fi
+        shell: bash
+      - name: Source scan
+        run: python3 -I scripts/check_lean_source.py "$MODEL_ROOT"
+      - name: Axioms probe
+        run: python3 -I scripts/print_axioms.py "$MODEL_ROOT"
+      - name: Model gates (the manifest of the generated files, MODEL_MAP.md, the form (c) entries)
+        run: python3 -I scripts/check_model.py "$MODEL_ROOT"
