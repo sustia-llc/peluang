@@ -3,7 +3,10 @@
 `peluang` is a library-first crate (`src/lib.rs`) implementing finite
 categorical probability — Markov-category structure on finite stochastic
 kernels — beside a Lean 4 library under `lean/` that proves the statements
-the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
+the crate's witness tests pin. `THEOREM_MAP.md` is the bridge. `model/`
+holds a second Lake project, `model/lean/`: the Lean definitions that Aeneas
+generates from six functions of `src/`, and theorems about them, listed in
+`model/MODEL_MAP.md`.
 
 ## Build & Test
 
@@ -48,17 +51,20 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
   under Python `3.14`.
   The plugin `lean-bridge` writes these files: the files `scripts/*.py`,
   the linter `lean/PeluangLint.lean`, `Audit.lean`, `Lint.lean` and
-  `Plant/*.lean` under `lean/PeluangTest/`, and the workflow files
-  `.github/workflows/lean.yml` and `.github/workflows/theorem-map.yml`.
+  `Plant/*.lean` under `lean/PeluangTest/`, the linter
+  `model/lean/PeluangModelLint.lean`, `Audit.lean`, `Lint.lean` and
+  `Plant/*.lean` under `model/lean/PeluangModelTest/`, and the workflow
+  files `.github/workflows/lean.yml`, `.github/workflows/theorem-map.yml`
+  and `.github/workflows/lean-model.yml`.
   `scripts/lean-bridge.sha256` lists each one with its sha256 hash, and its
   first line holds the plugin version. The first two commands compare the
   files with that list. No listed file is edited in this repo. A new module
   of `PeluangTest` gets a `public import` line in the root file
   `lean/PeluangTest.lean`.
   `lean-bridge.toml` gives `check_theorem_map.py` the forbidden witness text
-  `f64-prob`. `scripts/check_model.py`, `scripts/model_selftest.py` and
-  `scripts/regenerate_model.py` take a model root, and `lean-bridge.toml`
-  names none.
+  `f64-prob`, and names the model root `model`. `scripts/check_model.py`,
+  `scripts/model_selftest.py` and `scripts/regenerate_model.py` take that
+  root as their last argument.
 - Lean gates, in order, each to a log file:
   1. `env -C lean lake exe cache get`, then `env -C lean lake build
      --no-build Mathlib` (fail closed: a non-zero exit from either stops the
@@ -144,9 +150,53 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
      line and writes no file when the tag of the `mathlib` line of
      `lean/lakefile.lean` is not the `inputRev` of `mathlib` in
      `lean/lake-manifest.json`.
+- Model gates, after the Lean gates, in order, each to a log file, with
+  `model` as the last argument of each script:
+  1. `env -C model/lean lake exe cache get`, then `env -C model/lean lake
+     build --no-build Mathlib` (fail closed, as Lean gate 1), then
+     `env -C model/lean lake build Aeneas`, whose log no script reads.
+  2. `rm -f model/lean/.lake/build/lib/lean/PeluangModelTest/Audit.trace`,
+     then `env -C model/lean lake build > <log> 2>&1`, which must exit 0,
+     then `python3 -I scripts/check_lake_log.py <log> model`. The lakefile
+     has four `lean_lib` lines: `PeluangModelGen`, `PeluangModel`,
+     `PeluangModelLint` and `PeluangModelTest`. The rules of Lean gate 2
+     for `PeluangTest` hold for `PeluangModelTest`, and
+     `model/lean/PeluangModelTest/Lint.lean` runs `#lint checkType in
+     PeluangModel`.
+  3. `python3 -I scripts/check_lean_source.py model`.
+  4. `python3 -I scripts/print_axioms.py model`: the rules of Lean gate 4
+     for a constant of `Peluang` hold for each constant of the modules
+     `PeluangModel`, `PeluangModel.*`, `PeluangModelGen` and
+     `PeluangModelGen.*`. It reads no `THEOREM_MAP.md`, and a
+     `model/THEOREM_MAP.md` is a failure. Then
+     `python3 -I scripts/probe_selftest.py model`, which also plants a
+     module in `PeluangModelGen`.
+  5. `python3 -I scripts/check_model.py model` (needs step 2): each of the
+     seven lines of `model/generated.sha256` has the hash of its file; each
+     theorem of `PeluangModel` is the Lean id of a row of
+     `model/MODEL_MAP.md`, is named as a model theorem in a row, or has the
+     line `-- MODEL_MAP: none (<reason>)` above it; each row names
+     constants that exist; the one constant of `FunsExternal.lean` whose
+     value is `Classical.arbitrary _` has the mark `(c)` in a row. Then
+     `python3 -I scripts/model_selftest.py model`. Then
+     `env -C model sha256sum --check --strict generated.sha256`.
+  6. On a machine with a `charon` and an `aeneas` binary at the commits of
+     `model/model.toml`: `python3 -I scripts/regenerate_model.py --check
+     <charon> <aeneas> model` prints no path. No workflow runs this step,
+     and `.github/workflows/lean-model.yml` runs neither self-test.
+- `model/lean/PeluangModelGen/Types.lean`, `Funs.lean` and
+  `model/generated.sha256` are written by `python3 -I
+  scripts/regenerate_model.py <charon> <aeneas> model` and are not edited.
+  The manifest lists `src/error.rs`, `src/finset.rs`, `src/kernel.rs`,
+  `src/markov.rs` and `src/prob.rs`: after an edit of one of them, step 5
+  fails until the model is generated again.
 - Pin: `lean/lean-toolchain` `leanprover/lean4:v4.37.1`; `lean/lakefile.lean`
   Mathlib `@ git "v4.37.1"`; `lean/lake-manifest.json` Mathlib rev
-  `58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf`.
+  `58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf`. The model has the same
+  toolchain, Mathlib tag and Mathlib rev in `model/lean/`, with Aeneas at
+  `5a1b6eb7abc81e3ec82724c23a4b027d5b7c0a91` and `Peluang` from
+  `../../lean`. `model/model.toml` pins that Aeneas commit and Charon
+  `bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9`.
 - Witness tests use `Exact` weights and carry no `f64-prob` gate, so they
   run in every feature lane. Tests on `f64` weights run under `f64-prob`
   with declared tolerances.
@@ -176,7 +226,8 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
 - No code blocks in docstrings (`[lib] doctest = false`). Usage lives in
   `examples/` and `tests/`.
 - Lean/Mathlib move together as a pair, pinned in `lean/lean-toolchain`,
-  `lean/lakefile.lean` and `lean/lake-manifest.json`; never `lake update`.
+  `lean/lakefile.lean` and `lean/lake-manifest.json`; never `lake update`,
+  in `lean/` or in `model/lean/`.
 - Anchors cite Fritz 2020 (arXiv:1908.07021) by definition/theorem number,
   and Fritz–Klingler 2022 (arXiv:2207.05740 v3) by definition/lemma/
   proposition/remark/example/corollary number with its PDF page
@@ -231,3 +282,12 @@ the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
   target. The `PeluangTest` imports build it.
 - Lean files use the module system (`module`, `public import`, theorems in
   a `public section`), matching the Mathlib files they import.
+- The first `lake build Aeneas` of a checkout prints one `warning:` line,
+  which `check_lake_log.py` fails: it runs before the `lake build` whose
+  log the script reads.
+- `model/lean/.lake/packages` is the model's own packages folder, with its
+  own Mathlib cache.
+- A theorem of `PeluangModel` is about a carrier `P : Type` with a
+  `Prob P`, and none is about `Exact`. A new theorem of `PeluangModel`
+  gets a row of `model/MODEL_MAP.md` or an opt-out line, and an `example`
+  under `model/lean/PeluangModelTest/` that applies it at variables.

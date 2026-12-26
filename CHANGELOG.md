@@ -6,6 +6,44 @@ git tag is the authoritative pin.
 
 ## [Unreleased]
 
+## [0.5.22] - 2026-12-26
+
+### Added
+
+- `model/lean/`, a second Lake project at the pair `v4.37.1`, with Aeneas
+  at `5a1b6eb7abc81e3ec82724c23a4b027d5b7c0a91` and `Peluang` from
+  `../../lean`. No Rust item and no statement of `lean/` changes.
+  - `PeluangModelGen`: `Types.lean` and `Funs.lean`, which Aeneas generates
+    from `prob::sum`, `Kernel::from_fn`, `Kernel::identity`,
+    `Kernel::copy`, `Kernel::del` and `Kernel::swap`, and the hand-written
+    `TypesExternal.lean` and `FunsExternal.lean`.
+  - `PeluangModel`: theorems about the generated definitions, over a
+    carrier `P : Type` with a `Prob P` and a map `toQ : P → ℚ≥0`:
+    `from_fn_spec`, `from_fn_too_large_spec`,
+    `from_fn_not_a_function_spec`, `identity_spec`, `del_spec`,
+    `copy_spec`, `swap_spec` and `sum_spec`; `del_spec_discard`,
+    `copy_spec_copy` and `swap_spec_braiding`, whose conclusions name
+    `ε`, `Δ` and `β` of `FinStoch`; `hreserve_model` and `carrier_model`,
+    the models of the hypotheses; `from_fn_no_result_of_clone_fail`; and
+    `resize_nil`. None is a statement about `Exact`. Each theorem with the
+    hypothesis `hreserve` is about the runs in which
+    `Vec::try_reserve_exact` returns `Ok`.
+  - `PeluangModelTest`: each of the 31 theorems applied at variables, with
+    the linter, the audit and the plants of lean-bridge `0.12.0`.
+- `model/MODEL_MAP.md`, eight rows; `model/generated.sha256`, the hashes of
+  the two generated files and of `src/error.rs`, `src/finset.rs`,
+  `src/kernel.rs`, `src/markov.rs` and `src/prob.rs`; `model/model.toml`,
+  the commits of Aeneas and Charon and the arguments of the Charon command.
+- `.github/workflows/lean-model.yml`, a copy of lean-bridge `0.12.0`: on a
+  change under `model/`, `src/` or `lean/`, it builds the model and runs
+  `check_lake_log.py`, `check_lean_source.py`, `print_axioms.py` and
+  `check_model.py` on it.
+
+### Changed
+
+- `lean-bridge.toml` names the model root `model`, and
+  `scripts/lean-bridge.sha256` lists 41 files.
+
 ## [0.5.21] - 2026-12-26
 
 ### Changed

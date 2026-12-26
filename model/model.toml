@@ -1,0 +1,15 @@
+[aeneas]
+commit = "5a1b6eb7abc81e3ec82724c23a4b027d5b7c0a91"
+
+[charon]
+commit = "bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9"
+preset = "aeneas"
+opaque = ["crate::prob::Prob::is_normalized"]
+start_from = [
+  "crate::prob::sum",
+  "crate::kernel::Kernel::from_fn",
+  "crate::kernel::Kernel::identity",
+  "crate::kernel::Kernel::copy",
+  "crate::kernel::Kernel::del",
+  "crate::kernel::Kernel::swap",
+]

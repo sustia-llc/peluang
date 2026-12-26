@@ -308,12 +308,73 @@ no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
   `X ⊥ ∅ | A, Z` if and only if the morphism of the box has a conditional
   on `Z`.
 
-At `v0.5.21`, `THEOREM_MAP.md` has 229 rows that pair a Lean id with a Rust test.
+At `v0.5.22`, `THEOREM_MAP.md` has 229 rows that pair a Lean id with a Rust test.
 The crate has 500 tests with all features on.
 
 [![Mathlib classes and the main peluang declarations](docs/diagrams/lean-1-classes.svg)](docs/diagrams/lean-1-classes.svg)
 
 [![A Lean theorem, its row, its witness](docs/diagrams/lean-4-bridge.svg)](docs/diagrams/lean-4-bridge.svg)
+
+## A model of the Rust source
+
+`model/lean/` is a second Lake project. Its library `PeluangModelGen` holds
+the Lean definitions that [Aeneas](https://github.com/AeneasVerif/aeneas)
+generates from `prob::sum`, `Kernel::from_fn`, `Kernel::identity`,
+`Kernel::copy`, `Kernel::del` and `Kernel::swap`, and its library
+`PeluangModel` holds theorems about those definitions. A theorem is about a
+carrier `P : Type` with a `Prob P` and a map `toQ : P → ℚ≥0`. It is not a
+statement about `Exact`: the generated files hold the two number types of
+`Exact` as types with no content. A theorem with the hypothesis `hreserve`
+is about the runs in which `Vec::try_reserve_exact` returns `Ok`: the
+hypothesis says that it does so for each vector and each capacity, and the
+Rust function returns `Err` on a capacity overflow and when the allocator
+fails.
+
+Four hypotheses recur. `hzero` and `hone`: `toQ` reads the value of `zero`
+as `0` and the value of `one` as `1`. `hclone`: `toQ` reads the clone of
+the value of `zero` as it reads that value. `hreserve`: as above.
+`Usize.max` is the bound of the Aeneas library.
+
+- `PeluangModel.from_fn_spec`: under the four, for a closure that computes
+  `g : Fin dom.card → Fin cod.card` and for `dom.card * cod.card ≤
+  Usize.max`, `from_fn` returns `Ok` of a kernel on `dom` and `cod` whose
+  entries, row-major, `toQ` reads as those of `FinStoch.Hom.ofFun g`.
+- `PeluangModel.from_fn_too_large_spec`: for `Usize.max < dom.card *
+  cod.card`, `from_fn` returns `Err (TooLarge dom.card cod.card none)`.
+- `PeluangModel.from_fn_not_a_function_spec`: under the four and for
+  `dom.card * cod.card ≤ Usize.max`, for a closure that computes `g` on the
+  inputs below `dom.card`, with `x` the least such input with `cod.card ≤
+  g x`, `from_fn` returns `Err (NotAFunction x (g x))`.
+- `PeluangModel.identity_spec`: under the four and for `x.card * x.card ≤
+  Usize.max`, `identity x` returns `Ok` of a kernel that holds `𝟙` of the
+  object `X` of `FinStoch` with carrier `Fin x.card`.
+- `PeluangModel.del_spec_discard`: under the four, `del x` returns `Ok` of
+  a kernel that holds `ε[X]`, followed by the numbering `finOneEquiv.symm`
+  of the carrier of the unit.
+- `PeluangModel.copy_spec_copy`: under the four, for `x.card * (x.card *
+  x.card) ≤ Usize.max` and twice the factor-list length of `x` at most
+  `Usize.max`, `copy x` returns `Ok` of a kernel that holds `Δ[X]`,
+  followed by the numbering `finProdFinEquiv` of the product carrier.
+- `PeluangModel.swap_spec_braiding`: under the four, for `x.card * y.card *
+  (y.card * x.card) ≤ Usize.max` and the two factor-list lengths summing to
+  at most `Usize.max`, `swap x y` returns `Ok` of a kernel that holds
+  `(β_ X Y).hom` between the numberings `finProdFinEquiv` of the two
+  product carriers.
+- `PeluangModel.sum_spec`: when `toQ` reads the value of `zero` as `0` and
+  `add` as `+`, `sum` returns a value that `toQ` reads as the sum of the
+  `toQ` of the terms.
+- `PeluangModel.hreserve_model`: a function of the type of
+  `try_reserve_exact` satisfies the statement of `hreserve`.
+  `PeluangModel.carrier_model`: a `Prob ℚ≥0` satisfies `hzero`, `hone`,
+  `hclone` and the hypothesis of `sum_spec` at `toQ := id`.
+- `PeluangModel.from_fn_no_result_of_clone_fail`: a `Prob ℚ≥0` satisfies
+  `hzero` and `hone` at `toQ := id`, and on it, under `hreserve` and for
+  `dom.card * cod.card ≤ Usize.max`, `from_fn` has no result.
+
+`model/MODEL_MAP.md` has one row per model theorem: the Rust item, the
+generated definition, the hand-written external entries on its path, its
+hypotheses with their model theorems, and a row of `THEOREM_MAP.md` whose
+theorem its proof uses.
 
 ## Architecture
 
@@ -356,6 +417,39 @@ The crate has 500 tests with all features on.
 - `lean/`: the Lake project (`Peluang`), pinned by `lean/lean-toolchain`,
   `lean/lakefile.lean` and `lean/lake-manifest.json`; `lean/Peluang.lean` is
   the library root and imports every file under `lean/Peluang/`.
+- `model/`: the model root.
+  - `model/lean/`: the Lake project (`PeluangModel`), pinned by
+    `model/lean/lean-toolchain`, `model/lean/lakefile.lean` and
+    `model/lean/lake-manifest.json`. It requires Mathlib, Aeneas and
+    `Peluang` from `../../lean`.
+  - `model/lean/PeluangModelGen/Types.lean` and `Funs.lean`: the files that
+    Aeneas generates. `TypesExternal.lean` and `FunsExternal.lean`: the
+    types and functions that Aeneas leaves to the user, written by hand.
+    `alloc.vec.Vec.try_reserve_exact` has no body there, and the five
+    other functions have one.
+  - `model/lean/PeluangModel/`: `Spec.lean`, the statements about
+    `from_fn`, the four maps and `sum`; `Maps.lean`, the statements that
+    name `Δ`, `ε` and `β`; `Model.lean`, the models of the hypotheses;
+    `Resize.lean`, `List.resize` of the Aeneas library on the empty list,
+    with `import all` of its module.
+  - `model/lean/PeluangModelTest/`: each theorem of `PeluangModel` applied
+    at variables, with the linter, the audit and the plants of the plugin.
+  - `model/MODEL_MAP.md`: one row per model theorem.
+  - `model/generated.sha256`: the sha256 hash of the two generated files
+    and of the five Rust files that their docstrings name.
+  - `model/model.toml`: the commit of Aeneas, the commit of Charon, and the
+    preset, the opaque item and the start items of the Charon command.
+- `scripts/regenerate_model.py`: with the paths of a `charon` and an
+  `aeneas` binary at the commits of `model/model.toml`, it writes the two
+  generated files and `model/generated.sha256`; with `--check` it prints
+  the paths that such a write changes.
+- `scripts/check_model.py`: `model/generated.sha256` against its seven
+  files; `model/MODEL_MAP.md` against the theorems of `PeluangModel`; and
+  the constants of `FunsExternal.lean` with no body against the marks `(c)`
+  of the rows. A theorem with no row, which no row names as a model
+  theorem, has a `-- MODEL_MAP: none` opt-out.
+- `scripts/model_selftest.py`: `check_model.py` against a planted module of
+  five constants with no body, four of them of one type.
 - `tests/formalization_lean/`: witness tests tagged `/// THEOREM_MAP: <id>`.
 - `tests/laws.rs`: law tests on `proptest` kernels and on each cardinality
   from 0 to 4.
@@ -373,9 +467,10 @@ The crate has 500 tests with all features on.
   `scripts/lean-bridge.sha256` lists each one with its sha256 hash, and its
   first line holds the plugin version. The plugin also writes
   `lean/PeluangLint.lean`, `Audit.lean`, `Lint.lean` and `Plant/*.lean`
-  under `lean/PeluangTest/`, and the workflow files
-  `.github/workflows/lean.yml` and `.github/workflows/theorem-map.yml`. The
-  list holds these files too.
+  under `lean/PeluangTest/`, the same six files under `model/lean/` with
+  the name `PeluangModel`, and the workflow files
+  `.github/workflows/lean.yml`, `.github/workflows/theorem-map.yml` and
+  `.github/workflows/lean-model.yml`. The list holds these files too.
 - `scripts/check_copies.py`: each file that `scripts/lean-bridge.sha256`
   lists has the hash of its line.
 - `scripts/lakefile_names.py`: the module that reads the library names
@@ -385,7 +480,7 @@ The crate has 500 tests with all features on.
   `THEOREM_MAP.md` row with an existing witness, or a `-- WITNESS: none`
   opt-out.
 - `lean-bridge.toml`: the forbidden witness text `f64-prob`, which
-  `scripts/check_theorem_map.py` reads.
+  `scripts/check_theorem_map.py` reads, and the model root `model`.
 - `scripts/print_axioms.py`: the axioms of every constant defined in the
   `Peluang` library, allowlist `{propext, Classical.choice, Quot.sound}`,
   and the Lean id of each `THEOREM_MAP.md` row without the `mathlib:`
@@ -469,7 +564,8 @@ with default features. Browsers are out of scope. CI checks these with
 ## Requirements
 
 - Rust per `rust-toolchain.toml`; `cargo-nextest` recommended.
-- Lean 4 via `elan`; the toolchain is read from `lean/lean-toolchain`.
+- Lean 4 via `elan`; the toolchain is read from `lean/lean-toolchain`, and
+  from `model/lean/lean-toolchain` for the model.
 - Python 3.12+ for the scripts.
 
 ## Test
@@ -509,6 +605,21 @@ python3 -I scripts/print_axioms.py
 python3 -I scripts/probe_selftest.py
 python3 -I scripts/check_fingerprints.py
 python3 -I scripts/fingerprint_selftest.py
+# the model (every lake command runs with model/lean/ as the working directory)
+env -C model/lean lake exe cache get
+env -C model/lean lake build --no-build Mathlib
+env -C model/lean lake build Aeneas
+rm -f model/lean/.lake/build/lib/lean/PeluangModelTest/Audit.trace
+env -C model/lean lake build > /tmp/lake-model-build.log 2>&1
+python3 -I scripts/check_lake_log.py /tmp/lake-model-build.log model   # must exit 0
+python3 -I scripts/check_lean_source.py model
+python3 -I scripts/print_axioms.py model
+python3 -I scripts/probe_selftest.py model
+python3 -I scripts/check_model.py model
+python3 -I scripts/model_selftest.py model
+env -C model sha256sum --check --strict generated.sha256
+# with a charon and an aeneas binary at the commits of model/model.toml
+python3 -I scripts/regenerate_model.py --check <charon> <aeneas> model
 ```
 
 ## Examples
@@ -554,7 +665,9 @@ tag `v0.5.8`, for Lake and for Cargo, at its release `v0.4.1`.
 ## Acknowledgments
 
 Trait shapes adapted from [`sustia-llc/catgraph`](https://github.com/sustia-llc/catgraph)
-(MIT); see `THIRD-PARTY.md`. Mathlib's `CopyDiscardCategory`,
+(MIT); see `THIRD-PARTY.md`. The generated files of `model/lean/` are the
+output of [Aeneas](https://github.com/AeneasVerif/aeneas) (Apache-2.0).
+Mathlib's `CopyDiscardCategory`,
 `MarkovCategory`, `PositiveCategory` and `Stoch` are the foundation the Lean
 library builds on.
 
