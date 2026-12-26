@@ -5,8 +5,9 @@ categorical probability — Markov-category structure on finite stochastic
 kernels — beside a Lean 4 library under `lean/` that proves the statements
 the crate's witness tests pin. `THEOREM_MAP.md` is the bridge. `model/`
 holds a second Lake project, `model/lean/`: the Lean definitions that Aeneas
-generates from six functions of `src/`, and theorems about them, listed in
-`model/MODEL_MAP.md`.
+generates from six functions of `src/`, and theorems about them.
+`model/MODEL_MAP.md` has a row for eight of the theorems, and `RESULTS.md`
+states what the two libraries prove.
 
 ## Build & Test
 
@@ -282,12 +283,14 @@ generates from six functions of `src/`, and theorems about them, listed in
   target. The `PeluangTest` imports build it.
 - Lean files use the module system (`module`, `public import`, theorems in
   a `public section`), matching the Mathlib files they import.
-- The first `lake build Aeneas` of a checkout prints one `warning:` line,
+- The first `lake build Aeneas` of a checkout can print a `warning:` line,
   which `check_lake_log.py` fails: it runs before the `lake build` whose
   log the script reads.
 - `model/lean/.lake/packages` is the model's own packages folder, with its
   own Mathlib cache.
-- A theorem of `PeluangModel` is about a carrier `P : Type` with a
-  `Prob P`, and none is about `Exact`. A new theorem of `PeluangModel`
-  gets a row of `model/MODEL_MAP.md` or an opt-out line, and an `example`
-  under `model/lean/PeluangModelTest/` that applies it at variables.
+- No theorem of `PeluangModel` is about `Exact`: a theorem about
+  `from_fn`, a map or `sum` is over a carrier `P : Type` with a `Prob P`.
+  The model is generated from the crate with no Cargo feature on. A new
+  theorem of `PeluangModel` gets a row of `model/MODEL_MAP.md`, a mention
+  as a model theorem in a row, or an opt-out line, and an `example` under
+  `model/lean/PeluangModelTest/` that applies it at variables.

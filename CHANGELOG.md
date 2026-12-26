@@ -17,17 +17,19 @@ git tag is the authoritative pin.
     from `prob::sum`, `Kernel::from_fn`, `Kernel::identity`,
     `Kernel::copy`, `Kernel::del` and `Kernel::swap`, and the hand-written
     `TypesExternal.lean` and `FunsExternal.lean`.
-  - `PeluangModel`: theorems about the generated definitions, over a
-    carrier `P : Type` with a `Prob P` and a map `toQ : P → ℚ≥0`:
-    `from_fn_spec`, `from_fn_too_large_spec`,
-    `from_fn_not_a_function_spec`, `identity_spec`, `del_spec`,
-    `copy_spec`, `swap_spec` and `sum_spec`; `del_spec_discard`,
-    `copy_spec_copy` and `swap_spec_braiding`, whose conclusions name
-    `ε`, `Δ` and `β` of `FinStoch`; `hreserve_model` and `carrier_model`,
-    the models of the hypotheses; `from_fn_no_result_of_clone_fail`; and
-    `resize_nil`. None is a statement about `Exact`. Each theorem with the
-    hypothesis `hreserve` is about the runs in which
-    `Vec::try_reserve_exact` returns `Ok`.
+  - `PeluangModel`, 31 theorems. About the generated definitions, over a
+    carrier `P : Type` with a `Prob P`: `from_fn_spec`,
+    `from_fn_too_large_spec`, `from_fn_not_a_function_spec`,
+    `identity_spec`, `del_spec`, `copy_spec`, `swap_spec` and `sum_spec`;
+    `del_spec_discard`, `copy_spec_copy` and `swap_spec_braiding`, whose
+    conclusions name `ε`, `Δ` and `β` of `FinStoch`.
+    `from_fn_no_result_of_clone_fail` is about `from_fn` on a `Prob ℚ≥0`
+    whose `clone` fails. `hreserve_model` and `carrier_model` are the
+    models of the hypotheses, and `resize_nil` is about `List.resize` of
+    the Aeneas library. None is a statement about
+    `Exact`. Each theorem with the hypothesis `hreserve` is about the runs
+    in which `Vec::try_reserve_exact` returns `Ok`. The definitions are
+    generated from the crate with no Cargo feature on.
   - `PeluangModelTest`: each of the 31 theorems applied at variables, with
     the linter, the audit and the plants of lean-bridge `0.12.0`.
 - `model/MODEL_MAP.md`, eight rows; `model/generated.sha256`, the hashes of
@@ -43,6 +45,10 @@ git tag is the authoritative pin.
 
 - `lean-bridge.toml` names the model root `model`, and
   `scripts/lean-bridge.sha256` lists 41 files.
+- The list of results of `README.md` is in `RESULTS.md`, with the
+  statements of `PeluangModel`. `README.md` has the section "How the proofs
+  meet the code": what the Lean library, the witness tests and the model
+  each establish.
 
 ## [0.5.21] - 2026-12-26
 
@@ -1198,7 +1204,8 @@ git tag is the authoritative pin.
 - `CLAUDE.md` (build and gate commands, gotchas), `README.md`, `LICENSE`
   (MIT), `THIRD-PARTY.md`, `rust-toolchain.toml`.
 
-[Unreleased]: https://github.com/sustia-llc/peluang/compare/v0.5.21...HEAD
+[Unreleased]: https://github.com/sustia-llc/peluang/compare/v0.5.22...HEAD
+[0.5.22]: https://github.com/sustia-llc/peluang/compare/v0.5.21...v0.5.22
 [0.5.21]: https://github.com/sustia-llc/peluang/compare/v0.5.20...v0.5.21
 [0.5.20]: https://github.com/sustia-llc/peluang/compare/v0.5.19...v0.5.20
 [0.5.19]: https://github.com/sustia-llc/peluang/compare/v0.5.18...v0.5.19
