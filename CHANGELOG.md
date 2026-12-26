@@ -6,6 +6,23 @@ git tag is the authoritative pin.
 
 ## [Unreleased]
 
+### Changed
+
+- `THEOREM_MAP.md`: each anchor of Fritz 2020 has the PDF page of its
+  item, and so have `Cho–Jacobs Example 3.8` and `arXiv:2211.02507 Remark
+  2.27`. An item whose statement crosses a page has a range
+  (`Remark 13.10 (pp. 77–78)`). The header and `CLAUDE.md` state the form,
+  and `docs/diagrams/lean-4-bridge.svg` shows it.
+- `THEOREM_MAP.md`, the anchors of seven rows:
+  - `displaysIndep_iff_isConditional` gains the Café id `T17`, and
+    `displaysIndep_iff_exists` cites Lemma 12.11 alone.
+  - `tensorRev₃_eq_tensorLeftComm`, `tensorRev₃_hom_naturality` and
+    `tensorTripleInterchange_hom_natural` read `no paper anchor`.
+  - `AlmostSurelyEq.of_comp` also cites Remark 13.6 (p. 75).
+  - `ofFun_id` and `ofFun_comp` also cite Example 2.5 (pp. 13–14).
+- `scripts/lean-bridge.sha256` names lean-bridge `0.13.0`. No listed file
+  changes.
+
 ## [0.5.22] - 2026-12-26
 
 ### Added

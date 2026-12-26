@@ -229,7 +229,8 @@ states what the two libraries prove.
 - Lean/Mathlib move together as a pair, pinned in `lean/lean-toolchain`,
   `lean/lakefile.lean` and `lean/lake-manifest.json`; never `lake update`,
   in `lean/` or in `model/lean/`.
-- Anchors cite Fritz 2020 (arXiv:1908.07021) by definition/theorem number,
+- Anchors cite Fritz 2020 (arXiv:1908.07021) by definition/theorem number
+  with its PDF page (`Lemma 12.5 (a) (p. 59)`, `Remark 13.10 (pp. 77–78)`),
   and Fritz–Klingler 2022 (arXiv:2207.05740 v3) by definition/lemma/
   proposition/remark/example/corollary number with its PDF page
   (`Def. 20, Remark 21 (p. 24)`); the number can carry "proof", a case or
