@@ -6,6 +6,35 @@ git tag is the authoritative pin.
 
 ## [Unreleased]
 
+## [0.5.21] - 2026-12-26
+
+### Changed
+
+- The lean-bridge copies move to `0.12.0`. No Rust item and no Lean
+  statement changes.
+  - `check_theorem_map.py`, `check_lean_source.py`, `check_fingerprints.py`
+    and `print_axioms.py` print `<path>: cannot be read (<class>)` for a
+    path that they cannot examine.
+  - `probe_selftest.py` runs `lake build --no-build Mathlib` first, and
+    stops with one failure when that call does not exit 0.
+  - `print_axioms.py` compares the theorems that `check_theorem_map.py`
+    scans with the source theorems of the modules `Peluang` and
+    `Peluang.*`.
+  - `probe_selftest.py` and `fingerprint_selftest.py` restore the tree on
+    SIGHUP and SIGQUIT as on SIGTERM.
+  - `lean-bridge.toml` has a third key, `model_root`. This repo does not
+    set it.
+- `.github/workflows/theorem-map.yml` runs its job under Python `3.12` and
+  under Python `3.14`, and runs four more test files. Both plugin workflow
+  files use `actions/checkout@v7` and `actions/setup-python@v7`, and
+  `lean.yml` uses `actions/cache@v6`.
+
+### Added
+
+- `scripts/check_model.py`, `scripts/model_files.py`,
+  `scripts/model_selftest.py` and `scripts/regenerate_model.py`, copies of
+  lean-bridge `0.12.0` for a model root, with their four test files.
+
 ## [0.5.20] - 2026-12-24
 
 ### Added
@@ -1131,7 +1160,8 @@ git tag is the authoritative pin.
 - `CLAUDE.md` (build and gate commands, gotchas), `README.md`, `LICENSE`
   (MIT), `THIRD-PARTY.md`, `rust-toolchain.toml`.
 
-[Unreleased]: https://github.com/sustia-llc/peluang/compare/v0.5.20...HEAD
+[Unreleased]: https://github.com/sustia-llc/peluang/compare/v0.5.21...HEAD
+[0.5.21]: https://github.com/sustia-llc/peluang/compare/v0.5.20...v0.5.21
 [0.5.20]: https://github.com/sustia-llc/peluang/compare/v0.5.19...v0.5.20
 [0.5.19]: https://github.com/sustia-llc/peluang/compare/v0.5.18...v0.5.19
 [0.5.18]: https://github.com/sustia-llc/peluang/compare/v0.5.17...v0.5.18

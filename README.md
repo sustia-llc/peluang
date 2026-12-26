@@ -12,7 +12,7 @@ arXiv:1908.07021. Citations use definition and theorem numbers. A row of
 
 ## Results
 
-Release `v0.5.20` proves these statements under `lean/Peluang/`. The proofs have
+Release `v0.5.21` proves these statements under `lean/Peluang/`. The proofs have
 no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
 `Quot.sound`.
 
@@ -308,7 +308,7 @@ no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
   `X ⊥ ∅ | A, Z` if and only if the morphism of the box has a conditional
   on `Z`.
 
-At `v0.5.20`, `THEOREM_MAP.md` has 229 rows that pair a Lean id with a Rust test.
+At `v0.5.21`, `THEOREM_MAP.md` has 229 rows that pair a Lean id with a Rust test.
 The crate has 500 tests with all features on.
 
 [![Mathlib classes and the main peluang declarations](docs/diagrams/lean-1-classes.svg)](docs/diagrams/lean-1-classes.svg)
@@ -493,6 +493,10 @@ python3 -I scripts/test_probe_selftest.py
 python3 -I scripts/test_check_lake_log.py
 python3 -I scripts/test_check_fingerprints.py
 python3 -I scripts/test_fingerprint_selftest.py
+python3 -I scripts/test_model_files.py
+python3 -I scripts/test_regenerate_model.py
+python3 -I scripts/test_check_model.py
+python3 -I scripts/test_model_selftest.py
 python3 -I scripts/check_lean_source.py
 python3 -I scripts/check_theorem_map.py
 # Lean (every lake command runs with lean/ as the working directory)
