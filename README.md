@@ -14,21 +14,22 @@ arXiv:1908.07021. Citations use definition and theorem numbers. A row of
 
 ## Results
 
-[`RESULTS.md`](RESULTS.md) lists each statement that release `v0.5.22`
-proves, with its anchor. In short:
+[`RESULTS.md`](RESULTS.md) lists the results of release `v0.5.22`, each
+with its hypotheses and, where it has one, its anchor. In short:
 
-- For each category of a class (a monoidal, copy-discard or Markov
-  category), under `lean/Peluang/`: deterministic morphisms, almost-sure equality, conditionals and their
-  rewrite rules, Bayesian inverses, independence and conditional
-  independence with the semigraphoid and composition properties, causal and
-  relatively positive categories, the category `ProbStoch` of states up to
-  almost-sure equality, rollouts, one step of the Bayes filter, and string
-  diagrams with d-separation and its soundness on a pure bloom.
-- For `FinStoch`, the category of finite sets and stochastic matrices with
-  entries in `ℚ≥0`: its Markov-category structure, a computable conditional
-  and Bayesian inverse, expectations, and lower and upper expectations
-  over a set of states given by finitely many states. For a table of
-  values: the Wald, Hurwicz and Savage decision criteria.
+- Under `lean/Peluang/`, general statements: deterministic morphisms,
+  almost-sure equality, conditionals and their rewrite rules, Bayesian
+  inverses, independence and conditional independence with the
+  semigraphoid and composition properties, causal and relatively positive
+  categories, the category `ProbStoch` of states up to almost-sure
+  equality, rollouts, one step of the Bayes filter, and string diagrams
+  with d-separation and its soundness on a pure bloom.
+- Under `lean/Peluang/`, statements about `FinStoch`, the category of
+  finite sets and stochastic matrices with entries in `ℚ≥0`: its
+  Markov-category structure, a computable conditional and Bayesian inverse,
+  expectations, and lower and upper expectations over a set of states
+  given by finitely many states. For a table of values: the Wald, Hurwicz
+  and Savage decision criteria.
 - Under `model/lean/PeluangModel/`: statements about the Lean definitions
   that Aeneas generates from six functions of `src/`.
 
@@ -54,35 +55,33 @@ written as a type and a proof as a term of that type, and `lake build`
 fails when a proof does not check.
 [Mathlib](https://github.com/leanprover-community/mathlib4) is the library
 of mathematics that the Lean community maintains. The library `Peluang`,
-under `lean/`, builds on its `CopyDiscardCategory`, `MarkovCategory` and
-`Stoch`.
+under `lean/`, builds on its `CopyDiscardCategory` and `MarkovCategory`.
 
-A build can pass with a hole in two ways, and a script fails on each.
-`sorry` stands for a missing proof: `scripts/check_lean_source.py` fails on
-it. An `axiom` is a statement that is assumed: `scripts/print_axioms.py`
-reads the axioms that each constant of the library depends on, and fails on
-one outside `propext`, `Classical.choice` and `Quot.sound`, three axioms of
+Two holes that a build lets pass are each caught by a script. `sorry`
+stands for a missing proof: `scripts/check_lean_source.py` fails on it. An
+`axiom` is a statement that is assumed: `scripts/print_axioms.py` reads the
+axioms that each constant of the library depends on, and fails on one
+outside `propext`, `Classical.choice` and `Quot.sound`, three axioms of
 Lean's core library.
 
 A statement that comes from a paper cites the numbered item that it
-formalises, its anchor. The general statements are over each category of a
-class: a copy-discard category, a Markov category, a category with
-conditionals. The statements about `FinStoch` are over finite sets and
+formalises, its anchor. A general statement is over each category of a
+class, such as a copy-discard category, a Markov category or a category
+with conditionals. The statements about `FinStoch` are over finite sets and
 stochastic matrices with entries in `ℚ≥0`, where each entry can be
-computed. A side condition of the paper is a hypothesis of the theorem. A
-statement of the form "not unique" has its two distinct instances as a
-theorem: `FinStoch` has a morphism with two distinct conditionals.
+computed. Where a result is "not unique", the two distinct instances can
+be a theorem: `FinStoch` has a morphism with two distinct conditionals.
 
 ### Witness tests tie the Rust crate to the theorems
 
 A Lean theorem is about mathematical objects, and it says nothing about
 Rust code. The crate computes the structures of `FinStoch` on kernels with
 exact rational weights. `THEOREM_MAP.md` pairs a theorem of `Peluang` with
-a Rust test, its witness, which computes the two sides of the statement at
-chosen inputs and compares them: with `==` for an equality, and with the
-engine's `as_equal` for an almost-sure equality. A witness shows that the
-engine agrees with the theorem at the inputs that it runs. It is a test,
-and not a proof about the engine.
+a Rust test, its witness, which checks the statement on the engine at
+chosen inputs: an equality with `==`, and an almost-sure equality with the
+engine's `as_equal`. A witness shows that the engine agrees with the
+theorem at the inputs that it runs. It is a test, and not a proof about
+the engine.
 
 `scripts/check_theorem_map.py` fails on a theorem of `Peluang` that has
 neither a row with a witness nor a line `-- WITNESS: none (<reason>)`.
@@ -103,9 +102,9 @@ whose result type `Result` also covers a failure such as a panic. The
 definitions are in `model/lean/PeluangModelGen/`, and the theorems of
 `model/lean/PeluangModel/` are about them. `PeluangModel.copy_spec_copy`,
 for example, says that the definition generated from `Kernel::copy` returns
-a kernel that holds the copy map `Δ[X]` of `FinStoch`, for each object
-within two size bounds, under four hypotheses on the carrier and on the
-allocator.
+a kernel that holds the copy map `Δ[X]` of `FinStoch`, followed by a
+numbering of the product carrier, for each object within two size bounds,
+under four hypotheses on the carrier and on the allocator.
 
 What such a theorem rests on:
 
@@ -118,12 +117,13 @@ What such a theorem rests on:
 - The external entries. Aeneas leaves six functions to the user: five of
   the Rust standard library, such as the `clone` of `Option`, and one of
   the crate that `model/model.toml` keeps opaque. `FunsExternal.lean` gives
-  five of them a body by hand, and leaves `Vec::try_reserve_exact` with
-  none. A theorem that needs it has the hypothesis `hreserve`: the
-  reservation returns `Ok` for each vector and each capacity.
-- The carrier. The theorems about a kernel or a sum are over a type `P`
-  with the operations of `Prob`. None is about `Exact`, the carrier of
-  exact rationals that the crate uses by default.
+  five of them a body by hand, with one helper, `foldCallMut`. It makes
+  `Vec::try_reserve_exact` an unspecified function of its type. A theorem
+  that needs it has the hypothesis `hreserve`: for each vector and each
+  capacity, the reservation returns `Ok` and the same vector.
+- The carrier. The theorems of `model/MODEL_MAP.md` are over a type `P`
+  with the operations of `Prob`. No theorem is about `Exact`, the carrier
+  of exact rationals that the crate uses by default.
 - The build. The definitions are generated from the crate with no Cargo
   feature on. With the feature `parallel`, `prob::sum` has another body,
   which the model does not hold.
@@ -131,9 +131,9 @@ What such a theorem rests on:
 `PeluangModel.hreserve_model` and `PeluangModel.carrier_model` each show
 something that satisfies the hypotheses on the allocator and on the
 carrier. `model/MODEL_MAP.md` has a row for eight of the theorems, with the
-Rust item, the generated definition, the external entries on its path and
-its hypotheses. [`RESULTS.md`](RESULTS.md) states each theorem with every
-hypothesis.
+Rust item, the generated definition, the constants of the two external
+files on its path and its hypotheses. [`RESULTS.md`](RESULTS.md) states
+each of the eight with every hypothesis.
 
 ## Architecture
 
@@ -184,8 +184,9 @@ hypothesis.
   - `model/lean/PeluangModelGen/Types.lean` and `Funs.lean`: the files that
     Aeneas generates. `TypesExternal.lean` and `FunsExternal.lean`: the
     types and functions that Aeneas leaves to the user, written by hand.
-    `alloc.vec.Vec.try_reserve_exact` has no body there, and the five
-    other functions have one.
+    `alloc.vec.Vec.try_reserve_exact` is `Classical.arbitrary _` there, an
+    unspecified function of its type. The five other functions that Aeneas
+    leaves have a body, and so has the helper `foldCallMut`.
   - `model/lean/PeluangModel/`: `Spec.lean`, the statements about
     `from_fn`, the four maps and `sum`; `Maps.lean`, the statements that
     name `Δ`, `ε` and `β`; `Model.lean`, the models of the hypotheses;
@@ -206,11 +207,12 @@ hypothesis.
   the paths that such a write changes.
 - `scripts/check_model.py`: `model/generated.sha256` against its seven
   files; `model/MODEL_MAP.md` against the theorems of `PeluangModel`; and
-  the constants of `FunsExternal.lean` with no body against the marks `(c)`
-  of the rows. A theorem with no row, which no row names as a model
-  theorem, has a `-- MODEL_MAP: none` opt-out.
+  the constants of `FunsExternal.lean` whose value is
+  `Classical.arbitrary _` against the marks `(c)` of the rows. A theorem
+  with no row, which no row names as a model theorem, has a
+  `-- MODEL_MAP: none` opt-out.
 - `scripts/model_selftest.py`: `check_model.py` against a planted module of
-  five constants with no body, four of them of one type.
+  five such constants, four of them of one type.
 - `tests/formalization_lean/`: witness tests tagged `/// THEOREM_MAP: <id>`.
 - `tests/laws.rs`: law tests on `proptest` kernels and on each cardinality
   from 0 to 4.
@@ -224,7 +226,7 @@ hypothesis.
 - `tests/table_composite.rs`: `rollout::table` against a composite of
   structure maps at one size.
 - `THEOREM_MAP.md`: Lean theorem → Rust test → anchor.
-- `RESULTS.md`: the statements that the two Lean libraries prove.
+- `RESULTS.md`: the results of the two Lean libraries.
 - `scripts/*.py`: copies of the gate scripts of the plugin `lean-bridge`.
   `scripts/lean-bridge.sha256` lists each one with its sha256 hash, and its
   first line holds the plugin version. The plugin also writes

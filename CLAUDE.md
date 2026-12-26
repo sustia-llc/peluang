@@ -288,8 +288,8 @@ states what the two libraries prove.
   log the script reads.
 - `model/lean/.lake/packages` is the model's own packages folder, with its
   own Mathlib cache.
-- No theorem of `PeluangModel` is about `Exact`: a theorem about
-  `from_fn`, a map or `sum` is over a carrier `P : Type` with a `Prob P`.
+- No theorem of `PeluangModel` is about `Exact`: each theorem of a row of
+  `model/MODEL_MAP.md` is over a carrier `P : Type` with a `Prob P`.
   The model is generated from the crate with no Cargo feature on. A new
   theorem of `PeluangModel` gets a row of `model/MODEL_MAP.md`, a mention
   as a model theorem in a row, or an opt-out line, and an `example` under

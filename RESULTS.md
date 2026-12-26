@@ -1,7 +1,7 @@
 # Results
 
-The statements that release `v0.5.22` proves. [`README.md`](README.md)
-describes the repository and names the anchor of record.
+The results of release `v0.5.22`. [`README.md`](README.md) describes the
+repository and names the anchor of record.
 
 ## The Lean library
 
@@ -312,15 +312,15 @@ with no `sorry` and with the same three axioms. The library
 are about those definitions. With the feature `parallel`, `prob::sum` has
 another body, which the model does not hold.
 
-Each statement below about `from_fn`, a map or `sum` is over a carrier
-`P : Type` with a `Prob P`, and each but `from_fn_too_large_spec` reads the
-values of `P` through a map `toQ : P → ℚ≥0`. None is a statement about
-`Exact`: the hand-written file `TypesExternal.lean` holds the two number
-types of `Exact` as structures with no field. A statement with the
-hypothesis `hreserve` is about the runs in which `Vec::try_reserve_exact`
-returns `Ok`: the hypothesis says that it does so for each vector and each
-capacity, and the Rust function returns `Err` on a capacity overflow and
-when the allocator fails.
+Each of the first eight statements below is over a carrier `P : Type` with
+a `Prob P`, and each of them but `from_fn_too_large_spec` reads the values
+of `P` through a map `toQ : P → ℚ≥0`. No statement below is about `Exact`:
+the hand-written file `TypesExternal.lean` holds the two number types of
+`Exact` as structures with no field. A statement with the hypothesis
+`hreserve` is about the runs in which `Vec::try_reserve_exact` returns
+`Ok`: the hypothesis says that, for each vector and each capacity, it
+returns `Ok` and the same vector, and the Rust function returns `Err` on a
+capacity overflow and when the allocator fails.
 
 Four hypotheses recur. `hzero` and `hone`: `toQ` reads the value of `zero`
 as `0` and the value of `one` as `1`. `hclone`: `toQ` reads the clone of
@@ -364,6 +364,6 @@ the value of `zero` as it reads that value. `hreserve`: as above.
   `dom.card * cod.card ≤ Usize.max`, `from_fn` has no result.
 
 `model/MODEL_MAP.md` has a row for each of the first eight statements: the
-Rust item, the generated definition, the hand-written external entries on
-its path, its hypotheses with their model theorems, and a row of
-`THEOREM_MAP.md` whose theorem its proof uses.
+Rust item, the generated definition, the constants of the two external
+files on its path, its hypotheses with their model theorems, and, for the
+four maps, the row of `THEOREM_MAP.md` whose theorem its proof uses.

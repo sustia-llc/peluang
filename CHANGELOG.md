@@ -17,14 +17,15 @@ git tag is the authoritative pin.
     from `prob::sum`, `Kernel::from_fn`, `Kernel::identity`,
     `Kernel::copy`, `Kernel::del` and `Kernel::swap`, and the hand-written
     `TypesExternal.lean` and `FunsExternal.lean`.
-  - `PeluangModel`, 31 theorems. About the generated definitions, over a
-    carrier `P : Type` with a `Prob P`: `from_fn_spec`,
+  - `PeluangModel`, 31 theorems, 16 of them steps of the others. About the
+    generated definitions, over a carrier `P : Type` with a `Prob P`:
+    `from_fn_spec`,
     `from_fn_too_large_spec`, `from_fn_not_a_function_spec`,
     `identity_spec`, `del_spec`, `copy_spec`, `swap_spec` and `sum_spec`;
     `del_spec_discard`, `copy_spec_copy` and `swap_spec_braiding`, whose
     conclusions name `ε`, `Δ` and `β` of `FinStoch`.
-    `from_fn_no_result_of_clone_fail` is about `from_fn` on a `Prob ℚ≥0`
-    whose `clone` fails. `hreserve_model` and `carrier_model` are the
+    `from_fn_no_result_of_clone_fail` gives a `Prob ℚ≥0` on which `from_fn`
+    has no result. `hreserve_model` and `carrier_model` are the
     models of the hypotheses, and `resize_nil` is about `List.resize` of
     the Aeneas library. None is a statement about
     `Exact`. Each theorem with the hypothesis `hreserve` is about the runs
@@ -45,8 +46,8 @@ git tag is the authoritative pin.
 
 - `lean-bridge.toml` names the model root `model`, and
   `scripts/lean-bridge.sha256` lists 41 files.
-- The list of results of `README.md` is in `RESULTS.md`, with the
-  statements of `PeluangModel`. `README.md` has the section "How the proofs
+- The list of results of `README.md` is in `RESULTS.md`, with the results
+  of `PeluangModel`. `README.md` has the section "How the proofs
   meet the code": what the Lean library, the witness tests and the model
   each establish.
 
