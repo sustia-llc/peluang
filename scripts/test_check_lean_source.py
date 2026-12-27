@@ -647,6 +647,22 @@ class Check(unittest.TestCase):
         expected = ([line], (1, f"{line}\ncheck_lean_source: 1 failure(s)\n", ""))
         self.assertEqual((failures, got), expected, f"expected {expected!r}, observed {(failures, got)!r}")
 
+    def test_second_lakefile_below_lean_that_cannot_be_examined_keeps_the_line_of_library_names(self) -> None:
+        """`os.lstat` is patched to raise `PermissionError` on `lean/Demo/lakefile.lean`. The tree holds no
+        `lean/lakefile.lean`. `ROOT` stands for the path of the root in the expected lines."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            (root / "lean" / "Demo").mkdir(parents=True)
+            (root / "lean" / "Demo.lean").write_text("theorem t : False := sorry\n", encoding="utf-8")
+            (root / "lean" / "Demo" / "lakefile.lean").write_text("", encoding="utf-8")
+            with denied(root / "lean" / "Demo" / "lakefile.lean", link=True):
+                failures = cls.check(root)
+                code, out, err = main_output(["check_lean_source.py", str(root)])
+        lines = ["lean/Demo/lakefile.lean: cannot be read (PermissionError)", "ROOT/lean/lakefile.lean: missing"]
+        got = ([f.replace(str(root), "ROOT") for f in failures], code, out.replace(str(root), "ROOT"), err)
+        expected = (lines, 1, "".join(f"{line}\n" for line in [*lines, "check_lean_source: 2 failure(s)"]), "")
+        self.assertEqual(got, expected, f"expected {expected!r}, observed {got!r}")
+
     def test_name_below_lean_that_cannot_be_examined_is_one_line_and_is_not_read(self) -> None:
         """`os.stat` is patched to raise `PermissionError` on `lean/Demo/Sub`, a symlink to a file; then
         `os.lstat` on the file `lean/Demo/B.lean`, which holds a `sorry`."""

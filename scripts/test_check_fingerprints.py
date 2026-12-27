@@ -658,6 +658,10 @@ class ProbeText(unittest.TestCase):
         ):
             self.assertIn(text, cf.WALK, f"expected {text!r} in the walk")
 
+    def test_walk_pushes_the_deps_of_a_member_onto_the_queue(self) -> None:
+        text = "    order := order.push n\n    for d in deps do\n      queue := queue.push d\n  for n in order do\n"
+        self.assertIn(text, cf.WALK, f"expected {text!r} in the walk")
+
     def test_walk_resolves_a_mathlib_row_by_its_name_outside_the_scope_and_an_own_row_by_its_user_name(self) -> None:
         own = (
             "  for row in own do\n"
