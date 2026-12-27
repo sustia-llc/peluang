@@ -1,11 +1,11 @@
 # Results
 
-The results of release `v0.5.22`. [`README.md`](README.md) describes the
+The results of release `v0.5.23`. [`README.md`](README.md) describes the
 repository and names the anchor of record.
 
 ## The Lean library
 
-Release `v0.5.22` proves these statements under `lean/Peluang/`. The proofs have
+Release `v0.5.23` proves these statements under `lean/Peluang/`. The proofs have
 no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
 `Quot.sound`.
 
@@ -303,17 +303,20 @@ no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
 
 ## The model of the Rust source
 
-Release `v0.5.22` proves these statements under `model/lean/PeluangModel/`,
+Release `v0.5.23` proves these statements under `model/lean/PeluangModel/`,
 with no `sorry` and with the same three axioms. The library
 `PeluangModelGen` holds the Lean definitions that
 [Aeneas](https://github.com/AeneasVerif/aeneas) generates from `prob::sum`,
-`Kernel::from_fn`, `Kernel::identity`, `Kernel::copy`, `Kernel::del` and
-`Kernel::swap`, from the crate with no Cargo feature on, and the statements
-are about those definitions. With the feature `parallel`, `prob::sum` has
-another body, which the model does not hold.
+`Kernel::from_fn`, `Kernel::identity`, `Kernel::copy`, `Kernel::del`,
+`Kernel::swap` and `Kernel::compose`, from the crate with no Cargo feature
+on, and the statements are about those definitions. With the feature
+`parallel`, `prob::sum` has another body, which the model does not hold,
+and `Kernel::compose` calls `prob::sum`: no statement below is about `sum`
+or `compose` of such a build.
 
-Each of the first eight statements below is over a carrier `P : Type` with
-a `Prob P`, and each of them but `from_fn_too_large_spec` reads the values
+Each of the first eleven statements below is over a carrier `P : Type` with
+a `Prob P`, and each of them but `from_fn_too_large_spec`,
+`compose_not_composable_spec` and `compose_too_large_spec` reads the values
 of `P` through a map `toQ : P → ℚ≥0`. No statement below is about `Exact`:
 the hand-written file `TypesExternal.lean` holds the two number types of
 `Exact` as structures with no field. A statement with the hypothesis
@@ -355,15 +358,44 @@ the value of `zero` as it reads that value. `hreserve`: as above.
 - `PeluangModel.sum_spec`: when `toQ` reads the value of `zero` as `0` and
   `add` as `+`, `sum` returns a value that `toQ` reads as the sum of the
   `toQ` of the terms.
+- `PeluangModel.compose_spec`: when `toQ` reads the value of `zero` as `0`,
+  `add` as `+` and `mul` as `*`, under `hreserve`, for kernels `k1` and
+  `k2` whose entries, row-major, `toQ` reads as those of morphisms
+  `f : Fin n ⟶ Fin m` and `g : Fin m ⟶ Fin l` of `FinStoch`, with
+  `k1.cod = k2.dom` and `n * l ≤ Usize.max`, `compose k1 k2` returns `Ok`
+  of a kernel on `k1.dom` and `k2.cod` whose entries `toQ` reads as those
+  of `f ≫ g`.
+  - `PeluangModel.carrier_model` gives a `Prob ℚ≥0` with such a reading.
+    No statement of this section gives one for `Exact` or for `f64`.
+  - Each row of `f` and of `g` sums to 1. The Rust function tests
+    `self.cod() == other.dom()` and no row sum.
+  - `k1.cod = k2.dom` is the equality of the two objects: their factor
+    lists, labels included, and their cardinalities.
+  - The generated `from_parts` holds the `debug_assert_eq!` of the Rust
+    function, which a build without `debug_assertions` does not run: it
+    has no result when the length of the data is not `dom.card *
+    cod.card`.
+- `PeluangModel.compose_not_composable_spec`: for `k1.cod ≠ k2.dom`,
+  `compose k1 k2` returns `Err (NotComposable k1.cod k2.dom)`.
+- `PeluangModel.compose_too_large_spec`: for `k1.cod = k2.dom` and
+  `Usize.max < k1.dom.card * k2.cod.card`, `compose k1 k2` returns
+  `Err (TooLarge k1.dom.card k2.cod.card none)`.
 - `PeluangModel.hreserve_model`: a function of the type of
   `try_reserve_exact` satisfies the statement of `hreserve`.
   `PeluangModel.carrier_model`: a `Prob ℚ≥0` satisfies `hzero`, `hone`,
-  `hclone` and the hypothesis of `sum_spec` at `toQ := id`.
+  `hclone`, the hypothesis of `sum_spec` and the reading of `mul` as `*`
+  at `toQ := id`. `PeluangModel.rel_pair_model`: for morphisms
+  `f : Fin n ⟶ Fin m` and `g : Fin m ⟶ Fin l` of `FinStoch` with `n`, `m`,
+  `l`, `n * m` and `m * l` at most `Usize.max`, two kernels over `ℚ≥0` have
+  the entries of `f` and of `g` at `toQ := id`, and the codomain of the
+  first is the domain of the second.
 - `PeluangModel.from_fn_no_result_of_clone_fail`: a `Prob ℚ≥0` satisfies
   `hzero` and `hone` at `toQ := id`, and on it, under `hreserve` and for
   `dom.card * cod.card ≤ Usize.max`, `from_fn` has no result.
 
-`model/MODEL_MAP.md` has a row for each of the first eight statements: the
+`model/MODEL_MAP.md` has a row for each of the first eleven statements: the
 Rust item, the generated definition, the constants of the two external
 files on its path, its hypotheses with their model theorems, and, for the
-four maps, the row of `THEOREM_MAP.md` whose theorem its proof uses.
+four maps, the row of `THEOREM_MAP.md` whose theorem its proof uses. The
+row of `compose_spec` names the row `FinStoch.comp_mass` of
+`THEOREM_MAP.md`, whose theorem states the entries of `f ≫ g`.
