@@ -17,8 +17,10 @@ public import PeluangModel.Spec
 ## Main results
 
 * `PeluangModel.compose_spec` - `compose` returns a kernel that holds `f ≫ g`.
-* `PeluangModel.compose_not_composable_spec`, `PeluangModel.compose_too_large_spec` - the two
-  error results of `compose`.
+* `PeluangModel.compose_not_composable_spec` - `compose` returns `NotComposable` when
+  `k1.cod ≠ k2.dom`.
+* `PeluangModel.compose_too_large_spec` - `compose` returns `TooLarge` with no source when
+  `k1.cod = k2.dom` and `k1.dom.card * k2.cod.card` is above `Usize.max`.
 -/
 
 open Aeneas Aeneas.Std Result
