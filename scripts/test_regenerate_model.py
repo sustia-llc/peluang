@@ -573,6 +573,11 @@ class Pins(Case):
         )
         self.assertEqual(got, (True, True), f"expected {(True, True)!r}, observed {got!r}")
 
+    def test_upper_case_run_is_no_run_and_names_no_commit_in_upper_case(self) -> None:
+        got = (rm.RUN_RE.findall("aeneas 5A1B6EB7 5a1b6eb7\n"), rm.names_commit("aeneas 5A1B6EB7\n", AENEAS_PIN.upper()))
+        expected = (["5a1b6eb7"], False)
+        self.assertEqual(got, expected, f"expected {expected!r}, observed {got!r}")
+
     def test_binary_that_prints_its_commit_with_a_dirty_mark_fails_the_pin_and_no_translation_runs(self) -> None:
         for says in ("aeneas 5a1b6eb7-dirty", "aeneas 5a1b6eb7+local"):
             with self.subTest(says=says), bench() as made:
@@ -1020,6 +1025,38 @@ class Signals(Case):
                 written = sorted(path for path in tree_bytes(made.root) if path in (FUNS_PATH, TYPES_PATH, M))
                 self.assertEqual(written, [], f"expected no target path written, observed {written!r}")
 
+    def test_signal_while_the_folder_is_removed_is_raised_after_the_removal_with_the_number_of_the_first_one(self) -> None:
+        """`shutil.rmtree` sends two signals to this process, one after the other, before it removes the
+        folder. The temporary folder of the run is made below the folder of the bench."""
+        real_rmtree = shutil.rmtree
+        for first, second in ((signal.SIGHUP, signal.SIGQUIT), (signal.SIGQUIT, signal.SIGTERM), (signal.SIGTERM, signal.SIGHUP)):
+            with self.subTest(first=first.name), bench() as made:
+                marks = {number: (lambda number, frame: unhandled.append(number)) for number in SIGNALS}
+                unhandled: list[int] = []
+                folders: list[str] = []
+
+                def rmtree(path: str, *args: object, first: int = first, second: int = second, **kw: object) -> None:
+                    folders.append(path)
+                    os.kill(os.getpid(), first)
+                    os.kill(os.getpid(), second)
+                    real_rmtree(path, *args, **kw)
+
+                before = {number: signal.signal(number, marks[number]) for number in SIGNALS}
+                try:
+                    with mock.patch.object(shutil, "rmtree", rmtree), mock.patch.object(tempfile, "tempdir", str(made.tmp)):
+                        try:
+                            code: object = made.run("--check")
+                        except SystemExit as exit_:
+                            code = f"SystemExit {exit_.code}"
+                    after = [signal.getsignal(number) for number in SIGNALS]
+                finally:
+                    for number, handler in before.items():
+                        signal.signal(number, handler)
+                there = [os.path.lexists(folder) for folder in folders]
+                got = (code, unhandled, there, after == [marks[number] for number in SIGNALS])
+                expected = (f"SystemExit {128 + first}", [], [False], True)
+                self.assertEqual(got, expected, f"expected {expected!r}, observed {got!r}")
+
     def test_handlers_of_before_the_call_are_set_again_after_a_run_and_after_a_folder_that_cannot_be_made(self) -> None:
         for case in ("run", "no folder"):
             with self.subTest(case=case), bench() as made:
@@ -1038,6 +1075,85 @@ class Signals(Case):
                         signal.signal(number, handler)
                 expected = (0 if case == "run" else 1, True)
                 self.assertEqual((got, after == [marks[number] for number in SIGNALS]), expected, f"observed {(got, after)!r}")
+
+
+LEAVER = """\
+import subprocess
+import sys
+
+code = "; ".join(
+    [
+        "import signal, sys, time",
+        "signal.signal(signal.SIGTERM, signal.SIG_IGN)",
+        "print('ready', flush=True)",
+        "time.sleep(0.5)",
+        "open(sys.argv[1], 'w').close()",
+    ]
+)
+child = subprocess.Popen(
+    [sys.executable, "-I", "-c", code, sys.argv[1]],
+    stdin=subprocess.DEVNULL,
+    stdout=subprocess.PIPE,
+    stderr=subprocess.DEVNULL,
+)
+child.stdout.readline()
+print("done")
+sys.exit(int(sys.argv[2]))
+"""
+SLEEPER = """\
+import os
+import signal
+import time
+
+os.kill(os.getppid(), signal.SIGTERM)
+time.sleep(5)
+"""
+
+
+class RunCommand(Case):
+    def test_child_that_a_command_leaves_at_its_end_with_the_code_0_or_3_is_killed_also_when_it_ignores_sigterm(self) -> None:
+        """The command starts a child of its own that holds no pipe of the command, waits until that child
+        ignores SIGTERM, prints a line and exits with the code. Its child writes the file `late` half a second
+        later when it still runs."""
+        for code, result in ((0, ("done\n", None)), (3, ("", "leaver failed: exit code 3"))):
+            with self.subTest(code=code), tempfile.TemporaryDirectory() as tmp:
+                late = Path(tmp) / "late"
+                with contextlib.redirect_stderr(io.StringIO()):
+                    got = rm.run_command("leaver", [sys.executable, "-I", "-c", LEAVER, str(late), str(code)])
+                time.sleep(1.0)
+                there = os.path.lexists(late)
+                expected = (result, False)
+                self.assertEqual((got, there), expected, f"expected {expected!r}, observed {(got, there)!r}")
+
+    def test_command_that_runs_when_run_command_raises_is_killed_and_waited_for(self) -> None:
+        """The command sends SIGTERM to this process and sleeps five seconds. The handler of this test raises
+        `SystemExit`. `subprocess.Popen` keeps the process object of the command for this test."""
+        started: list[subprocess.Popen[bytes]] = []
+        real_popen = subprocess.Popen
+
+        def popen(*args: object, **kw: object) -> subprocess.Popen[bytes]:
+            started.append(real_popen(*args, **kw))
+            return started[-1]
+
+        def raising(number: int, frame: object) -> None:
+            raise SystemExit(128 + number)
+
+        before = signal.signal(signal.SIGTERM, raising)
+        start = time.monotonic()
+        try:
+            with mock.patch.object(subprocess, "Popen", popen):
+                try:
+                    outcome: object = rm.run_command("sleeper", [sys.executable, "-I", "-c", SLEEPER])
+                except SystemExit as exit_:
+                    outcome = f"SystemExit {exit_.code}"
+        finally:
+            signal.signal(signal.SIGTERM, before)
+            for process in started:
+                process.stdout.close()
+                process.stderr.close()
+        got = (outcome, [process.returncode for process in started], time.monotonic() - start < 3)
+        expected = (f"SystemExit {128 + signal.SIGTERM}", [-signal.SIGKILL], True)
+        self.assertEqual(got, expected, f"expected {expected!r}, observed {got!r}")
 
 
 class Config(Case):

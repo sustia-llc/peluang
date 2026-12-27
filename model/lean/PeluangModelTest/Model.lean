@@ -16,6 +16,7 @@ Each theorem of `PeluangModel.Model`, applied at its statement.
 public section
 
 open Aeneas Aeneas.Std Result
+open CategoryTheory
 open scoped NNRat
 
 namespace PeluangModel
@@ -25,8 +26,16 @@ example : ∃ g, HReserve g :=
 
 example : ∃ inst : peluang.prob.Prob ℚ≥0,
     inst.zero ⦃ z => z = 0 ⦄ ∧ inst.one ⦃ o => o = 1 ⦄ ∧
-    inst.zero ⦃ z => inst.corecloneCloneInst.clone z ⦃ c => c = z ⦄ ⦄ ∧ ReadsAdd inst id :=
+    inst.zero ⦃ z => inst.corecloneCloneInst.clone z ⦃ c => c = z ⦄ ⦄ ∧ ReadsAdd inst id ∧
+    ReadsMul inst id :=
   carrier_model
+
+example {n m l : ℕ}
+    (f : (⟨Fin n⟩ : FinStoch) ⟶ ⟨Fin m⟩) (g : (⟨Fin m⟩ : FinStoch) ⟶ ⟨Fin l⟩)
+    (hnm : n * m ≤ Std.Usize.max) (hml : m * l ≤ Std.Usize.max)
+    (hn : n ≤ Std.Usize.max) (hm : m ≤ Std.Usize.max) (hl : l ≤ Std.Usize.max) :
+    ∃ k1 k2 : peluang.kernel.Kernel ℚ≥0, Rel id k1 f ∧ Rel id k2 g ∧ k1.cod = k2.dom :=
+  rel_pair_model f g hnm hml hn hm hl
 
 example : ∃ inst : peluang.prob.Prob ℚ≥0,
     inst.zero ⦃ z => z = 0 ⦄ ∧ inst.one ⦃ o => o = 1 ⦄ ∧

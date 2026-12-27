@@ -5,8 +5,8 @@ categorical probability — Markov-category structure on finite stochastic
 kernels — beside a Lean 4 library under `lean/` that proves the statements
 the crate's witness tests pin. `THEOREM_MAP.md` is the bridge. `model/`
 holds a second Lake project, `model/lean/`: the Lean definitions that Aeneas
-generates from six functions of `src/`, and theorems about them.
-`model/MODEL_MAP.md` has a row for eight of the theorems, and `RESULTS.md`
+generates from seven functions of `src/`, and theorems about them.
+`model/MODEL_MAP.md` has a row for eleven of the theorems, and `RESULTS.md`
 states what the two libraries prove.
 
 ## Build & Test
@@ -291,7 +291,10 @@ states what the two libraries prove.
   own Mathlib cache.
 - No theorem of `PeluangModel` is about `Exact`: each theorem of a row of
   `model/MODEL_MAP.md` is over a carrier `P : Type` with a `Prob P`.
-  The model is generated from the crate with no Cargo feature on. A new
-  theorem of `PeluangModel` gets a row of `model/MODEL_MAP.md`, a mention
-  as a model theorem in a row, or an opt-out line, and an `example` under
-  `model/lean/PeluangModelTest/` that applies it at variables.
+  The model is generated from the crate with no Cargo feature on. With
+  `parallel`, `prob::sum` has another body, and `Kernel::compose` calls
+  `prob::sum`: no theorem of `PeluangModel` is about `sum` or `compose` of
+  such a build. A new theorem of `PeluangModel` gets a row of
+  `model/MODEL_MAP.md`, a mention as a model theorem in a row, or an
+  opt-out line, and an `example` under `model/lean/PeluangModelTest/` that
+  applies it at variables.

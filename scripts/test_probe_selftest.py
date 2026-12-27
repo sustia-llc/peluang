@@ -603,13 +603,13 @@ class Run(unittest.TestCase):
         self.assertEqual(lake.calls[3:], [["build", "Demo"]], f"lake calls were {lake.calls}")
         self.assert_restored(restored, leftovers, handler)
 
-    def killing_unlink(self) -> object:
-        """A `Path.unlink` that sends SIGTERM to this process before it unlinks the fixture."""
+    def killing_unlink(self, signum: int = signal.SIGTERM) -> object:
+        """A `Path.unlink` that sends the signal `signum` to this process before it unlinks the fixture."""
         real_unlink = Path.unlink
 
         def unlink(self: Path, missing_ok: bool = False) -> None:
             if self.name == "ProbeSelfTest.lean":
-                os.kill(os.getpid(), signal.SIGTERM)
+                os.kill(os.getpid(), signum)
             real_unlink(self, missing_ok=missing_ok)
 
         return unlink
@@ -624,16 +624,25 @@ class Run(unittest.TestCase):
         self.assertEqual(lake.calls[3:], [["build", "Demo"]], f"lake calls were {lake.calls}")
         self.assert_restored(restored, leftovers, handler)
 
-    def test_failed_restoring_build_is_a_note_on_the_deferred_sigterm_exit(self) -> None:
-        lake = FakeLake(0, {3: 1})
-        check = mock.Mock(return_value=(0, PLANTED_FAILURES))
-        with mock.patch.object(Path, "unlink", self.killing_unlink()):
-            outcome, restored, leftovers, handler = self.run_in_tree(lake, check)
-        self.assertIsInstance(outcome, SystemExit, f"run returned or raised {outcome!r}")
-        notes = getattr(outcome, "__notes__", [])
-        expected = ["while restoring the tree: lake build (after restoring) failed (1):\nouterr"]
-        self.assertEqual(notes, expected, f"notes on {outcome!r}: expected {expected}, observed {notes}")
-        self.assert_restored(restored, leftovers, handler)
+    def test_failed_restoring_build_is_a_note_on_the_deferred_exit_of_a_signal(self) -> None:
+        """Each signal of `SIGNALS` has a handler of this test around the run."""
+        for signum in SIGNALS:
+            with self.subTest(signal=signum.name):
+                lake = FakeLake(0, {3: 1})
+                check = mock.Mock(return_value=(0, PLANTED_FAILURES))
+                unhandled: list[int] = []
+                before = {number: signal.signal(number, lambda got, frame: unhandled.append(got)) for number in SIGNALS}
+                try:
+                    with mock.patch.object(Path, "unlink", self.killing_unlink(signum)):
+                        outcome, restored, leftovers, handler = self.run_in_tree(lake, check)
+                finally:
+                    for number, was in before.items():
+                        signal.signal(number, was)
+                got = (type(outcome).__name__, getattr(outcome, "code", None), getattr(outcome, "__notes__", []), unhandled)
+                note = "while restoring the tree: lake build (after restoring) failed (1):\nouterr"
+                expected = ("SystemExit", 128 + signum, [note], [])
+                self.assertEqual(got, expected, f"expected {expected!r}, observed {got!r}")
+                self.assert_restored(restored, leftovers, handler)
 
     def test_failed_restoring_build_is_a_note_on_the_raised_exception(self) -> None:
         lake = FakeLake(0, {3: 1})

@@ -6,8 +6,37 @@ git tag is the authoritative pin.
 
 ## [Unreleased]
 
+## [0.5.23] - 2026-12-26
+
+### Added
+
+- The model of `Kernel::compose`. `model/model.toml` has the start item
+  `{impl crate::markov::Compose for _}::compose`, and `Types.lean`,
+  `Funs.lean` and `model/generated.sha256` are generated again.
+  `FunsExternal.lean` gives a body to four more functions of the Rust
+  standard library: `Vec::clear`, the `eq` of `Option` and of `String`, and
+  the `Debug::fmt` of `Option`.
+- `model/lean/PeluangModel/Compose.lean`: the structure `ReadsMul` and 17
+  theorems, 14 of them steps of the others: `compose_spec`,
+  `compose_not_composable_spec` and `compose_too_large_spec`. `RESULTS.md`
+  states the three with every hypothesis.
+- `PeluangModel.rel_pair_model`, in `Model.lean`: two kernels over `ℚ≥0`
+  with the hypotheses of `compose_spec` on its kernels.
+- `model/lean/PeluangModelTest/Compose.lean`: each of the 17 theorems
+  applied at variables.
+- `model/MODEL_MAP.md`: three rows, eleven in all.
+
 ### Changed
 
+- `Compose::compose` of `Kernel`: the inner loop pushes each term onto the
+  buffer in a `for` loop, in place of `extend` over a `map`. `src/` has no
+  other change.
+- `PeluangModel.carrier_model` gains the conjunct `ReadsMul inst id`.
+- `model/lean/PeluangModel/Spec.lean`: `agrind` in place of `scalar_tac` on
+  five lines and of `simp_all` on one. No statement of the file changes.
+- `README.md`, `RESULTS.md` and `CLAUDE.md` count seven functions and
+  eleven rows, and say that no theorem of the model is about `sum` or
+  `compose` of a build with the feature `parallel`.
 - `THEOREM_MAP.md`: each anchor of Fritz 2020 has the PDF page of its
   item, and so have `Cho–Jacobs Example 3.8` and `arXiv:2211.02507 Remark
   2.27`. An item whose statement crosses a page has a range
@@ -20,8 +49,10 @@ git tag is the authoritative pin.
     `tensorTripleInterchange_hom_natural` read `no paper anchor`.
   - `AlmostSurelyEq.of_comp` also cites Remark 13.6 (p. 75).
   - `ofFun_id` and `ofFun_comp` also cite Example 2.5 (pp. 13–14).
-- `scripts/lean-bridge.sha256` names lean-bridge `0.13.0`. No listed file
-  changes.
+- `scripts/lean-bridge.sha256` names lean-bridge `0.14.0`. Five listed
+  files change: `scripts/test_check_fingerprints.py`,
+  `test_check_lean_source.py`, `test_fingerprint_selftest.py`,
+  `test_probe_selftest.py` and `test_regenerate_model.py`.
 
 ## [0.5.22] - 2026-12-26
 
@@ -1222,7 +1253,8 @@ git tag is the authoritative pin.
 - `CLAUDE.md` (build and gate commands, gotchas), `README.md`, `LICENSE`
   (MIT), `THIRD-PARTY.md`, `rust-toolchain.toml`.
 
-[Unreleased]: https://github.com/sustia-llc/peluang/compare/v0.5.22...HEAD
+[Unreleased]: https://github.com/sustia-llc/peluang/compare/v0.5.23...HEAD
+[0.5.23]: https://github.com/sustia-llc/peluang/compare/v0.5.22...v0.5.23
 [0.5.22]: https://github.com/sustia-llc/peluang/compare/v0.5.21...v0.5.22
 [0.5.21]: https://github.com/sustia-llc/peluang/compare/v0.5.20...v0.5.21
 [0.5.20]: https://github.com/sustia-llc/peluang/compare/v0.5.19...v0.5.20

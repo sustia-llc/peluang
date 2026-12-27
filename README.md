@@ -4,7 +4,7 @@ Categorical probability with proofs: a Lean 4 library over Mathlib's
 `MarkovCategory` and a Rust crate that computes the same structures on finite
 stochastic kernels. `THEOREM_MAP.md` is the bridge: each theorem of the Lean
 library `Peluang` has a Rust witness test or a stated opt-out. A second Lean
-library, `PeluangModel`, proves statements about a Lean translation of six
+library, `PeluangModel`, proves statements about a Lean translation of seven
 functions of the crate.
 
 Anchor of record: T. Fritz, *A synthetic approach to Markov kernels,
@@ -14,7 +14,7 @@ arXiv:1908.07021. Citations use definition and theorem numbers. A row of
 
 ## Results
 
-[`RESULTS.md`](RESULTS.md) lists the results of release `v0.5.22`, each
+[`RESULTS.md`](RESULTS.md) lists the results of release `v0.5.23`, each
 with its hypotheses and, where it has one, its anchor. In short:
 
 - Under `lean/Peluang/`, general statements: deterministic morphisms,
@@ -31,12 +31,12 @@ with its hypotheses and, where it has one, its anchor. In short:
   given by finitely many states. For a table of values: the Wald, Hurwicz
   and Savage decision criteria.
 - Under `model/lean/PeluangModel/`: statements about the Lean definitions
-  that Aeneas generates from six functions of `src/`.
+  that Aeneas generates from seven functions of `src/`.
 
 The proofs of both libraries have no `sorry`, and they use only the axioms
 `propext`, `Classical.choice` and `Quot.sound`.
 
-At `v0.5.22`, `THEOREM_MAP.md` has 229 rows that pair a Lean id with a Rust test.
+At `v0.5.23`, `THEOREM_MAP.md` has 229 rows that pair a Lean id with a Rust test.
 The crate has 500 tests with all features on.
 
 [![Mathlib classes and the main peluang declarations](docs/diagrams/lean-1-classes.svg)](docs/diagrams/lean-1-classes.svg)
@@ -89,11 +89,11 @@ neither a row with a witness nor a line `-- WITNESS: none (<reason>)`.
 `scripts/check_fingerprints.py` fails on a statement whose hash changed,
 until its line is accepted again.
 
-### Aeneas ties six Rust functions to Lean definitions
+### Aeneas ties seven Rust functions to Lean definitions
 
 For `prob::sum`, `Kernel::from_fn`, `Kernel::identity`, `Kernel::copy`,
-`Kernel::del` and `Kernel::swap`, the theorems are about a Lean translation
-of the code, and not about test inputs.
+`Kernel::del`, `Kernel::swap` and `Kernel::compose`, the theorems are about
+a Lean translation of the code, and not about test inputs.
 [Charon](https://github.com/AeneasVerif/charon) extracts the functions from
 the crate through the Rust compiler, and
 [Aeneas](https://github.com/AeneasVerif/aeneas) translates them into Lean
@@ -114,10 +114,10 @@ What such a theorem rests on:
   when one of the seven files no longer has its hash.
   `scripts/regenerate_model.py --check` runs the two tools again and
   compares their output with the tracked files.
-- The external entries. Aeneas leaves six functions to the user: five of
+- The external entries. Aeneas leaves ten functions to the user: nine of
   the Rust standard library, such as the `clone` of `Option`, and one of
   the crate that `model/model.toml` keeps opaque. `FunsExternal.lean` gives
-  five of them a body by hand, with one helper, `foldCallMut`. It makes
+  nine of them a body by hand, with one helper, `foldCallMut`. It makes
   `Vec::try_reserve_exact` an unspecified function of its type. A theorem
   that needs it has the hypothesis `hreserve`: for each vector and each
   capacity, the reservation returns `Ok` and the same vector.
@@ -126,14 +126,16 @@ What such a theorem rests on:
   of exact rationals that the crate uses by default.
 - The build. The definitions are generated from the crate with no Cargo
   feature on. With the feature `parallel`, `prob::sum` has another body,
-  which the model does not hold.
+  which the model does not hold, and `Kernel::compose` calls `prob::sum`:
+  no theorem of the model is about `sum` or `compose` of such a build.
 
-`PeluangModel.hreserve_model` and `PeluangModel.carrier_model` each show
-something that satisfies the hypotheses on the allocator and on the
-carrier. `model/MODEL_MAP.md` has a row for eight of the theorems, with the
-Rust item, the generated definition, the constants of the two external
+`PeluangModel.hreserve_model`, `PeluangModel.carrier_model` and
+`PeluangModel.rel_pair_model` each show something that satisfies the
+hypotheses on the allocator, on the carrier and on the two kernels of
+`compose`. `model/MODEL_MAP.md` has a row for eleven of the theorems, with
+the Rust item, the generated definition, the constants of the two external
 files on its path and its hypotheses. [`RESULTS.md`](RESULTS.md) states
-each of the eight with every hypothesis.
+each of the eleven with every hypothesis.
 
 ## Architecture
 
@@ -185,16 +187,17 @@ each of the eight with every hypothesis.
     Aeneas generates. `TypesExternal.lean` and `FunsExternal.lean`: the
     types and functions that Aeneas leaves to the user, written by hand.
     `alloc.vec.Vec.try_reserve_exact` is `Classical.arbitrary _` there, an
-    unspecified function of its type. The five other functions that Aeneas
+    unspecified function of its type. The nine other functions that Aeneas
     leaves have a body, and so has the helper `foldCallMut`.
   - `model/lean/PeluangModel/`: `Spec.lean`, the statements about
     `from_fn`, the four maps and `sum`; `Maps.lean`, the statements that
-    name `Δ`, `ε` and `β`; `Model.lean`, the models of the hypotheses;
+    name `Δ`, `ε` and `β`; `Compose.lean`, the statements about `compose`;
+    `Model.lean`, the models of the hypotheses;
     `Resize.lean`, `List.resize` of the Aeneas library on the empty list,
     with `import all` of its module.
   - `model/lean/PeluangModelTest/`: each theorem of `PeluangModel` applied
     at variables, with the linter, the audit and the plants of the plugin.
-  - `model/MODEL_MAP.md`: eight rows, each with a theorem of
+  - `model/MODEL_MAP.md`: eleven rows, each with a theorem of
     `PeluangModel`, its Rust item, its generated definition, its external
     entries and its hypotheses.
   - `model/generated.sha256`: the sha256 hash of the two generated files

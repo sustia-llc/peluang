@@ -163,7 +163,7 @@ theorem from_fn_loop_spec (inst : peluang.prob.Prob P) (toQ : P → ℚ≥0)
       step with hf ⟨iter1.start.val, hx⟩ iter1.start rfl as ⟨output, hout⟩
       have hom : output.val < cod.card.val := by rw [hout]; exact (g _).isLt
       split
-      · exfalso; scalar_tac
+      · exfalso; agrind
       · step with hone as ⟨t, ht⟩
         have hi := index_lt hx hom
         step as ⟨i, hi'⟩
@@ -259,7 +259,7 @@ theorem from_fn_spec_of_eq (inst : peluang.prob.Prob P) (toQ : P → ℚ≥0)
 /-- A computation with a specification `p` is `ok a` for a value `a` with `p a`. -/
 theorem exists_eq_ok_of_spec {α : Type} {m : Result α} {p : α → Prop} (h : m ⦃ p ⦄) :
     ∃ a, m = ok a ∧ p a := by
-  cases m <;> simp_all
+  cases m <;> agrind
 
 -- MODEL_MAP: none (step of vec_clone)
 /-- A computation whose result is specified to equal `a` is `ok a`. -/
@@ -390,7 +390,7 @@ theorem del_spec (inst : peluang.prob.Prob P) (toQ : P → ℚ≥0)
     (fun _ : Fin x.card.val => (0 : Fin 1))
     (fun a i hi => by
       simp [peluang.markov.Kernel.del.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize.call])
-    (by scalar_tac) hreserve
+    (by agrind) hreserve
   apply WP.spec_mono h
   rintro r ⟨k, rfl, -, -, hk⟩
   exact ⟨k, rfl, hk⟩
@@ -563,12 +563,12 @@ theorem from_fn_loop_not_a_function_spec (inst : peluang.prob.Prob P) (toQ : P �
     step with hf iter1.start (by lia) as ⟨output, hout⟩
     subst hout
     by_cases hsx : iter1.start.val = x.val
-    · have hxe : iter1.start = x := by scalar_tac
+    · have hxe : iter1.start = x := by agrind
       subst hxe
-      have hge : g iter1.start ≥ cod.card := by scalar_tac
+      have hge : g iter1.start ≥ cod.card := by agrind
       simp [hge]
     · have hlo : (g iter1.start).val < cod.card.val := hmin _ (by lia)
-      have hnge : ¬ g iter1.start ≥ cod.card := by scalar_tac
+      have hnge : ¬ g iter1.start ≥ cod.card := by agrind
       simp only [hnge, ↓reduceIte]
       step with hone as ⟨t, ht⟩
       have hi := index_lt (lt_of_le_of_lt hstart1 hx) hlo
