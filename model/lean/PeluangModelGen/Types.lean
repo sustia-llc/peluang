@@ -139,28 +139,28 @@ structure prob.Prob (Self : Type _) where
     core.iter.traits.collect.IntoIterator I Self Clause0_IntoIter), I →
     Result Bool
 
-/-- [peluang::markov::{peluang::kernel::Kernel<P>}::identity::{closure}]
-    Source: 'src/markov.rs', lines 110:44-110:49 -/
-@[reducible]
-def markov.Kernel.identity.closure (P : Type _) := Unit
-
-/-- [peluang::markov::{peluang::kernel::Kernel<P>}::copy::{closure}]
-    Source: 'src/markov.rs', lines 118:47-118:60 -/
-@[reducible]
-def markov.Kernel.copy.closure (P : Type _) := Std.Usize
-
-/-- [peluang::markov::{peluang::kernel::Kernel<P>}::del::{closure}]
-    Source: 'src/markov.rs', lines 124:49-124:54 -/
-@[reducible]
-def markov.Kernel.del.closure (P : Type _) := Unit
-
-/-- [peluang::markov::{peluang::kernel::Kernel<P>}::swap::{closure}]
-    Source: 'src/markov.rs', lines 132:50-132:76 -/
-def markov.Kernel.swap.closure (P : Type _) := Std.Usize × Std.Usize
-
 /-- [peluang::prob::sum::{closure}]
     Source: 'src/prob.rs', lines 153:37-153:62 -/
 @[reducible]
 def prob.sum.closure (P : Type _) := Unit
+
+/-- [peluang::markov::{peluang::kernel::Kernel<P>}::identity::{closure}]
+    Source: 'src/markov.rs', lines 112:44-112:49 -/
+@[reducible]
+def markov.Kernel.identity.closure (P : Type _) := Unit
+
+/-- [peluang::markov::{peluang::kernel::Kernel<P>}::copy::{closure}]
+    Source: 'src/markov.rs', lines 120:47-120:60 -/
+@[reducible]
+def markov.Kernel.copy.closure (P : Type _) := Std.Usize
+
+/-- [peluang::markov::{peluang::kernel::Kernel<P>}::del::{closure}]
+    Source: 'src/markov.rs', lines 126:49-126:54 -/
+@[reducible]
+def markov.Kernel.del.closure (P : Type _) := Unit
+
+/-- [peluang::markov::{peluang::kernel::Kernel<P>}::swap::{closure}]
+    Source: 'src/markov.rs', lines 134:50-134:76 -/
+def markov.Kernel.swap.closure (P : Type _) := Std.Usize × Std.Usize
 
 end peluang

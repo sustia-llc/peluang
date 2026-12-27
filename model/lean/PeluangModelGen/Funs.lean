@@ -25,6 +25,33 @@ noncomputable section
 
 namespace peluang
 
+/-- Trait implementation: [core::fmt::num::imp::{impl core::fmt::Display for usize}]
+    Source: '/rustc/library/core/src/fmt/num.rs', lines 134:8-134:39; this code is generated from a macro invocation at: '/rustc/library/core/src/fmt/num.rs', lines 622:4-622:94
+    Name pattern: [core::fmt::Display<usize>] -/
+@[reducible, rust_trait_impl "core::fmt::Display<usize>"]
+def Usize.Insts.CoreFmtDisplay : core.fmt.Display Std.Usize := {
+  fmt := core.fmt.num.imp.DisplayUsize.fmt
+}
+
+/-- Trait implementation: [core::option::{impl core::fmt::Debug for core::option::Option<T>}]
+    Source: '/rustc/library/core/src/option.rs', lines 592:15-592:20
+    Name pattern: [core::fmt::Debug<core::option::Option<@T>>] -/
+@[reducible, rust_trait_impl "core::fmt::Debug<core::option::Option<@T>>"]
+def core.option.Option.Insts.CoreFmtDebug {T : Type _} (fmtDebugInst :
+  core.fmt.Debug T) : core.fmt.Debug (Option T) := {
+  fmt := core.option.Option.Insts.CoreFmtDebug.fmt fmtDebugInst
+}
+
+/-- Trait implementation: [alloc::string::{impl core::cmp::PartialEq<alloc::string::String> for alloc::string::String}]
+    Source: '/rustc/library/alloc/src/string.rs', lines 354:9-354:18
+    Name pattern: [core::cmp::PartialEq<alloc::string::String, alloc::string::String>] -/
+@[reducible, rust_trait_impl
+  "core::cmp::PartialEq<alloc::string::String, alloc::string::String>"]
+def alloc.string.String.Insts.CoreCmpPartialEqString : core.cmp.PartialEq
+  String String := {
+  eq := alloc.string.String.Insts.CoreCmpPartialEqString.eq
+}
+
 /-- Trait implementation: [alloc::string::{impl core::clone::Clone for alloc::string::String}]
     Source: '/rustc/library/alloc/src/string.rs', lines 2432:0-2432:21
     Name pattern: [core::clone::Clone<alloc::string::String>] -/
@@ -109,6 +136,26 @@ def finset.Factor.Insts.CoreCloneClone : core.clone.Clone finset.Factor := {
   clone := finset.Factor.Insts.CoreCloneClone.clone
 }
 
+/-- [peluang::finset::{impl core::cmp::PartialEq<peluang::finset::Factor> for peluang::finset::Factor}::eq]:
+    Source: 'src/finset.rs', lines 34:23-34:32
+    Visibility: public -/
+def finset.Factor.Insts.CoreCmpPartialEqFactor.eq
+  (self : finset.Factor) (other : finset.Factor) : Result Bool := do
+  if self.card = other.card
+  then
+    core.option.Option.Insts.CoreCmpPartialEqOption.eq (core.cmp.PartialEqVec
+      alloc.string.String.Insts.CoreCmpPartialEqString) self.labels
+      other.labels
+  else ok false
+
+/-- Trait implementation: [peluang::finset::{impl core::cmp::PartialEq<peluang::finset::Factor> for peluang::finset::Factor}]
+    Source: 'src/finset.rs', lines 34:23-34:32 -/
+@[reducible]
+def finset.Factor.Insts.CoreCmpPartialEqFactor : core.cmp.PartialEq
+  finset.Factor finset.Factor := {
+  eq := finset.Factor.Insts.CoreCmpPartialEqFactor.eq
+}
+
 /-- [peluang::finset::{impl core::clone::Clone for peluang::finset::FinObj}::clone]:
     Source: 'src/finset.rs', lines 54:9-54:14
     Visibility: public -/
@@ -118,6 +165,26 @@ def finset.FinObj.Insts.CoreCloneClone.clone
     alloc.vec.CloneVec.clone finset.Factor.Insts.CoreCloneClone self.factors
   let i ← lift (core.clone.impls.CloneUsize.clone self.card)
   ok { factors := v, card := i }
+
+/-- [peluang::finset::{impl core::cmp::PartialEq<peluang::finset::FinObj> for peluang::finset::FinObj}::eq]:
+    Source: 'src/finset.rs', lines 54:23-54:32
+    Visibility: public -/
+def finset.FinObj.Insts.CoreCmpPartialEqFinObj.eq
+  (self : finset.FinObj) (other : finset.FinObj) : Result Bool := do
+  let b ←
+    alloc.vec.partial_eq.PartialEqVec.eq
+      finset.Factor.Insts.CoreCmpPartialEqFactor self.factors other.factors
+  if b
+  then ok (self.card = other.card)
+  else ok false
+
+/-- Trait implementation: [peluang::finset::{impl core::cmp::PartialEq<peluang::finset::FinObj> for peluang::finset::FinObj}]
+    Source: 'src/finset.rs', lines 54:23-54:32 -/
+@[reducible]
+def finset.FinObj.Insts.CoreCmpPartialEqFinObj : core.cmp.PartialEq
+  finset.FinObj finset.FinObj := {
+  eq := finset.FinObj.Insts.CoreCmpPartialEqFinObj.eq
+}
 
 /-- [peluang::finset::{peluang::finset::FinObj}::unit]:
     Source: 'src/finset.rs', lines 91:4-96:5
@@ -246,389 +313,65 @@ def kernel.Kernel.from_fn
     core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
       (kernel.Kernel P) (core.convert.FromSame error.Error) residual
 
-/-- [peluang::markov::{peluang::kernel::Kernel<P>}::identity::{impl core::ops::function::Fn<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::identity::{closure}<'_0, P>}::call]:
-    Source: 'src/markov.rs', lines 110:44-110:49 -/
-def markov.Kernel.identity.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize.call
-  {P : Type _} (probProbInst : prob.Prob P)
-  (c : markov.Kernel.identity.closure P) (tupled_args : Std.Usize) :
-  Result Std.Usize
+/-- [peluang::kernel::{peluang::kernel::Kernel<P>}::from_parts]:
+    Source: 'src/kernel.rs', lines 148:4-157:5 -/
+def kernel.Kernel.from_parts
+  {P : Type _} (probProbInst : prob.Prob P) (dom : finset.FinObj)
+  (cod : finset.FinObj) (data : alloc.vec.Vec P) :
+  Result (kernel.Kernel P)
   := do
-  ok tupled_args
+  let i := alloc.vec.Vec.len data
+  let i1 ← finset.FinObj.impl.card dom
+  let i2 ← finset.FinObj.impl.card cod
+  let right_val ← lift (Usize.checked_mul i1 i2)
+  let b ←
+    core.option.Option.Insts.CoreCmpPartialEqOption.eq core.cmp.PartialEqUsize
+      (some i) right_val
+  if b
+  then ok { dom, cod, data }
+  else
+    let a ← core.fmt.rt.Argument.new_display Usize.Insts.CoreFmtDisplay i1
+    let a1 ← core.fmt.rt.Argument.new_display Usize.Insts.CoreFmtDisplay i2
+    let _ ←
+      core.fmt.Arguments.new
+        (Array.make 62#usize [
+          52#u8, 102#u8, 114#u8, 111#u8, 109#u8, 95#u8, 112#u8, 97#u8, 114#u8,
+          116#u8, 115#u8, 58#u8, 32#u8, 100#u8, 97#u8, 116#u8, 97#u8, 32#u8,
+          108#u8, 101#u8, 110#u8, 103#u8, 116#u8, 104#u8, 32#u8, 118#u8,
+          115#u8, 32#u8, 100#u8, 111#u8, 109#u8, 46#u8, 99#u8, 97#u8, 114#u8,
+          100#u8, 40#u8, 41#u8, 32#u8, 42#u8, 32#u8, 99#u8, 111#u8, 100#u8,
+          46#u8, 99#u8, 97#u8, 114#u8, 100#u8, 40#u8, 41#u8, 32#u8, 40#u8,
+          192#u8, 3#u8, 32#u8, 42#u8, 32#u8, 192#u8, 1#u8, 41#u8, 0#u8
+          ]) (Array.make 2#usize [ a, a1 ])
+    fail panic
 
-/-- [peluang::markov::{peluang::kernel::Kernel<P>}::identity::{impl core::ops::function::FnMut<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::identity::{closure}<'_0, P>}::call_mut]:
-    Source: 'src/markov.rs', lines 110:44-110:49 -/
-def
-  markov.Kernel.identity.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
-  {P : Type _} (probProbInst : prob.Prob P)
-  (state : markov.Kernel.identity.closure P) (args : Std.Usize) :
-  Result (Std.Usize × (markov.Kernel.identity.closure P))
+/-- [peluang::kernel::{peluang::kernel::Kernel<P>}::dom]:
+    Source: 'src/kernel.rs', lines 172:4-174:5 -/
+def kernel.Kernel.impl.dom
+  {P : Type _} (probProbInst : prob.Prob P) (self : kernel.Kernel P) :
+  Result finset.FinObj
   := do
-  let i ←
-    markov.Kernel.identity.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize.call
-      probProbInst () args
-  ok (i, ())
+  ok self.dom
 
-/-- [peluang::markov::{peluang::kernel::Kernel<P>}::identity::{impl core::ops::function::FnOnce<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::identity::{closure}<'_0, P>}::call_once]:
-    Source: 'src/markov.rs', lines 110:44-110:49 -/
-def
-  markov.Kernel.identity.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize.call_once
-  {P : Type _} (probProbInst : prob.Prob P)
-  (c : markov.Kernel.identity.closure P) (i : Std.Usize) :
-  Result Std.Usize
+/-- [peluang::kernel::{peluang::kernel::Kernel<P>}::cod]:
+    Source: 'src/kernel.rs', lines 177:4-179:5 -/
+def kernel.Kernel.impl.cod
+  {P : Type _} (probProbInst : prob.Prob P) (self : kernel.Kernel P) :
+  Result finset.FinObj
   := do
-  let (i1, _) ←
-    markov.Kernel.identity.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
-      probProbInst () i
-  ok i1
+  ok self.cod
 
-/-- Trait implementation: [peluang::markov::{peluang::kernel::Kernel<P>}::identity::{impl core::ops::function::FnOnce<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::identity::{closure}<'_0, P>}]
-    Source: 'src/markov.rs', lines 110:44-110:49 -/
-@[reducible]
-def markov.Kernel.identity.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize
-  {P : Type _} (probProbInst : prob.Prob P) : core.ops.function.FnOnce
-  (markov.Kernel.identity.closure P) Std.Usize Std.Usize := {
-  call_once :=
-    markov.Kernel.identity.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize.call_once
-    probProbInst
-}
-
-/-- Trait implementation: [peluang::markov::{peluang::kernel::Kernel<P>}::identity::{impl core::ops::function::FnMut<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::identity::{closure}<'_0, P>}]
-    Source: 'src/markov.rs', lines 110:44-110:49 -/
-@[reducible]
-def markov.Kernel.identity.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize {P
-  : Type _} (probProbInst : prob.Prob P) : core.ops.function.FnMut
-  (markov.Kernel.identity.closure P) Std.Usize Std.Usize := {
-  FnOnceInst :=
-    markov.Kernel.identity.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize
-    probProbInst
-  call_mut :=
-    markov.Kernel.identity.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
-    probProbInst
-}
-
-/-- Trait implementation: [peluang::markov::{peluang::kernel::Kernel<P>}::identity::{impl core::ops::function::Fn<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::identity::{closure}<'_0, P>}]
-    Source: 'src/markov.rs', lines 110:44-110:49 -/
-@[reducible]
-def markov.Kernel.identity.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize {P :
-  Type _} (probProbInst : prob.Prob P) : core.ops.function.Fn
-  (markov.Kernel.identity.closure P) Std.Usize Std.Usize := {
-  FnMutInst :=
-    markov.Kernel.identity.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize
-    probProbInst
-  call :=
-    markov.Kernel.identity.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize.call
-    probProbInst
-}
-
-/-- [peluang::markov::{peluang::kernel::Kernel<P>}::identity]:
-    Source: 'src/markov.rs', lines 109:4-111:5
-    Visibility: public -/
-def markov.Kernel.identity
-  {P : Type _} (probProbInst : prob.Prob P) (x : finset.FinObj) :
-  Result (core.result.Result (kernel.Kernel P) error.Error)
+/-- [peluang::kernel::{peluang::kernel::Kernel<P>}::weight]:
+    Source: 'src/kernel.rs', lines 183:4-185:5 -/
+def kernel.Kernel.weight
+  {P : Type _} (probProbInst : prob.Prob P) (self : kernel.Kernel P)
+  (x : Std.Usize) (y : Std.Usize) :
+  Result P
   := do
-  let fo ← finset.FinObj.Insts.CoreCloneClone.clone x
-  kernel.Kernel.from_fn probProbInst
-    (markov.Kernel.identity.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize
-    probProbInst) fo fo ()
-
-/-- [peluang::markov::{peluang::kernel::Kernel<P>}::copy::{impl core::ops::function::Fn<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::copy::{closure}<'_0, '_1, P>}::call]:
-    Source: 'src/markov.rs', lines 118:47-118:60 -/
-def markov.Kernel.copy.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize.call
-  {P : Type _} (probProbInst : prob.Prob P) (c : markov.Kernel.copy.closure P)
-  (tupled_args : Std.Usize) :
-  Result Std.Usize
-  := do
-  let i ← tupled_args * c
-  i + tupled_args
-
-/-- [peluang::markov::{peluang::kernel::Kernel<P>}::copy::{impl core::ops::function::FnMut<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::copy::{closure}<'_0, '_1, P>}::call_mut]:
-    Source: 'src/markov.rs', lines 118:47-118:60 -/
-def
-  markov.Kernel.copy.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
-  {P : Type _} (probProbInst : prob.Prob P)
-  (state : markov.Kernel.copy.closure P) (args : Std.Usize) :
-  Result (Std.Usize × (markov.Kernel.copy.closure P))
-  := do
-  let i ←
-    markov.Kernel.copy.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize.call
-      probProbInst state args
-  ok (i, state)
-
-/-- [peluang::markov::{peluang::kernel::Kernel<P>}::copy::{impl core::ops::function::FnOnce<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::copy::{closure}<'_0, '_1, P>}::call_once]:
-    Source: 'src/markov.rs', lines 118:47-118:60 -/
-def
-  markov.Kernel.copy.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize.call_once
-  {P : Type _} (probProbInst : prob.Prob P) (c : markov.Kernel.copy.closure P)
-  (i : Std.Usize) :
-  Result Std.Usize
-  := do
-  let (i1, _) ←
-    markov.Kernel.copy.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
-      probProbInst c i
-  ok i1
-
-/-- Trait implementation: [peluang::markov::{peluang::kernel::Kernel<P>}::copy::{impl core::ops::function::FnOnce<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::copy::{closure}<'_0, '_1, P>}]
-    Source: 'src/markov.rs', lines 118:47-118:60 -/
-@[reducible]
-def markov.Kernel.copy.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize {P :
-  Type _} (probProbInst : prob.Prob P) : core.ops.function.FnOnce
-  (markov.Kernel.copy.closure P) Std.Usize Std.Usize := {
-  call_once :=
-    markov.Kernel.copy.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize.call_once
-    probProbInst
-}
-
-/-- Trait implementation: [peluang::markov::{peluang::kernel::Kernel<P>}::copy::{impl core::ops::function::FnMut<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::copy::{closure}<'_0, '_1, P>}]
-    Source: 'src/markov.rs', lines 118:47-118:60 -/
-@[reducible]
-def markov.Kernel.copy.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize {P :
-  Type _} (probProbInst : prob.Prob P) : core.ops.function.FnMut
-  (markov.Kernel.copy.closure P) Std.Usize Std.Usize := {
-  FnOnceInst :=
-    markov.Kernel.copy.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize
-    probProbInst
-  call_mut :=
-    markov.Kernel.copy.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
-    probProbInst
-}
-
-/-- Trait implementation: [peluang::markov::{peluang::kernel::Kernel<P>}::copy::{impl core::ops::function::Fn<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::copy::{closure}<'_0, '_1, P>}]
-    Source: 'src/markov.rs', lines 118:47-118:60 -/
-@[reducible]
-def markov.Kernel.copy.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize {P :
-  Type _} (probProbInst : prob.Prob P) : core.ops.function.Fn
-  (markov.Kernel.copy.closure P) Std.Usize Std.Usize := {
-  FnMutInst :=
-    markov.Kernel.copy.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize
-    probProbInst
-  call :=
-    markov.Kernel.copy.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize.call
-    probProbInst
-}
-
-/-- [peluang::markov::{peluang::kernel::Kernel<P>}::copy]:
-    Source: 'src/markov.rs', lines 116:4-119:5
-    Visibility: public -/
-def markov.Kernel.copy
-  {P : Type _} (probProbInst : prob.Prob P) (x : finset.FinObj) :
-  Result (core.result.Result (kernel.Kernel P) error.Error)
-  := do
-  let n ← finset.FinObj.impl.card x
-  let fo ← finset.FinObj.Insts.CoreCloneClone.clone x
-  let r ← finset.FinObj.tensor x x
-  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-  match cf with
-  | core.ops.control_flow.ControlFlow.Continue val =>
-    kernel.Kernel.from_fn probProbInst
-      (markov.Kernel.copy.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize
-      probProbInst) fo val n
-  | core.ops.control_flow.ControlFlow.Break residual =>
-    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-      (kernel.Kernel P) (core.convert.FromSame error.Error) residual
-
-/-- [peluang::markov::{peluang::kernel::Kernel<P>}::del::{impl core::ops::function::Fn<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::del::{closure}<'_0, P>}::call]:
-    Source: 'src/markov.rs', lines 124:49-124:54 -/
-def markov.Kernel.del.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize.call
-  {P : Type _} (probProbInst : prob.Prob P) (c : markov.Kernel.del.closure P)
-  (tupled_args : Std.Usize) :
-  Result Std.Usize
-  := do
-  ok 0#usize
-
-/-- [peluang::markov::{peluang::kernel::Kernel<P>}::del::{impl core::ops::function::FnMut<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::del::{closure}<'_0, P>}::call_mut]:
-    Source: 'src/markov.rs', lines 124:49-124:54 -/
-def
-  markov.Kernel.del.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
-  {P : Type _} (probProbInst : prob.Prob P)
-  (state : markov.Kernel.del.closure P) (args : Std.Usize) :
-  Result (Std.Usize × (markov.Kernel.del.closure P))
-  := do
-  let i ←
-    markov.Kernel.del.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize.call
-      probProbInst () args
-  ok (i, ())
-
-/-- [peluang::markov::{peluang::kernel::Kernel<P>}::del::{impl core::ops::function::FnOnce<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::del::{closure}<'_0, P>}::call_once]:
-    Source: 'src/markov.rs', lines 124:49-124:54 -/
-def
-  markov.Kernel.del.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize.call_once
-  {P : Type _} (probProbInst : prob.Prob P) (c : markov.Kernel.del.closure P)
-  (i : Std.Usize) :
-  Result Std.Usize
-  := do
-  let (i1, _) ←
-    markov.Kernel.del.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
-      probProbInst () i
-  ok i1
-
-/-- Trait implementation: [peluang::markov::{peluang::kernel::Kernel<P>}::del::{impl core::ops::function::FnOnce<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::del::{closure}<'_0, P>}]
-    Source: 'src/markov.rs', lines 124:49-124:54 -/
-@[reducible]
-def markov.Kernel.del.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize {P :
-  Type _} (probProbInst : prob.Prob P) : core.ops.function.FnOnce
-  (markov.Kernel.del.closure P) Std.Usize Std.Usize := {
-  call_once :=
-    markov.Kernel.del.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize.call_once
-    probProbInst
-}
-
-/-- Trait implementation: [peluang::markov::{peluang::kernel::Kernel<P>}::del::{impl core::ops::function::FnMut<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::del::{closure}<'_0, P>}]
-    Source: 'src/markov.rs', lines 124:49-124:54 -/
-@[reducible]
-def markov.Kernel.del.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize {P :
-  Type _} (probProbInst : prob.Prob P) : core.ops.function.FnMut
-  (markov.Kernel.del.closure P) Std.Usize Std.Usize := {
-  FnOnceInst :=
-    markov.Kernel.del.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize
-    probProbInst
-  call_mut :=
-    markov.Kernel.del.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
-    probProbInst
-}
-
-/-- Trait implementation: [peluang::markov::{peluang::kernel::Kernel<P>}::del::{impl core::ops::function::Fn<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::del::{closure}<'_0, P>}]
-    Source: 'src/markov.rs', lines 124:49-124:54 -/
-@[reducible]
-def markov.Kernel.del.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize {P :
-  Type _} (probProbInst : prob.Prob P) : core.ops.function.Fn
-  (markov.Kernel.del.closure P) Std.Usize Std.Usize := {
-  FnMutInst :=
-    markov.Kernel.del.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize
-    probProbInst
-  call := markov.Kernel.del.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize.call
-    probProbInst
-}
-
-/-- [peluang::markov::{peluang::kernel::Kernel<P>}::del]:
-    Source: 'src/markov.rs', lines 123:4-125:5
-    Visibility: public -/
-def markov.Kernel.del
-  {P : Type _} (probProbInst : prob.Prob P) (x : finset.FinObj) :
-  Result (core.result.Result (kernel.Kernel P) error.Error)
-  := do
-  let fo ← finset.FinObj.Insts.CoreCloneClone.clone x
-  let fo1 ← finset.FinObj.unit
-  kernel.Kernel.from_fn probProbInst
-    (markov.Kernel.del.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize
-    probProbInst) fo fo1 ()
-
-/-- [peluang::markov::{peluang::kernel::Kernel<P>}::swap::{impl core::ops::function::Fn<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::swap::{closure}<'_0, '_1, '_2, '_3, P>}::call]:
-    Source: 'src/markov.rs', lines 132:50-132:76 -/
-def markov.Kernel.swap.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize.call
-  {P : Type _} (probProbInst : prob.Prob P) (c : markov.Kernel.swap.closure P)
-  (tupled_args : Std.Usize) :
-  Result Std.Usize
-  := do
-  let (i, i1) := c
-  let i2 ← tupled_args % i
-  let i3 ← i2 * i1
-  let i4 ← tupled_args / i
-  i3 + i4
-
-/-- [peluang::markov::{peluang::kernel::Kernel<P>}::swap::{impl core::ops::function::FnMut<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::swap::{closure}<'_0, '_1, '_2, '_3, P>}::call_mut]:
-    Source: 'src/markov.rs', lines 132:50-132:76 -/
-def
-  markov.Kernel.swap.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
-  {P : Type _} (probProbInst : prob.Prob P)
-  (state : markov.Kernel.swap.closure P) (args : Std.Usize) :
-  Result (Std.Usize × (markov.Kernel.swap.closure P))
-  := do
-  let i ←
-    markov.Kernel.swap.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize.call
-      probProbInst state args
-  ok (i, state)
-
-/-- [peluang::markov::{peluang::kernel::Kernel<P>}::swap::{impl core::ops::function::FnOnce<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::swap::{closure}<'_0, '_1, '_2, '_3, P>}::call_once]:
-    Source: 'src/markov.rs', lines 132:50-132:76 -/
-def
-  markov.Kernel.swap.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize.call_once
-  {P : Type _} (probProbInst : prob.Prob P) (c : markov.Kernel.swap.closure P)
-  (i : Std.Usize) :
-  Result Std.Usize
-  := do
-  let (i1, _) ←
-    markov.Kernel.swap.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
-      probProbInst c i
-  ok i1
-
-/-- Trait implementation: [peluang::markov::{peluang::kernel::Kernel<P>}::swap::{impl core::ops::function::FnOnce<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::swap::{closure}<'_0, '_1, '_2, '_3, P>}]
-    Source: 'src/markov.rs', lines 132:50-132:76 -/
-@[reducible]
-def markov.Kernel.swap.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize {P :
-  Type _} (probProbInst : prob.Prob P) : core.ops.function.FnOnce
-  (markov.Kernel.swap.closure P) Std.Usize Std.Usize := {
-  call_once :=
-    markov.Kernel.swap.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize.call_once
-    probProbInst
-}
-
-/-- Trait implementation: [peluang::markov::{peluang::kernel::Kernel<P>}::swap::{impl core::ops::function::FnMut<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::swap::{closure}<'_0, '_1, '_2, '_3, P>}]
-    Source: 'src/markov.rs', lines 132:50-132:76 -/
-@[reducible]
-def markov.Kernel.swap.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize {P :
-  Type _} (probProbInst : prob.Prob P) : core.ops.function.FnMut
-  (markov.Kernel.swap.closure P) Std.Usize Std.Usize := {
-  FnOnceInst :=
-    markov.Kernel.swap.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize
-    probProbInst
-  call_mut :=
-    markov.Kernel.swap.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
-    probProbInst
-}
-
-/-- Trait implementation: [peluang::markov::{peluang::kernel::Kernel<P>}::swap::{impl core::ops::function::Fn<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::swap::{closure}<'_0, '_1, '_2, '_3, P>}]
-    Source: 'src/markov.rs', lines 132:50-132:76 -/
-@[reducible]
-def markov.Kernel.swap.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize {P :
-  Type _} (probProbInst : prob.Prob P) : core.ops.function.Fn
-  (markov.Kernel.swap.closure P) Std.Usize Std.Usize := {
-  FnMutInst :=
-    markov.Kernel.swap.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize
-    probProbInst
-  call :=
-    markov.Kernel.swap.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize.call
-    probProbInst
-}
-
-/-- [peluang::markov::{peluang::kernel::Kernel<P>}::swap]:
-    Source: 'src/markov.rs', lines 130:4-133:5
-    Visibility: public -/
-def markov.Kernel.swap
-  {P : Type _} (probProbInst : prob.Prob P) (x : finset.FinObj)
-  (y : finset.FinObj) :
-  Result (core.result.Result (kernel.Kernel P) error.Error)
-  := do
-  let nx ← finset.FinObj.impl.card x
-  let ny ← finset.FinObj.impl.card y
-  let r ← finset.FinObj.tensor x y
-  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-  match cf with
-  | core.ops.control_flow.ControlFlow.Continue val =>
-    let r1 ← finset.FinObj.tensor y x
-    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
-    match cf1 with
-    | core.ops.control_flow.ControlFlow.Continue val1 =>
-      kernel.Kernel.from_fn probProbInst
-        (markov.Kernel.swap.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize
-        probProbInst) val val1 (ny, nx)
-    | core.ops.control_flow.ControlFlow.Break residual =>
-      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-        (kernel.Kernel P) (core.convert.FromSame error.Error) residual
-  | core.ops.control_flow.ControlFlow.Break residual =>
-    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-      (kernel.Kernel P) (core.convert.FromSame error.Error) residual
-
-/-- [peluang::prob::Prob::approx_eq_scaled]:
-    Source: 'src/prob.rs', lines 42:4-45:5
-    Visibility: public -/
-@[trait_default]
-def prob.Prob.approx_eq_scaled.default
-  {Self : Type _} (ProbInst : prob.Prob Self) (self : Self) (other : Self)
-  (scale : Self) :
-  Result Bool
-  := do
-  ProbInst.approx_eq self other
+  let i ← finset.FinObj.impl.card self.cod
+  let i1 ← x * i
+  let i2 ← i1 + y
+  alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice P) self.data i2
 
 /-- [peluang::prob::sum::{impl core::ops::function::FnMut<(P, &'_1 P), P> for peluang::prob::sum::{closure}<'_0, '_1, P>}::call_mut]:
     Source: 'src/prob.rs', lines 153:37-153:62 -/
@@ -685,5 +428,589 @@ def prob.sum
   let t ← ProbInst.zero
   core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.fold
     (prob.sum.closure.Insts.CoreOpsFunctionFnMutPairPShared1PP ProbInst) i t ()
+
+/-- [peluang::markov::terms_buffer]:
+    Source: 'src/markov.rs', lines 453:0-459:1 -/
+def markov.terms_buffer
+  (T : Type _) (inputs : Std.Usize) (terms : Std.Usize) :
+  Result (core.result.Result (alloc.vec.Vec T) error.Error)
+  := do
+  if inputs = 0#usize
+  then ok (core.result.Result.Ok (alloc.vec.Vec.new T))
+  else finset.reserve T terms 1#usize
+
+/-- [peluang::markov::{impl peluang::markov::Compose<peluang::finset::FinObj> for peluang::kernel::Kernel<P>}::composable]:
+    Source: 'src/markov.rs', lines 73:4-82:5
+    Visibility: public -/
+def kernel.Kernel.Insts.PeluangMarkovComposeFinObj.composable
+  {P : Type _} (probProbInst : prob.Prob P) (self : kernel.Kernel P)
+  (other : kernel.Kernel P) :
+  Result (core.result.Result Unit error.Error)
+  := do
+  let fo ← kernel.Kernel.impl.cod probProbInst self
+  let fo1 ← kernel.Kernel.impl.dom probProbInst other
+  let b ← finset.FinObj.Insts.CoreCmpPartialEqFinObj.eq fo fo1
+  if b
+  then ok (core.result.Result.Ok ())
+  else
+    let fo2 ← finset.FinObj.Insts.CoreCloneClone.clone fo
+    let fo3 ← finset.FinObj.Insts.CoreCloneClone.clone fo1
+    ok (core.result.Result.Err (error.Error.NotComposable fo2 fo3))
+
+/-- [peluang::markov::{impl peluang::markov::Compose<peluang::finset::FinObj> for peluang::kernel::Kernel<P>}::compose]: loop body 2:
+    Source: 'src/markov.rs', lines 60:16-62:17
+    Visibility: public -/
+@[rust_loop_body]
+def
+  kernel.Kernel.Insts.PeluangMarkovComposeFinObj.compose_loop0_loop0_loop0.body
+  {P : Type _} (probProbInst : prob.Prob P) (self : kernel.Kernel P)
+  (other : kernel.Kernel P) (x : Std.Usize) (z : Std.Usize)
+  (iter : core.ops.range.Range Std.Usize) (terms : alloc.vec.Vec P) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) × (alloc.vec.Vec P))
+    (alloc.vec.Vec P))
+  := do
+  let (o, iter1) ←
+    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
+  match o with
+  | none => ok (done terms)
+  | some y =>
+    let t ← kernel.Kernel.weight probProbInst self x y
+    let t1 ← kernel.Kernel.weight probProbInst other y z
+    let t2 ← probProbInst.mul t t1
+    let terms1 ← alloc.vec.Vec.push terms t2
+    ok (cont (iter1, terms1))
+
+/-- [peluang::markov::{impl peluang::markov::Compose<peluang::finset::FinObj> for peluang::kernel::Kernel<P>}::compose]: loop 2:
+    Source: 'src/markov.rs', lines 60:16-62:17
+    Visibility: public -/
+@[rust_loop]
+def kernel.Kernel.Insts.PeluangMarkovComposeFinObj.compose_loop0_loop0_loop0
+  {P : Type _} (probProbInst : prob.Prob P)
+  (iter : core.ops.range.Range Std.Usize) (self : kernel.Kernel P)
+  (other : kernel.Kernel P) (terms : alloc.vec.Vec P) (x : Std.Usize)
+  (z : Std.Usize) :
+  Result (alloc.vec.Vec P)
+  := do
+  loop
+    (fun (iter1, terms1) =>
+      kernel.Kernel.Insts.PeluangMarkovComposeFinObj.compose_loop0_loop0_loop0.body
+      probProbInst self other x z iter1 terms1)
+    (iter, terms)
+
+/-- [peluang::markov::{impl peluang::markov::Compose<peluang::finset::FinObj> for peluang::kernel::Kernel<P>}::compose]: loop body 1:
+    Source: 'src/markov.rs', lines 58:12-64:13
+    Visibility: public -/
+@[rust_loop_body]
+def kernel.Kernel.Insts.PeluangMarkovComposeFinObj.compose_loop0_loop0.body
+  {P : Type _} (probProbInst : prob.Prob P) (self : kernel.Kernel P)
+  (other : kernel.Kernel P) (middle : Std.Usize) (x : Std.Usize)
+  (iter : core.ops.range.Range Std.Usize) (data : alloc.vec.Vec P)
+  (terms : alloc.vec.Vec P) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) × (alloc.vec.Vec P) ×
+    (alloc.vec.Vec P)) ((alloc.vec.Vec P) × (alloc.vec.Vec P)))
+  := do
+  let (o, iter1) ←
+    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
+  match o with
+  | none => ok (done (data, terms))
+  | some z =>
+    let terms1 ← alloc.vec.Vec.clear alloc.alloc.Global terms
+    let terms2 ←
+      kernel.Kernel.Insts.PeluangMarkovComposeFinObj.compose_loop0_loop0_loop0
+        probProbInst { start := 0#usize, «end» := middle } self other terms1
+        x z
+    let s := alloc.vec.Vec.deref terms2
+    let t ← prob.sum probProbInst s
+    let data1 ← alloc.vec.Vec.push data t
+    ok (cont (iter1, data1, terms2))
+
+/-- [peluang::markov::{impl peluang::markov::Compose<peluang::finset::FinObj> for peluang::kernel::Kernel<P>}::compose]: loop 1:
+    Source: 'src/markov.rs', lines 58:12-64:13
+    Visibility: public -/
+@[rust_loop]
+def kernel.Kernel.Insts.PeluangMarkovComposeFinObj.compose_loop0_loop0
+  {P : Type _} (probProbInst : prob.Prob P)
+  (iter : core.ops.range.Range Std.Usize) (self : kernel.Kernel P)
+  (other : kernel.Kernel P) (middle : Std.Usize) (data : alloc.vec.Vec P)
+  (terms : alloc.vec.Vec P) (x : Std.Usize) :
+  Result ((alloc.vec.Vec P) × (alloc.vec.Vec P))
+  := do
+  loop
+    (fun (iter1, data1, terms1) =>
+      kernel.Kernel.Insts.PeluangMarkovComposeFinObj.compose_loop0_loop0.body
+      probProbInst self other middle x iter1 data1 terms1)
+    (iter, data, terms)
+
+/-- [peluang::markov::{impl peluang::markov::Compose<peluang::finset::FinObj> for peluang::kernel::Kernel<P>}::compose]: loop body 0:
+    Source: 'src/markov.rs', lines 57:8-65:9
+    Visibility: public -/
+@[rust_loop_body]
+def kernel.Kernel.Insts.PeluangMarkovComposeFinObj.compose_loop0.body
+  {P : Type _} (probProbInst : prob.Prob P) (self : kernel.Kernel P)
+  (other : kernel.Kernel P) (middle : Std.Usize) (outputs : Std.Usize)
+  (iter : core.ops.range.Range Std.Usize) (data : alloc.vec.Vec P)
+  (terms : alloc.vec.Vec P) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) × (alloc.vec.Vec P) ×
+    (alloc.vec.Vec P)) (alloc.vec.Vec P))
+  := do
+  let (o, iter1) ←
+    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
+  match o with
+  | none => ok (done data)
+  | some x =>
+    let (data1, terms1) ←
+      kernel.Kernel.Insts.PeluangMarkovComposeFinObj.compose_loop0_loop0
+        probProbInst { start := 0#usize, «end» := outputs } self other middle
+        data terms x
+    ok (cont (iter1, data1, terms1))
+
+/-- [peluang::markov::{impl peluang::markov::Compose<peluang::finset::FinObj> for peluang::kernel::Kernel<P>}::compose]: loop 0:
+    Source: 'src/markov.rs', lines 57:8-65:9
+    Visibility: public -/
+@[rust_loop]
+def kernel.Kernel.Insts.PeluangMarkovComposeFinObj.compose_loop0
+  {P : Type _} (probProbInst : prob.Prob P)
+  (iter : core.ops.range.Range Std.Usize) (self : kernel.Kernel P)
+  (other : kernel.Kernel P) (middle : Std.Usize) (outputs : Std.Usize)
+  (data : alloc.vec.Vec P) (terms : alloc.vec.Vec P) :
+  Result (alloc.vec.Vec P)
+  := do
+  loop
+    (fun (iter1, data1, terms1) =>
+      kernel.Kernel.Insts.PeluangMarkovComposeFinObj.compose_loop0.body
+      probProbInst self other middle outputs iter1 data1 terms1)
+    (iter, data, terms)
+
+/-- [peluang::markov::{impl peluang::markov::Compose<peluang::finset::FinObj> for peluang::kernel::Kernel<P>}::compose]:
+    Source: 'src/markov.rs', lines 52:4-71:5
+    Visibility: public -/
+def kernel.Kernel.Insts.PeluangMarkovComposeFinObj.compose
+  {P : Type _} (probProbInst : prob.Prob P) (self : kernel.Kernel P)
+  (other : kernel.Kernel P) :
+  Result (core.result.Result (kernel.Kernel P) error.Error)
+  := do
+  let r ←
+    kernel.Kernel.Insts.PeluangMarkovComposeFinObj.composable probProbInst self
+      other
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue _ =>
+    let fo ← kernel.Kernel.impl.dom probProbInst self
+    let inputs ← finset.FinObj.impl.card fo
+    let fo1 ← kernel.Kernel.impl.cod probProbInst self
+    let middle ← finset.FinObj.impl.card fo1
+    let fo2 ← kernel.Kernel.impl.cod probProbInst other
+    let outputs ← finset.FinObj.impl.card fo2
+    let r1 ← finset.reserve P inputs outputs
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val =>
+      let r2 ← markov.terms_buffer P inputs middle
+      let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+      match cf2 with
+      | core.ops.control_flow.ControlFlow.Continue val1 =>
+        let data ←
+          kernel.Kernel.Insts.PeluangMarkovComposeFinObj.compose_loop0
+            probProbInst { start := 0#usize, «end» := inputs } self other
+            middle outputs val val1
+        let fo3 ← kernel.Kernel.impl.dom probProbInst self
+        let fo4 ← finset.FinObj.Insts.CoreCloneClone.clone fo3
+        let fo5 ← kernel.Kernel.impl.cod probProbInst other
+        let fo6 ← finset.FinObj.Insts.CoreCloneClone.clone fo5
+        let k ← kernel.Kernel.from_parts probProbInst fo4 fo6 data
+        ok (core.result.Result.Ok k)
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          (kernel.Kernel P) (core.convert.FromSame error.Error) residual
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        (kernel.Kernel P) (core.convert.FromSame error.Error) residual
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      (kernel.Kernel P) (core.convert.FromSame error.Error) residual
+
+/-- [peluang::markov::{peluang::kernel::Kernel<P>}::identity::{impl core::ops::function::Fn<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::identity::{closure}<'_0, P>}::call]:
+    Source: 'src/markov.rs', lines 112:44-112:49 -/
+def markov.Kernel.identity.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize.call
+  {P : Type _} (probProbInst : prob.Prob P)
+  (c : markov.Kernel.identity.closure P) (tupled_args : Std.Usize) :
+  Result Std.Usize
+  := do
+  ok tupled_args
+
+/-- [peluang::markov::{peluang::kernel::Kernel<P>}::identity::{impl core::ops::function::FnMut<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::identity::{closure}<'_0, P>}::call_mut]:
+    Source: 'src/markov.rs', lines 112:44-112:49 -/
+def
+  markov.Kernel.identity.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
+  {P : Type _} (probProbInst : prob.Prob P)
+  (state : markov.Kernel.identity.closure P) (args : Std.Usize) :
+  Result (Std.Usize × (markov.Kernel.identity.closure P))
+  := do
+  let i ←
+    markov.Kernel.identity.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize.call
+      probProbInst () args
+  ok (i, ())
+
+/-- [peluang::markov::{peluang::kernel::Kernel<P>}::identity::{impl core::ops::function::FnOnce<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::identity::{closure}<'_0, P>}::call_once]:
+    Source: 'src/markov.rs', lines 112:44-112:49 -/
+def
+  markov.Kernel.identity.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize.call_once
+  {P : Type _} (probProbInst : prob.Prob P)
+  (c : markov.Kernel.identity.closure P) (i : Std.Usize) :
+  Result Std.Usize
+  := do
+  let (i1, _) ←
+    markov.Kernel.identity.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
+      probProbInst () i
+  ok i1
+
+/-- Trait implementation: [peluang::markov::{peluang::kernel::Kernel<P>}::identity::{impl core::ops::function::FnOnce<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::identity::{closure}<'_0, P>}]
+    Source: 'src/markov.rs', lines 112:44-112:49 -/
+@[reducible]
+def markov.Kernel.identity.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize
+  {P : Type _} (probProbInst : prob.Prob P) : core.ops.function.FnOnce
+  (markov.Kernel.identity.closure P) Std.Usize Std.Usize := {
+  call_once :=
+    markov.Kernel.identity.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize.call_once
+    probProbInst
+}
+
+/-- Trait implementation: [peluang::markov::{peluang::kernel::Kernel<P>}::identity::{impl core::ops::function::FnMut<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::identity::{closure}<'_0, P>}]
+    Source: 'src/markov.rs', lines 112:44-112:49 -/
+@[reducible]
+def markov.Kernel.identity.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize {P
+  : Type _} (probProbInst : prob.Prob P) : core.ops.function.FnMut
+  (markov.Kernel.identity.closure P) Std.Usize Std.Usize := {
+  FnOnceInst :=
+    markov.Kernel.identity.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize
+    probProbInst
+  call_mut :=
+    markov.Kernel.identity.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
+    probProbInst
+}
+
+/-- Trait implementation: [peluang::markov::{peluang::kernel::Kernel<P>}::identity::{impl core::ops::function::Fn<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::identity::{closure}<'_0, P>}]
+    Source: 'src/markov.rs', lines 112:44-112:49 -/
+@[reducible]
+def markov.Kernel.identity.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize {P :
+  Type _} (probProbInst : prob.Prob P) : core.ops.function.Fn
+  (markov.Kernel.identity.closure P) Std.Usize Std.Usize := {
+  FnMutInst :=
+    markov.Kernel.identity.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize
+    probProbInst
+  call :=
+    markov.Kernel.identity.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize.call
+    probProbInst
+}
+
+/-- [peluang::markov::{peluang::kernel::Kernel<P>}::identity]:
+    Source: 'src/markov.rs', lines 111:4-113:5
+    Visibility: public -/
+def markov.Kernel.identity
+  {P : Type _} (probProbInst : prob.Prob P) (x : finset.FinObj) :
+  Result (core.result.Result (kernel.Kernel P) error.Error)
+  := do
+  let fo ← finset.FinObj.Insts.CoreCloneClone.clone x
+  kernel.Kernel.from_fn probProbInst
+    (markov.Kernel.identity.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize
+    probProbInst) fo fo ()
+
+/-- [peluang::markov::{peluang::kernel::Kernel<P>}::copy::{impl core::ops::function::Fn<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::copy::{closure}<'_0, '_1, P>}::call]:
+    Source: 'src/markov.rs', lines 120:47-120:60 -/
+def markov.Kernel.copy.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize.call
+  {P : Type _} (probProbInst : prob.Prob P) (c : markov.Kernel.copy.closure P)
+  (tupled_args : Std.Usize) :
+  Result Std.Usize
+  := do
+  let i ← tupled_args * c
+  i + tupled_args
+
+/-- [peluang::markov::{peluang::kernel::Kernel<P>}::copy::{impl core::ops::function::FnMut<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::copy::{closure}<'_0, '_1, P>}::call_mut]:
+    Source: 'src/markov.rs', lines 120:47-120:60 -/
+def
+  markov.Kernel.copy.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
+  {P : Type _} (probProbInst : prob.Prob P)
+  (state : markov.Kernel.copy.closure P) (args : Std.Usize) :
+  Result (Std.Usize × (markov.Kernel.copy.closure P))
+  := do
+  let i ←
+    markov.Kernel.copy.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize.call
+      probProbInst state args
+  ok (i, state)
+
+/-- [peluang::markov::{peluang::kernel::Kernel<P>}::copy::{impl core::ops::function::FnOnce<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::copy::{closure}<'_0, '_1, P>}::call_once]:
+    Source: 'src/markov.rs', lines 120:47-120:60 -/
+def
+  markov.Kernel.copy.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize.call_once
+  {P : Type _} (probProbInst : prob.Prob P) (c : markov.Kernel.copy.closure P)
+  (i : Std.Usize) :
+  Result Std.Usize
+  := do
+  let (i1, _) ←
+    markov.Kernel.copy.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
+      probProbInst c i
+  ok i1
+
+/-- Trait implementation: [peluang::markov::{peluang::kernel::Kernel<P>}::copy::{impl core::ops::function::FnOnce<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::copy::{closure}<'_0, '_1, P>}]
+    Source: 'src/markov.rs', lines 120:47-120:60 -/
+@[reducible]
+def markov.Kernel.copy.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize {P :
+  Type _} (probProbInst : prob.Prob P) : core.ops.function.FnOnce
+  (markov.Kernel.copy.closure P) Std.Usize Std.Usize := {
+  call_once :=
+    markov.Kernel.copy.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize.call_once
+    probProbInst
+}
+
+/-- Trait implementation: [peluang::markov::{peluang::kernel::Kernel<P>}::copy::{impl core::ops::function::FnMut<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::copy::{closure}<'_0, '_1, P>}]
+    Source: 'src/markov.rs', lines 120:47-120:60 -/
+@[reducible]
+def markov.Kernel.copy.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize {P :
+  Type _} (probProbInst : prob.Prob P) : core.ops.function.FnMut
+  (markov.Kernel.copy.closure P) Std.Usize Std.Usize := {
+  FnOnceInst :=
+    markov.Kernel.copy.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize
+    probProbInst
+  call_mut :=
+    markov.Kernel.copy.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
+    probProbInst
+}
+
+/-- Trait implementation: [peluang::markov::{peluang::kernel::Kernel<P>}::copy::{impl core::ops::function::Fn<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::copy::{closure}<'_0, '_1, P>}]
+    Source: 'src/markov.rs', lines 120:47-120:60 -/
+@[reducible]
+def markov.Kernel.copy.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize {P :
+  Type _} (probProbInst : prob.Prob P) : core.ops.function.Fn
+  (markov.Kernel.copy.closure P) Std.Usize Std.Usize := {
+  FnMutInst :=
+    markov.Kernel.copy.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize
+    probProbInst
+  call :=
+    markov.Kernel.copy.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize.call
+    probProbInst
+}
+
+/-- [peluang::markov::{peluang::kernel::Kernel<P>}::copy]:
+    Source: 'src/markov.rs', lines 118:4-121:5
+    Visibility: public -/
+def markov.Kernel.copy
+  {P : Type _} (probProbInst : prob.Prob P) (x : finset.FinObj) :
+  Result (core.result.Result (kernel.Kernel P) error.Error)
+  := do
+  let n ← finset.FinObj.impl.card x
+  let fo ← finset.FinObj.Insts.CoreCloneClone.clone x
+  let r ← finset.FinObj.tensor x x
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    kernel.Kernel.from_fn probProbInst
+      (markov.Kernel.copy.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize
+      probProbInst) fo val n
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      (kernel.Kernel P) (core.convert.FromSame error.Error) residual
+
+/-- [peluang::markov::{peluang::kernel::Kernel<P>}::del::{impl core::ops::function::Fn<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::del::{closure}<'_0, P>}::call]:
+    Source: 'src/markov.rs', lines 126:49-126:54 -/
+def markov.Kernel.del.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize.call
+  {P : Type _} (probProbInst : prob.Prob P) (c : markov.Kernel.del.closure P)
+  (tupled_args : Std.Usize) :
+  Result Std.Usize
+  := do
+  ok 0#usize
+
+/-- [peluang::markov::{peluang::kernel::Kernel<P>}::del::{impl core::ops::function::FnMut<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::del::{closure}<'_0, P>}::call_mut]:
+    Source: 'src/markov.rs', lines 126:49-126:54 -/
+def
+  markov.Kernel.del.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
+  {P : Type _} (probProbInst : prob.Prob P)
+  (state : markov.Kernel.del.closure P) (args : Std.Usize) :
+  Result (Std.Usize × (markov.Kernel.del.closure P))
+  := do
+  let i ←
+    markov.Kernel.del.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize.call
+      probProbInst () args
+  ok (i, ())
+
+/-- [peluang::markov::{peluang::kernel::Kernel<P>}::del::{impl core::ops::function::FnOnce<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::del::{closure}<'_0, P>}::call_once]:
+    Source: 'src/markov.rs', lines 126:49-126:54 -/
+def
+  markov.Kernel.del.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize.call_once
+  {P : Type _} (probProbInst : prob.Prob P) (c : markov.Kernel.del.closure P)
+  (i : Std.Usize) :
+  Result Std.Usize
+  := do
+  let (i1, _) ←
+    markov.Kernel.del.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
+      probProbInst () i
+  ok i1
+
+/-- Trait implementation: [peluang::markov::{peluang::kernel::Kernel<P>}::del::{impl core::ops::function::FnOnce<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::del::{closure}<'_0, P>}]
+    Source: 'src/markov.rs', lines 126:49-126:54 -/
+@[reducible]
+def markov.Kernel.del.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize {P :
+  Type _} (probProbInst : prob.Prob P) : core.ops.function.FnOnce
+  (markov.Kernel.del.closure P) Std.Usize Std.Usize := {
+  call_once :=
+    markov.Kernel.del.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize.call_once
+    probProbInst
+}
+
+/-- Trait implementation: [peluang::markov::{peluang::kernel::Kernel<P>}::del::{impl core::ops::function::FnMut<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::del::{closure}<'_0, P>}]
+    Source: 'src/markov.rs', lines 126:49-126:54 -/
+@[reducible]
+def markov.Kernel.del.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize {P :
+  Type _} (probProbInst : prob.Prob P) : core.ops.function.FnMut
+  (markov.Kernel.del.closure P) Std.Usize Std.Usize := {
+  FnOnceInst :=
+    markov.Kernel.del.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize
+    probProbInst
+  call_mut :=
+    markov.Kernel.del.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
+    probProbInst
+}
+
+/-- Trait implementation: [peluang::markov::{peluang::kernel::Kernel<P>}::del::{impl core::ops::function::Fn<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::del::{closure}<'_0, P>}]
+    Source: 'src/markov.rs', lines 126:49-126:54 -/
+@[reducible]
+def markov.Kernel.del.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize {P :
+  Type _} (probProbInst : prob.Prob P) : core.ops.function.Fn
+  (markov.Kernel.del.closure P) Std.Usize Std.Usize := {
+  FnMutInst :=
+    markov.Kernel.del.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize
+    probProbInst
+  call := markov.Kernel.del.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize.call
+    probProbInst
+}
+
+/-- [peluang::markov::{peluang::kernel::Kernel<P>}::del]:
+    Source: 'src/markov.rs', lines 125:4-127:5
+    Visibility: public -/
+def markov.Kernel.del
+  {P : Type _} (probProbInst : prob.Prob P) (x : finset.FinObj) :
+  Result (core.result.Result (kernel.Kernel P) error.Error)
+  := do
+  let fo ← finset.FinObj.Insts.CoreCloneClone.clone x
+  let fo1 ← finset.FinObj.unit
+  kernel.Kernel.from_fn probProbInst
+    (markov.Kernel.del.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize
+    probProbInst) fo fo1 ()
+
+/-- [peluang::markov::{peluang::kernel::Kernel<P>}::swap::{impl core::ops::function::Fn<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::swap::{closure}<'_0, '_1, '_2, '_3, P>}::call]:
+    Source: 'src/markov.rs', lines 134:50-134:76 -/
+def markov.Kernel.swap.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize.call
+  {P : Type _} (probProbInst : prob.Prob P) (c : markov.Kernel.swap.closure P)
+  (tupled_args : Std.Usize) :
+  Result Std.Usize
+  := do
+  let (i, i1) := c
+  let i2 ← tupled_args % i
+  let i3 ← i2 * i1
+  let i4 ← tupled_args / i
+  i3 + i4
+
+/-- [peluang::markov::{peluang::kernel::Kernel<P>}::swap::{impl core::ops::function::FnMut<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::swap::{closure}<'_0, '_1, '_2, '_3, P>}::call_mut]:
+    Source: 'src/markov.rs', lines 134:50-134:76 -/
+def
+  markov.Kernel.swap.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
+  {P : Type _} (probProbInst : prob.Prob P)
+  (state : markov.Kernel.swap.closure P) (args : Std.Usize) :
+  Result (Std.Usize × (markov.Kernel.swap.closure P))
+  := do
+  let i ←
+    markov.Kernel.swap.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize.call
+      probProbInst state args
+  ok (i, state)
+
+/-- [peluang::markov::{peluang::kernel::Kernel<P>}::swap::{impl core::ops::function::FnOnce<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::swap::{closure}<'_0, '_1, '_2, '_3, P>}::call_once]:
+    Source: 'src/markov.rs', lines 134:50-134:76 -/
+def
+  markov.Kernel.swap.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize.call_once
+  {P : Type _} (probProbInst : prob.Prob P) (c : markov.Kernel.swap.closure P)
+  (i : Std.Usize) :
+  Result Std.Usize
+  := do
+  let (i1, _) ←
+    markov.Kernel.swap.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
+      probProbInst c i
+  ok i1
+
+/-- Trait implementation: [peluang::markov::{peluang::kernel::Kernel<P>}::swap::{impl core::ops::function::FnOnce<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::swap::{closure}<'_0, '_1, '_2, '_3, P>}]
+    Source: 'src/markov.rs', lines 134:50-134:76 -/
+@[reducible]
+def markov.Kernel.swap.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize {P :
+  Type _} (probProbInst : prob.Prob P) : core.ops.function.FnOnce
+  (markov.Kernel.swap.closure P) Std.Usize Std.Usize := {
+  call_once :=
+    markov.Kernel.swap.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize.call_once
+    probProbInst
+}
+
+/-- Trait implementation: [peluang::markov::{peluang::kernel::Kernel<P>}::swap::{impl core::ops::function::FnMut<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::swap::{closure}<'_0, '_1, '_2, '_3, P>}]
+    Source: 'src/markov.rs', lines 134:50-134:76 -/
+@[reducible]
+def markov.Kernel.swap.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize {P :
+  Type _} (probProbInst : prob.Prob P) : core.ops.function.FnMut
+  (markov.Kernel.swap.closure P) Std.Usize Std.Usize := {
+  FnOnceInst :=
+    markov.Kernel.swap.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeUsize
+    probProbInst
+  call_mut :=
+    markov.Kernel.swap.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize.call_mut
+    probProbInst
+}
+
+/-- Trait implementation: [peluang::markov::{peluang::kernel::Kernel<P>}::swap::{impl core::ops::function::Fn<(usize,), usize> for peluang::markov::{peluang::kernel::Kernel<P>}::swap::{closure}<'_0, '_1, '_2, '_3, P>}]
+    Source: 'src/markov.rs', lines 134:50-134:76 -/
+@[reducible]
+def markov.Kernel.swap.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize {P :
+  Type _} (probProbInst : prob.Prob P) : core.ops.function.Fn
+  (markov.Kernel.swap.closure P) Std.Usize Std.Usize := {
+  FnMutInst :=
+    markov.Kernel.swap.closure.Insts.CoreOpsFunctionFnMutTupleUsizeUsize
+    probProbInst
+  call :=
+    markov.Kernel.swap.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize.call
+    probProbInst
+}
+
+/-- [peluang::markov::{peluang::kernel::Kernel<P>}::swap]:
+    Source: 'src/markov.rs', lines 132:4-135:5
+    Visibility: public -/
+def markov.Kernel.swap
+  {P : Type _} (probProbInst : prob.Prob P) (x : finset.FinObj)
+  (y : finset.FinObj) :
+  Result (core.result.Result (kernel.Kernel P) error.Error)
+  := do
+  let nx ← finset.FinObj.impl.card x
+  let ny ← finset.FinObj.impl.card y
+  let r ← finset.FinObj.tensor x y
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let r1 ← finset.FinObj.tensor y x
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val1 =>
+      kernel.Kernel.from_fn probProbInst
+        (markov.Kernel.swap.closure.Insts.CoreOpsFunctionFnTupleUsizeUsize
+        probProbInst) val val1 (ny, nx)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        (kernel.Kernel P) (core.convert.FromSame error.Error) residual
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      (kernel.Kernel P) (core.convert.FromSame error.Error) residual
+
+/-- [peluang::prob::Prob::approx_eq_scaled]:
+    Source: 'src/prob.rs', lines 42:4-45:5
+    Visibility: public -/
+@[trait_default]
+def prob.Prob.approx_eq_scaled.default
+  {Self : Type _} (ProbInst : prob.Prob Self) (self : Self) (other : Self)
+  (scale : Self) :
+  Result Bool
+  := do
+  ProbInst.approx_eq self other
 
 end peluang

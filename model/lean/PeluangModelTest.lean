@@ -4,6 +4,7 @@ Released under the MIT license as described in the file LICENSE.
 -/
 module
 
+public import PeluangModelTest.Compose
 public import PeluangModelTest.Maps
 public import PeluangModelTest.Model
 public import PeluangModelTest.Resize

@@ -42,6 +42,17 @@ def core.iter.traits.iterator.Iterator.fold.default
           ok (cont (self2, acc1, f2)))
       (self, init, f)
 
+/-- [core::option::{impl core::fmt::Debug for core::option::Option<T>}::fmt]:
+    Source: '/rustc/library/core/src/option.rs', lines 592:15-592:20
+    Name pattern: [core::option::{core::fmt::Debug<core::option::Option<@T>>}::fmt]
+    Visibility: public -/
+@[rust_fun "core::option::{core::fmt::Debug<core::option::Option<@T>>}::fmt"]
+def core.option.Option.Insts.CoreFmtDebug.fmt
+  {T : Type _} (fmtDebugInst : core.fmt.Debug T) :
+  Option T → core.fmt.Formatter → Result ((core.result.Result Unit
+    core.fmt.Error) × core.fmt.Formatter) :=
+  fun _ fmt => ok (core.result.Result.Ok (), fmt)
+
 /-- [core::option::{impl core::clone::Clone for core::option::Option<T>}::clone]:
     Source: '/rustc/library/core/src/option.rs', lines 2278:4-2278:27
     Name pattern: [core::option::{core::clone::Clone<core::option::Option<@T>>}::clone]
@@ -57,6 +68,21 @@ def core.option.Option.Insts.CoreCloneClone.clone
     | some x => do
       let x1 ← cloneCloneInst.clone x
       ok (some x1)
+
+/-- [core::option::{impl core::cmp::PartialEq<core::option::Option<T>> for core::option::Option<T>}::eq]:
+    Source: '/rustc/library/core/src/option.rs', lines 2441:4-2441:38
+    Name pattern: [core::option::{core::cmp::PartialEq<core::option::Option<@T>, core::option::Option<@T>>}::eq]
+    Visibility: public -/
+@[rust_fun
+  "core::option::{core::cmp::PartialEq<core::option::Option<@T>, core::option::Option<@T>>}::eq"]
+def core.option.Option.Insts.CoreCmpPartialEqOption.eq
+  {T : Type _} (cmpPartialEqInst : core.cmp.PartialEq T T) :
+  Option T → Option T → Result Bool :=
+  fun a b =>
+    match a, b with
+    | none, none => ok true
+    | some x, some y => cmpPartialEqInst.eq x y
+    | _, _ => ok false
 
 /-- The left fold of `call_mut` over a list. Each step passes the accumulator and the closure
 that the step before returned. -/
@@ -81,6 +107,16 @@ def core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.fold
   fun it init f =>
     foldCallMut opsfunctionFnMutFPairBSharedATBInst (it.slice.val.drop it.i) init f
 
+/-- [alloc::string::{impl core::cmp::PartialEq<alloc::string::String> for alloc::string::String}::eq]:
+    Source: '/rustc/library/alloc/src/string.rs', lines 354:9-354:18
+    Name pattern: [alloc::string::{core::cmp::PartialEq<alloc::string::String, alloc::string::String>}::eq]
+    Visibility: public -/
+@[rust_fun
+  "alloc::string::{core::cmp::PartialEq<alloc::string::String, alloc::string::String>}::eq"]
+def alloc.string.String.Insts.CoreCmpPartialEqString.eq
+  : String → String → Result Bool :=
+  fun a b => ok (decide (a = b))
+
 /-- [alloc::string::{impl core::clone::Clone for alloc::string::String}::clone]:
     Source: '/rustc/library/alloc/src/string.rs', lines 2433:4-2433:27
     Name pattern: [alloc::string::{core::clone::Clone<alloc::string::String>}::clone]
@@ -99,6 +135,15 @@ noncomputable def alloc.vec.Vec.try_reserve_exact :
       alloc.vec.Vec T → Std.Usize → Result ((core.result.Result Unit
         alloc.collections.TryReserveError) × (alloc.vec.Vec T)) :=
   Classical.arbitrary _
+
+/-- [alloc::vec::{alloc::vec::Vec<T>}::clear]:
+    Source: '/rustc/library/alloc/src/vec/mod.rs', lines 3133:4-3133:27
+    Name pattern: [alloc::vec::{alloc::vec::Vec<@T>}::clear]
+    Visibility: public -/
+@[rust_fun "alloc::vec::{alloc::vec::Vec<@T>}::clear"]
+def alloc.vec.Vec.clear
+  {T : Type _} (A : Type _) : alloc.vec.Vec T → Result (alloc.vec.Vec T) :=
+  fun _ => ok (alloc.vec.Vec.new T)
 
 /-- [peluang::prob::Prob::is_normalized]:
     Source: 'src/prob.rs', lines 49:4-54:5

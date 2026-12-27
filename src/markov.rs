@@ -57,7 +57,9 @@ impl<P: Prob> Compose for Kernel<P> {
         for x in 0..inputs {
             for z in 0..outputs {
                 terms.clear();
-                terms.extend((0..middle).map(|y| self.weight(x, y).mul(other.weight(y, z))));
+                for y in 0..middle {
+                    terms.push(self.weight(x, y).mul(other.weight(y, z)));
+                }
                 data.push(sum(&terms));
             }
         }
