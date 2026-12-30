@@ -17,10 +17,13 @@ public import PeluangTest.Deterministic.Wide
 public import PeluangTest.Diagram.Basic
 public import PeluangTest.Diagram.BoxOrder
 public import PeluangTest.Diagram.BoxSides
+public import PeluangTest.Diagram.CausalSoundness
 public import PeluangTest.Diagram.Classical
 public import PeluangTest.Diagram.DSeparation
 public import PeluangTest.Diagram.Interp
+public import PeluangTest.Diagram.InterpMarginal
 public import PeluangTest.Diagram.OneBox
+public import PeluangTest.Diagram.PureBloom
 public import PeluangTest.Diagram.Reach
 public import PeluangTest.Diagram.Soundness
 public import PeluangTest.Gaussian
@@ -34,6 +37,7 @@ public import PeluangTest.Instances.FinStoch.AlmostSureDeterministic
 public import PeluangTest.Instances.FinStoch.Basic
 public import PeluangTest.Instances.FinStoch.BayesFilter
 public import PeluangTest.Instances.FinStoch.BayesianInverse
+public import PeluangTest.Instances.FinStoch.CausalSoundness
 public import PeluangTest.Instances.FinStoch.Conditional
 public import PeluangTest.Instances.FinStoch.Credal
 public import PeluangTest.Instances.FinStoch.Deterministic

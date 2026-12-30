@@ -19,10 +19,13 @@ public import Peluang.Deterministic.Wide
 public import Peluang.Diagram.Basic
 public import Peluang.Diagram.BoxOrder
 public import Peluang.Diagram.BoxSides
+public import Peluang.Diagram.CausalSoundness
 public import Peluang.Diagram.Classical
 public import Peluang.Diagram.DSeparation
 public import Peluang.Diagram.Interp
+public import Peluang.Diagram.InterpMarginal
 public import Peluang.Diagram.OneBox
+public import Peluang.Diagram.PureBloom
 public import Peluang.Diagram.Reach
 public import Peluang.Diagram.Soundness
 public import Peluang.Gaussian
@@ -36,6 +39,7 @@ public import Peluang.Instances.FinStoch.AlmostSureDeterministic
 public import Peluang.Instances.FinStoch.Basic
 public import Peluang.Instances.FinStoch.BayesFilter
 public import Peluang.Instances.FinStoch.BayesianInverse
+public import Peluang.Instances.FinStoch.CausalSoundness
 public import Peluang.Instances.FinStoch.Conditional
 public import Peluang.Instances.FinStoch.Credal
 public import Peluang.Instances.FinStoch.Deterministic

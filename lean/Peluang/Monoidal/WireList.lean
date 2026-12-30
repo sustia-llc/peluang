@@ -31,6 +31,7 @@ copy.
 
 * `CopyDiscardCategory.posSel_comp_posSel` - from a list with no repeats, two selections compose
   to one.
+* `CopyDiscardCategory.posSel_comp_posSel_of_mem` - the same from any list, repeats allowed.
 * `CopyDiscardCategory.posSel_comp_boxStep` - a selection before a step is a selection after it.
 * `CopyDiscardCategory.boxStep_comp_boxStep` - two steps that read the same list commute, up to
   the selection that reorders their outputs.
@@ -126,6 +127,14 @@ theorem copyPair_comp_projFst {Z P Q : C} (x : Z ⟶ P) (y : Z ⟶ Q) [Determini
   rw [projFst, copyPair_comp_whiskerLeft_assoc, Deterministic.discard_natural, copyPair,
     tensorHom_def', Category.assoc, Category.assoc, rightUnitor_naturality,
     comul_counit_assoc, Iso.inv_hom_id_assoc]
+
+-- WITNESS: none (step of interp_restrict; witnessed through it)
+/-- For `x : Z ⟶ P` and `y : Z ⟶ Q` with `y ≫ ε[Q] = ε[Z]` in a copy-discard category,
+`copyPair x y ≫ projFst P Q = x`. -/
+theorem copyPair_comp_projFst_of_discard {Z P Q : C} (x : Z ⟶ P) (y : Z ⟶ Q)
+    (hy : y ≫ ε[Q] = ε[Z]) : copyPair x y ≫ projFst P Q = x := by
+  rw [projFst, copyPair_comp_whiskerLeft_assoc, hy, copyPair, tensorHom_def', Category.assoc,
+    Category.assoc, rightUnitor_naturality, comul_counit_assoc, Iso.inv_hom_id_assoc]
 
 -- WITNESS: none (step of interpOrder_eq; witnessed through it)
 /-- For a deterministic `x : Z ⟶ P` and `y : Z ⟶ Q` in a copy-discard category,
@@ -703,6 +712,76 @@ theorem copyPair_selectAt_congr {ws xs zs ys : List W} (hn : ws.Nodup) (hx : ∀
       copyPair (posSel ob hx) (copyPair (posSel ob hz) (posSel ob hy)) := by
   rw [selectAt_congr ob hn ex (map_get_wirePos hx), selectAt_congr ob hn ez (map_get_wirePos hz),
     selectAt_congr ob hn ey (map_get_wirePos hy)]
+
+/-! ### The selection after a step, and selections with repeats -/
+
+-- WITNESS: none (step of interp_restrict; witnessed through it)
+/-- For wires `vs` of `ws` and new wires `us`, with objects in a copy-discard category and no
+repeats in `ws ++ us`, and `g : wireTensor ob ws ⟶ wireTensor ob us` that commutes with discard, the
+step of `g` followed by the selection of `vs` is the selection of `vs` from `ws`. -/
+theorem boxStep_comp_posSel_of_discard {ws us vs : List W} (hn : (ws ++ us).Nodup)
+    (g : wireTensor ob ws ⟶ wireTensor ob us) (hg : g ≫ ε[wireTensor ob us] = ε[wireTensor ob ws])
+    (h : ∀ v ∈ vs, v ∈ ws) (h' : ∀ v ∈ vs, v ∈ ws ++ us) :
+    boxStep ob g ≫ posSel ob h' = posSel ob h := by
+  rw [posSel_append_left ob hn h h', boxStep, Category.assoc, Iso.inv_hom_id_assoc,
+    ← Category.assoc, copyPair_comp_projFst_of_discard _ _ hg, Category.id_comp]
+
+-- WITNESS: none (step of exists_dSeparates_not_displaysCondIndepAsym_interp; witnessed through it)
+/-- For lists `ws` and `us` of wires with no repeats in `ws ++ us`, with objects in a copy-discard
+category, the step of `f : wireTensor ob ws ⟶ wireTensor ob us` followed by the selection of `us` is
+`f`. -/
+theorem boxStep_comp_posSel_right {ws us : List W} (hn : (ws ++ us).Nodup)
+    (f : wireTensor ob ws ⟶ wireTensor ob us) (h : ∀ v ∈ us, v ∈ ws ++ us) :
+    boxStep ob f ≫ posSel ob h = f := by
+  rw [posSel_append_right ob hn (fun _ => id), posSel_self ob us hn.of_append_right,
+    Category.comp_id, boxStep, Category.assoc, Iso.inv_hom_id_assoc, copyPair_comp_projSnd]
+
+-- WITNESS: none (step of IsCausalModel.displaysCondIndepAsym_interp; witnessed through it)
+/-- For lists `ws` and `vs` of wires with objects in a copy-discard category, with `vs` in `ws`,
+the selection of `vs` followed by the projection at the first occurrence in `vs` of a wire is the
+projection at its first occurrence in `ws`. -/
+theorem posSel_comp_projAt {ws : List W} {u : W} (i : Fin ws.length) (hi : i.val = ws.idxOf u)
+    (ei : ws.get i = u) : (vs : List W) → (h : ∀ v ∈ vs, v ∈ ws) → (j : Fin vs.length) →
+    (j.val = vs.idxOf u) → (ej : vs.get j = u) →
+    projAt ob i ei = posSel ob h ≫ projAt ob j ej
+  | [], _, j, _, _ => j.elim0
+  | v :: vs, h, ⟨0, _⟩, _, ej => by
+    obtain rfl : v = u := ej
+    have e := selectAt_cons ob ⟨ws.idxOf v, List.idxOf_lt_length_iff.2 (h v List.mem_cons_self)⟩
+      (wirePos ws vs fun w hw => h w (List.mem_cons_of_mem _ hw)) (map_get_wirePos h)
+    obtain rfl : i = ⟨ws.idxOf v, List.idxOf_lt_length_iff.2 (h v List.mem_cons_self)⟩ := Fin.ext hi
+    refine Eq.trans ?_ (congrArg (· ≫ _) e.symm)
+    rw [projAt_zero, copyPair_comp_projFst]
+  | v :: vs, h, ⟨j + 1, hj'⟩, hj, ej => by
+    have hne : v ≠ u := by
+      rintro rfl
+      simp at hj
+    have e := selectAt_cons ob ⟨ws.idxOf v, List.idxOf_lt_length_iff.2 (h v List.mem_cons_self)⟩
+      (wirePos ws vs fun w hw => h w (List.mem_cons_of_mem _ hw)) (map_get_wirePos h)
+    refine Eq.trans ?_ (congrArg (· ≫ _) e.symm)
+    rw [projAt_succ, ← Category.assoc, copyPair_comp_projSnd]
+    exact posSel_comp_projAt i hi ei vs _ _ (by simpa [List.idxOf_cons_ne _ hne] using hj) _
+
+-- WITNESS: none (step of IsCausalModel.displaysCondIndepAsym_interp; witnessed through it)
+/-- For lists `ws`, `vs` and `us` of wires with objects in a copy-discard category, with `vs` in
+`ws` and `us` in `vs`, repeats allowed, the selection of `vs` followed by the selection of `us` is
+the selection of `us` from `ws`. -/
+theorem posSel_comp_posSel_of_mem {ws vs : List W} (h : ∀ v ∈ vs, v ∈ ws) : (us : List W) →
+    (h' : ∀ v ∈ us, v ∈ vs) → (h'' : ∀ v ∈ us, v ∈ ws) →
+    posSel ob h ≫ posSel ob h' = posSel ob h''
+  | [], h', h'' => by
+    have e : ∀ {l : List W} (hl : ∀ v ∈ ([] : List W), v ∈ l), posSel ob hl = ε[wireTensor ob l] :=
+      fun _ => selectAt_nil ob _
+    rw [e, e, Deterministic.discard_natural]
+  | u :: us, h', h'' => by
+    have e : ∀ {l : List W} (hl : ∀ v ∈ u :: us, v ∈ l), posSel ob hl =
+        copyPair (projAt ob ⟨l.idxOf u, List.idxOf_lt_length_iff.2 (hl u List.mem_cons_self)⟩
+          (by simp)) (posSel ob fun w hw => hl w (List.mem_cons_of_mem _ hw)) :=
+      fun _ => selectAt_cons ob _ _ _
+    have p := posSel_comp_projAt ob
+      ⟨ws.idxOf u, List.idxOf_lt_length_iff.2 (h'' u List.mem_cons_self)⟩ rfl (by simp) vs h
+      ⟨vs.idxOf u, List.idxOf_lt_length_iff.2 (h' u List.mem_cons_self)⟩ rfl (by simp)
+    rw [e h', e h'', comp_copyPair, ← p, posSel_comp_posSel_of_mem h us]
 
 end Wires
 

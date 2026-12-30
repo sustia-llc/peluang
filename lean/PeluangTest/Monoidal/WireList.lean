@@ -82,6 +82,10 @@ example {Z P Q : C} (x : Z ⟶ P) (y : Z ⟶ Q) [Deterministic y] :
     copyPair x y ≫ projFst P Q = x :=
   copyPair_comp_projFst x y
 
+example {Z P Q : C} (x : Z ⟶ P) (y : Z ⟶ Q) (hy : y ≫ ε[Q] = ε[Z]) :
+    copyPair x y ≫ projFst P Q = x :=
+  copyPair_comp_projFst_of_discard x y hy
+
 example {Z P Q : C} (x : Z ⟶ P) (y : Z ⟶ Q) [Deterministic x] :
     copyPair x y ≫ projSnd P Q = y :=
   copyPair_comp_projSnd x y
@@ -310,6 +314,26 @@ example {ws xs zs ys : List W} (hn : ws.Nodup) (hx : ∀ v ∈ xs, v ∈ ws) (hz
     copyPair (selectAt ob ix ex) (copyPair (selectAt ob iz ez) (selectAt ob iy ey)) =
       copyPair (posSel ob hx) (copyPair (posSel ob hz) (posSel ob hy)) :=
   copyPair_selectAt_congr ob hn hx hz hy ix iz iy ex ez ey
+
+/-! ### The selection after a step, and selections with repeats -/
+
+example {ws us vs : List W} (hn : (ws ++ us).Nodup) (g : wireTensor ob ws ⟶ wireTensor ob us)
+    (hg : g ≫ ε[wireTensor ob us] = ε[wireTensor ob ws]) (h : ∀ v ∈ vs, v ∈ ws)
+    (h' : ∀ v ∈ vs, v ∈ ws ++ us) : boxStep ob g ≫ posSel ob h' = posSel ob h :=
+  boxStep_comp_posSel_of_discard ob hn g hg h h'
+
+example {ws us : List W} (hn : (ws ++ us).Nodup) (f : wireTensor ob ws ⟶ wireTensor ob us)
+    (h : ∀ v ∈ us, v ∈ ws ++ us) : boxStep ob f ≫ posSel ob h = f :=
+  boxStep_comp_posSel_right ob hn f h
+
+example {ws vs : List W} {u : W} (i : Fin ws.length) (hi : i.val = ws.idxOf u)
+    (ei : ws.get i = u) (h : ∀ v ∈ vs, v ∈ ws) (j : Fin vs.length) (hj : j.val = vs.idxOf u)
+    (ej : vs.get j = u) : projAt ob i ei = posSel ob h ≫ projAt ob j ej :=
+  posSel_comp_projAt ob i hi ei vs h j hj ej
+
+example {ws vs us : List W} (h : ∀ v ∈ vs, v ∈ ws) (h' : ∀ v ∈ us, v ∈ vs)
+    (h'' : ∀ v ∈ us, v ∈ ws) : posSel ob h ≫ posSel ob h' = posSel ob h'' :=
+  posSel_comp_posSel_of_mem ob h us h' h''
 
 end Wires
 

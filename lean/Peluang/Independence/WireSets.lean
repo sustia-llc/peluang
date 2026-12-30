@@ -39,6 +39,8 @@ keeps `X ⊥ Y | Z`, and with conditionals so does a step that reads and makes w
   side of `X` that makes no wire of `Z`, with no conditionals.
 * `CopyDiscardCategory.DisplaysCondIndepAsym.comp_posSel` - stability under a reordering of the
   list of wires.
+* `CopyDiscardCategory.DisplaysCondIndepAsym.comp_copyPair_posSel` - from lists `lx`, `lz`, `ly`
+  to wires of `lx ++ lz`, the wires of `lz`, and wires of `lz ++ ly`.
 * `CopyDiscardCategory.DisplaysCondIndepAsym.displaysCondIndepAt` - the independence on `ws` gives
   `DisplaysCondIndepAt` at the positions `filterPos`.
 
@@ -748,6 +750,56 @@ theorem DisplaysCondIndepAsym.comp_posSel {A : C} {ws vs : List W} {X Z Y : Fins
   simpa only [Category.assoc] using (hf.comp_tensorHom (posSel ob (aux X h))
     (posSel ob (aux Y h))).comp_whiskerLeft_iso
       (posSelIso ob (hn.filter _) (hn'.filter _) (aux Z h) (aux Z h'))
+
+/-! ### A selection of some of the wires -/
+
+-- WITNESS: none (step of IsCausalModel.displaysCondIndepAsym_interp; witnessed through it)
+/-- For a list `l` of wires with no repeats, with objects in a copy-discard category, wires `lx`,
+`lz`, `ly` of `l` with no repeats in `lx ++ lz` and in `lz ++ ly`, and `g : A ⟶ wireTensor ob l`
+that displays `lx ⊥ ly | lz`: `g` displays `xs ⊥ ys | zs` for wires `xs` of `lx ++ lz`, `ys` of
+`lz ++ ly`, and `zs` with the members of `lz`; repeats are allowed in `xs`, `zs` and `ys`. -/
+theorem DisplaysCondIndepAsym.comp_copyPair_posSel {A : C} {l lx lz ly xs zs ys : List W}
+    (hn : l.Nodup) (hnx : (lx ++ lz).Nodup) (hny : (lz ++ ly).Nodup) (hlx : ∀ v ∈ lx, v ∈ l)
+    (hlz : ∀ v ∈ lz, v ∈ l) (hly : ∀ v ∈ ly, v ∈ l) (hx : ∀ v ∈ xs, v ∈ lx ++ lz)
+    (hz : ∀ v ∈ zs, v ∈ lz) (hzz : ∀ v ∈ lz, v ∈ zs) (hy : ∀ v ∈ ys, v ∈ lz ++ ly)
+    (hx' : ∀ v ∈ xs, v ∈ l) (hz' : ∀ v ∈ zs, v ∈ l) (hy' : ∀ v ∈ ys, v ∈ l)
+    {g : A ⟶ wireTensor ob l} (hg : DisplaysCondIndepAsym
+      (g ≫ copyPair (posSel ob hlx) (copyPair (posSel ob hlz) (posSel ob hly)))) :
+    DisplaysCondIndepAsym
+      (g ≫ copyPair (posSel ob hx') (copyPair (posSel ob hz') (posSel ob hy'))) := by
+  obtain ⟨n, _, hn₁, hn₂⟩ : ∃ n : wireTensor ob lx ⊗ wireTensor ob lz ⟶
+      wireTensor ob xs ⊗ wireTensor ob lz, Deterministic n ∧
+        copyPair (posSel ob hlx) (posSel ob hlz) ≫ n = copyPair (posSel ob hx') (posSel ob hlz) ∧
+        n ≫ projSnd _ _ = projSnd _ _ := by
+    have hr : ∀ v ∈ lz, v ∈ lx ++ lz := fun v hv => List.mem_append_right _ hv
+    have hl : ∀ v ∈ lx ++ lz, v ∈ l := fun v hv => (List.mem_append.1 hv).elim (hlx v) (hlz v)
+    refine ⟨(wireAppend ob lx lz).inv ≫ copyPair (posSel ob hx) (posSel ob hr), inferInstance,
+      ?_, ?_⟩
+    · rw [← Category.assoc, ← posSel_append ob hn hnx hlx hlz hl, comp_copyPair,
+        posSel_comp_posSel_of_mem ob hl, posSel_comp_posSel_of_mem ob hl]
+    · rw [Category.assoc, copyPair_comp_projSnd, posSel_append_right ob hnx (fun _ => id),
+        Iso.inv_hom_id_assoc, posSel_self ob lz hnx.of_append_right, Category.comp_id]
+  obtain ⟨j, _, hj₁, hj₂⟩ : ∃ j : wireTensor ob lz ⊗ wireTensor ob ly ⟶
+      wireTensor ob zs ⊗ wireTensor ob ys, Deterministic j ∧
+        copyPair (posSel ob hlz) (posSel ob hly) ≫ j = copyPair (posSel ob hz') (posSel ob hy') ∧
+        j ≫ projFst _ _ ≫ posSel ob hzz = projFst _ _ := by
+    have hr : ∀ v ∈ zs, v ∈ lz ++ ly := fun v hv => List.mem_append_left _ (hz v hv)
+    have hl : ∀ v ∈ lz ++ ly, v ∈ l := fun v hv => (List.mem_append.1 hv).elim (hlz v) (hly v)
+    refine ⟨(wireAppend ob lz ly).inv ≫ copyPair (posSel ob hr) (posSel ob hy), inferInstance,
+      ?_, ?_⟩
+    · rw [← Category.assoc, ← posSel_append ob hn hny hlz hly hl, comp_copyPair,
+        posSel_comp_posSel_of_mem ob hl, posSel_comp_posSel_of_mem ob hl]
+    · rw [Category.assoc, ← Category.assoc (copyPair _ _), copyPair_comp_projFst,
+        posSel_comp_posSel_of_mem ob hr lz hzz fun v hv => List.mem_append_left _ hv,
+        posSel_append_left ob hny (fun _ => id), Iso.inv_hom_id_assoc,
+        posSel_self ob lz hny.of_append_left, Category.comp_id]
+  have h₁ := hg.comp_whiskerRight_of_factor n
+    (exists_comp_copyPair_of_snd n (by rw [comp_copyPair n, hn₂, Category.comp_id]))
+  rw [Category.assoc, copyPair_assoc_inv_assoc, copyPair_comp_whiskerRight_assoc, hn₁,
+    copyPair_assoc] at h₁
+  have h₂ := h₁.comp_whiskerLeft_of_peel j (posSel ob hzz)
+    (by rw [comp_copyPair j, hj₂, Category.comp_id])
+  rwa [Category.assoc, copyPair_comp_whiskerLeft, hj₁] at h₂
 
 /-! ### The positions of the wires in three sets -/
 

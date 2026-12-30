@@ -1,11 +1,11 @@
 # Results
 
-The results of release `v0.5.24`. [`README.md`](README.md) describes the
+The results of release `v0.5.25`. [`README.md`](README.md) describes the
 repository and names the anchor of record.
 
 ## The Lean library
 
-Release `v0.5.24` proves these statements under `lean/Peluang/`. The proofs have
+Release `v0.5.25` proves these statements under `lean/Peluang/`. The proofs have
 no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
 `Quot.sound`.
 
@@ -300,6 +300,35 @@ no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
   from `[A]` to `[Z, X]`, in a Markov category, the interpretation displays
   `X ⊥ ∅ | A, Z` if and only if the morphism of the box has a conditional
   on `Z`.
+- Let `φ` be a gs-monoidal string diagram with an object for each wire and a
+  morphism for each box. In a Markov category, for a gs-monoidal string
+  diagram with some of the boxes and some of the global outputs of `φ`, and
+  its ports and global inputs, the interpretation is that of `φ` followed by
+  the selection of those outputs. In a copy-discard category, for a list of
+  wires of `φ` that holds its global outputs, the interpretation of `φ` with
+  that list as global outputs, followed by the selection of the global outputs
+  of `φ`, is the interpretation of `φ` (arXiv:2207.05740v3, Corollary 32,
+  proof).
+- Let `φ` be a generalized causal model whose set of global outputs is
+  `X ∪ Y ∪ Z`, with `Z` disjoint from `X` and from `Y`, and `l` a list whose
+  members are the wires of `φ`. If `Z` d-separates `X` and `Y`, then there are
+  `X' ⊇ X` and `Y' ⊇ Y` such that `X'`, `Y'` and `Z` are pairwise disjoint,
+  their union is the set of the wires, and `Z` d-separates `X'` and `Y'` in `φ`
+  with the global outputs `l` (arXiv:2207.05740v3, Lemma 31).
+- Let `φ` be a generalized causal model, with objects and morphisms in a Markov
+  category with conditionals, and `X`, `Y`, `Z` pairwise disjoint sets of its
+  global outputs, with the global inputs in `Y ∪ Z`. If `Z` d-separates `X` and
+  `Y`, then the interpretation of `φ`, followed by the selection of the outputs
+  in the three sets, displays `X ⊥ Y | Z` in the sense of Def. 20, with the
+  factors in the order `X`, `Z`, `Y`. Each morphism that is `Compatible` with
+  `φ` displays it at the positions of those outputs (arXiv:2207.05740v3,
+  Corollary 32). For a DAG model over a finite type of wires and sets `X`, `Y`,
+  `Z` of its global outputs, with `Z` disjoint from `X` and from `Y`, in a
+  Markov category with conditionals: if `ClassicalDSeparates φ X Y Z`, then the
+  interpretation displays `X ⊥ Y | Z` in the sense of Fritz 2020, Def. 12.1
+  (the text after Corollary 32). In FinStoch, Corollary 32 without the
+  hypothesis that `Z` is in the global outputs is false: `forkPair` with a fair
+  coin is a countermodel.
 - `ProbabilityTheory.Gaussian.condMean μ S s x` and `condCov S s` are the
   vector with the entries `μ i + S i s * (S s s)⁻¹ * (x - μ s)` and the matrix
   with the entries `S i j - S i s * (S s s)⁻¹ * S s j`, over a field, with
@@ -326,7 +355,7 @@ no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
 
 ## The model of the Rust source
 
-Release `v0.5.24` proves these statements under `model/lean/PeluangModel/`,
+Release `v0.5.25` proves these statements under `model/lean/PeluangModel/`,
 with no `sorry` and with the same three axioms. The library
 `PeluangModelGen` holds the Lean definitions that
 [Aeneas](https://github.com/AeneasVerif/aeneas) generates from `prob::sum`,
