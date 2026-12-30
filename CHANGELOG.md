@@ -6,6 +6,42 @@ git tag is the authoritative pin.
 
 ## [Unreleased]
 
+## [0.5.26] - 2026-12-29
+
+### Added
+
+- `lean/Peluang/Markov/FullSubcategory.lean`: `ObjectProperty.fullCopyDiscard`
+  and `ObjectProperty.fullMarkov`, for a monoidal property of the objects of a
+  copy-discard and of a Markov category. Conditionals, almost-sure equality and
+  Bayesian inverses in the subcategory are those of the ambient category.
+- `lean/Peluang/Instances/Stoch/Conditional.lean`, for Mathlib's `Stoch`:
+  `Stoch.isConditional_iff`; `Stoch.cond` and `Stoch.isConditional_cond`, for a
+  nonempty standard Borel `Y`, and `Stoch.exists_isConditional`, for a standard
+  Borel `Y`, each with `A` countable or `X` countably generated; for a state,
+  `Stoch.isConditional_ofMeasure_iff`,
+  `Stoch.isConditional_ofMeasure_iff_setLIntegral` (Fritz 2020, Example 11.3)
+  and `Stoch.isConditional_of_hasCondDistrib`.
+- `lean/Peluang/Instances/Stoch/AlmostSure.lean`:
+  `Stoch.almostSurelyEq_iff_compProd`, `Stoch.almostSurelyEq_iff_setLIntegral`
+  and `Stoch.almostSurelyEq_iff_forall_ae` (Example 13.3), and
+  `Stoch.almostSurelyEq_iff`, for `X` countable or `Y` countably generated.
+- `lean/Peluang/Instances/Stoch/BayesianInverse.lean`:
+  `Stoch.isBayesianInverse_iff`, and `Stoch.posterior` with
+  `Stoch.isBayesianInverse_posterior`, for a state on a nonempty standard Borel
+  space.
+- `lean/Peluang/Instances/Stoch/Borel.lean`: `BorelStoch`, the full subcategory
+  of `Stoch` on the standard Borel spaces, with the instances
+  `HasConditionals BorelStoch` (Example 11.7) and `CausalCategory BorelStoch`,
+  and `BorelStoch.almostSurelyEq_iff`.
+- `lean/Peluang/Instances/Stoch/Gaussian.lean`, for a positive semidefinite
+  covariance and one scalar coordinate: `isConditional_condKernel`,
+  `isConditional_condKernel_map_restrict` and `isConditional_gaussianKernel`, in
+  `ProbabilityTheory.Gaussian`.
+- `lean/Peluang/Gaussian.lean`: `map_gaussianKernel_eq_compProd`, taken out of
+  the proof of `hasCondDistrib_read`.
+- Each theorem of this release has an opt-out in place of a `THEOREM_MAP.md`
+  row.
+
 ## [0.5.25] - 2026-12-29
 
 ### Added
