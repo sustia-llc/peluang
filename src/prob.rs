@@ -55,6 +55,7 @@ pub trait Prob: Clone + PartialEq + core::fmt::Debug + Send + Sync {
 }
 
 /// Exact rational weights with arbitrary-precision numerator and denominator.
+/// The input space of the crate is the values whose denominator is not 0.
 pub type Exact = num_rational::Ratio<num_bigint::BigInt>;
 
 impl Prob for Exact {

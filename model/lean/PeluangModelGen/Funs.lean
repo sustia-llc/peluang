@@ -374,7 +374,7 @@ def kernel.Kernel.weight
   alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice P) self.data i2
 
 /-- [peluang::prob::sum::{impl core::ops::function::FnMut<(P, &'_1 P), P> for peluang::prob::sum::{closure}<'_0, '_1, P>}::call_mut]:
-    Source: 'src/prob.rs', lines 153:37-153:62 -/
+    Source: 'src/prob.rs', lines 154:37-154:62 -/
 def prob.sum.closure.Insts.CoreOpsFunctionFnMutPairPShared1PP.call_mut
   {P : Type _} (ProbInst : prob.Prob P) (c : prob.sum.closure P)
   (tupled_args : (P × P)) :
@@ -385,7 +385,7 @@ def prob.sum.closure.Insts.CoreOpsFunctionFnMutPairPShared1PP.call_mut
   ok (t, ())
 
 /-- [peluang::prob::sum::{impl core::ops::function::FnOnce<(P, &'_1 P), P> for peluang::prob::sum::{closure}<'_0, '_1, P>}::call_once]:
-    Source: 'src/prob.rs', lines 153:37-153:62 -/
+    Source: 'src/prob.rs', lines 154:37-154:62 -/
 def prob.sum.closure.Insts.CoreOpsFunctionFnOncePairPShared1PP.call_once
   {P : Type _} (ProbInst : prob.Prob P) (c : prob.sum.closure P) (p : (P × P))
   :
@@ -397,7 +397,7 @@ def prob.sum.closure.Insts.CoreOpsFunctionFnOncePairPShared1PP.call_once
   ok t
 
 /-- Trait implementation: [peluang::prob::sum::{impl core::ops::function::FnOnce<(P, &'_1 P), P> for peluang::prob::sum::{closure}<'_0, '_1, P>}]
-    Source: 'src/prob.rs', lines 153:37-153:62 -/
+    Source: 'src/prob.rs', lines 154:37-154:62 -/
 @[reducible]
 def prob.sum.closure.Insts.CoreOpsFunctionFnOncePairPShared1PP {P : Type _}
   (ProbInst : prob.Prob P) : core.ops.function.FnOnce (prob.sum.closure P) (P
@@ -408,7 +408,7 @@ def prob.sum.closure.Insts.CoreOpsFunctionFnOncePairPShared1PP {P : Type _}
 }
 
 /-- Trait implementation: [peluang::prob::sum::{impl core::ops::function::FnMut<(P, &'_1 P), P> for peluang::prob::sum::{closure}<'_0, '_1, P>}]
-    Source: 'src/prob.rs', lines 153:37-153:62 -/
+    Source: 'src/prob.rs', lines 154:37-154:62 -/
 @[reducible]
 def prob.sum.closure.Insts.CoreOpsFunctionFnMutPairPShared1PP {P : Type _}
   (ProbInst : prob.Prob P) : core.ops.function.FnMut (prob.sum.closure P) (P ×
@@ -420,7 +420,7 @@ def prob.sum.closure.Insts.CoreOpsFunctionFnMutPairPShared1PP {P : Type _}
 }
 
 /-- [peluang::prob::sum]:
-    Source: 'src/prob.rs', lines 146:0-155:1
+    Source: 'src/prob.rs', lines 147:0-156:1
     Visibility: public -/
 def prob.sum
   {P : Type _} (ProbInst : prob.Prob P) (terms : Slice P) : Result P := do

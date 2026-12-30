@@ -36,7 +36,7 @@ structure finset.FinObj where
   card : Std.Usize
 
 /-- [peluang::error::FactorListFault]
-    Source: 'src/error.rs', lines 410:0-419:1
+    Source: 'src/error.rs', lines 453:0-462:1
     Visibility: public -/
 @[discriminant isize]
 inductive error.FactorListFault where
@@ -44,7 +44,7 @@ inductive error.FactorListFault where
 | NotIncreasing : error.FactorListFault
 
 /-- [peluang::error::Error]
-    Source: 'src/error.rs', lines 10:0-406:1
+    Source: 'src/error.rs', lines 10:0-449:1
     Visibility: public -/
 @[discriminant isize]
 inductive error.Error where
@@ -86,6 +86,10 @@ inductive error.Error where
 | StateCount : Std.Usize → Std.Usize → error.Error
 | NoSuchAction : Std.Usize → Std.Usize → error.Error
 | NoSuchObservation : Std.Usize → Std.Usize → error.Error
+| NoSuchCoordinate : Std.Usize → Std.Usize → error.Error
+| NotSymmetric : Std.Usize → Std.Usize → error.Error
+| NotPositiveSemidefinite : Std.Usize → error.Error
+| ZeroVariance : Std.Usize → error.Error
 | NotFinite : Std.Usize → error.Error
 | WireOutOfDiagram : Std.Usize → error.Error
 | DiagramCyclic : Std.Usize → error.Error
@@ -140,7 +144,7 @@ structure prob.Prob (Self : Type _) where
     Result Bool
 
 /-- [peluang::prob::sum::{closure}]
-    Source: 'src/prob.rs', lines 153:37-153:62 -/
+    Source: 'src/prob.rs', lines 154:37-154:62 -/
 @[reducible]
 def prob.sum.closure (P : Type _) := Unit
 

@@ -16,6 +16,7 @@ pub mod exec;
 pub mod expectation;
 pub mod filter;
 pub mod finset;
+pub mod gaussian;
 pub mod independence;
 pub mod information_flow;
 pub mod kernel;

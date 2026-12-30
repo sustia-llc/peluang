@@ -24,12 +24,15 @@ pub enum Error {
         source: tokio_rayon::rayon::ThreadPoolBuildError,
     },
 
-    /// `kernel::Kernel::new` or `decision::ValueTable::new` received data of
-    /// the wrong length.
+    /// `kernel::Kernel::new` or `decision::ValueTable::new` received data, or
+    /// `gaussian::Gaussian::new` a covariance, or
+    /// `gaussian::Gaussian::with_mean` a mean, of the wrong length.
     #[error("data has length {found}, expected {expected}")]
     DataLength {
         /// `dom.card() * cod.card()` in `kernel::Kernel::new`,
-        /// `scenarios * alternatives` in `decision::ValueTable::new`.
+        /// `scenarios * alternatives` in `decision::ValueTable::new`, the
+        /// square of the length of the mean in `gaussian::Gaussian::new`, the
+        /// count of the coordinates in `gaussian::Gaussian::with_mean`.
         expected: usize,
         /// The length received.
         found: usize,
@@ -230,6 +233,46 @@ pub enum Error {
         observation: usize,
         /// The cardinality of the codomain of the observation kernel.
         observations: usize,
+    },
+
+    /// `gaussian::Gaussian::read` received an `index`, or
+    /// `gaussian::Gaussian::variance_after` an `index` or a `target`, that is
+    /// not below the count of the coordinates.
+    #[error("coordinate {coordinate} is not below the count {coordinates} of coordinates")]
+    NoSuchCoordinate {
+        /// The coordinate received.
+        coordinate: usize,
+        /// The count of the coordinates of the Gaussian.
+        coordinates: usize,
+    },
+
+    /// `gaussian::Gaussian::new` received a covariance whose entry at
+    /// (`row`, `column`) is not its entry at (`column`, `row`).
+    #[error("covariance is not symmetric at row {row}, column {column}")]
+    NotSymmetric {
+        /// The row of the first such pair in row-major order.
+        row: usize,
+        /// The column of that pair, which is above `row`.
+        column: usize,
+    },
+
+    /// `gaussian::Gaussian::new` received a symmetric covariance that is not
+    /// positive semidefinite. After a reading of each coordinate below
+    /// `coordinate` whose variance is then positive, the variance of
+    /// `coordinate` is negative, or it is 0 and its covariance with another
+    /// coordinate is not 0.
+    #[error("covariance is not positive semidefinite, found at coordinate {coordinate}")]
+    NotPositiveSemidefinite {
+        /// The least such coordinate.
+        coordinate: usize,
+    },
+
+    /// `gaussian::Gaussian::read` or `gaussian::Gaussian::variance_after`
+    /// received an `index` whose variance is 0.
+    #[error("the variance of coordinate {coordinate} is 0")]
+    ZeroVariance {
+        /// The `index` received.
+        coordinate: usize,
     },
 
     /// `expectation::expectation` received a value that fails
