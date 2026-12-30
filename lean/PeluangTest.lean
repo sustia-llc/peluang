@@ -48,10 +48,16 @@ public import PeluangTest.Instances.FinStoch.Markov
 public import PeluangTest.Instances.FinStoch.Monoidal
 public import PeluangTest.Instances.FinStoch.ProbStoch
 public import PeluangTest.Instances.FinStoch.Table
+public import PeluangTest.Instances.Stoch.AlmostSure
+public import PeluangTest.Instances.Stoch.BayesianInverse
+public import PeluangTest.Instances.Stoch.Borel
+public import PeluangTest.Instances.Stoch.Conditional
+public import PeluangTest.Instances.Stoch.Gaussian
 public import PeluangTest.Markov.Cartesian
 public import PeluangTest.Markov.CopyPair
 public import PeluangTest.Markov.Derived
 public import PeluangTest.Markov.Fox
+public import PeluangTest.Markov.FullSubcategory
 public import PeluangTest.Monoidal.Quotient
 public import PeluangTest.Monoidal.Reorder
 public import PeluangTest.Monoidal.TensorList

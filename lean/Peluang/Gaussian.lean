@@ -289,6 +289,25 @@ theorem measurable_condMean {𝓧 : Type*} [MeasurableSpace 𝓧] {m : 𝓧 → 
   unfold condMean
   fun_prop
 
+-- WITNESS: none (a step of the proof of hasCondDistrib_read)
+/-- For a measurable `m` and a positive semidefinite `C`, the kernel that takes `x` to the law of
+the pair of the coordinate `s` and the vector, under the Gaussian law with the mean `m x` and the
+covariance `C`, is the composition-product of the law of the coordinate and the kernel that takes
+`(x, y)` to the Gaussian law with the mean `condMean (m x) C s y` and the covariance
+`condCov C s`. -/
+theorem map_gaussianKernel_eq_compProd {𝓧 : Type*} [MeasurableSpace 𝓧] {m : 𝓧 → ι → ℝ}
+    (hm : Measurable m) {C : Matrix ι ι ℝ} (hC : C.PosSemidef) (s : ι) :
+    (gaussianKernel m hm C).map (fun ω : EuclideanSpace ℝ ι ↦ (ω s, ω)) =
+      (gaussianKernel m hm C).map (fun ω : EuclideanSpace ℝ ι ↦ ω s) ⊗ₖ
+        gaussianKernel (fun p : 𝓧 × ℝ ↦ condMean (m p.1) C s p.2) (measurable_condMean hm C s)
+          (condCov C s) := by
+  ext x A hA
+  rw [Kernel.map_apply _ (by fun_prop), Kernel.compProd_apply hA, Kernel.map_apply _ (by fun_prop)]
+  have h3 := (hasCondDistrib_multivariateGaussian hC (m x) s).map_eq
+  have h4 := congrArg (fun Q ↦ Q A) h3
+  rw [Measure.compProd_apply hA] at h4
+  exact h4
+
 /-- Let the law of the vector given `X` be Gaussian with the mean `m X` and the covariance `C`, for
 a measurable `m` and a positive semidefinite `C`. Its law given `X` and the coordinate `s` is
 Gaussian, with the mean `condMean (m X) C s y` at the value `y` of the coordinate and the
@@ -302,17 +321,7 @@ theorem hasCondDistrib_read {𝓧 : Type*} [MeasurableSpace 𝓧] {P : Measure (
         (condCov C s)) P := by
   have hf : Measurable fun ω : EuclideanSpace ℝ ι ↦ (ω s, ω) := by fun_prop
   have h1 := h.comp_left hf
-  have h2 : (gaussianKernel m hm C).map (fun ω : EuclideanSpace ℝ ι ↦ (ω s, ω)) =
-      (gaussianKernel m hm C).map (fun ω : EuclideanSpace ℝ ι ↦ ω s) ⊗ₖ
-        gaussianKernel (fun p : 𝓧 × ℝ ↦ condMean (m p.1) C s p.2) (measurable_condMean hm C s)
-          (condCov C s) := by
-    ext x A hA
-    rw [Kernel.map_apply _ hf, Kernel.compProd_apply hA, Kernel.map_apply _ (by fun_prop)]
-    have h3 := (hasCondDistrib_multivariateGaussian hC (m x) s).map_eq
-    have h4 := congrArg (fun Q ↦ Q A) h3
-    rw [Measure.compProd_apply hA] at h4
-    exact h4
-  rw [h2] at h1
+  rw [map_gaussianKernel_eq_compProd hm hC s] at h1
   exact h1.of_compProd
 
 -- WITNESS: none (a step of the proof of map_eval_multivariateGaussian_eq_withDensity)

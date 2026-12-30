@@ -1,11 +1,11 @@
 # Results
 
-The results of release `v0.5.25`. [`README.md`](README.md) describes the
+The results of release `v0.5.26`. [`README.md`](README.md) describes the
 repository and names the anchor of record.
 
 ## The Lean library
 
-Release `v0.5.25` proves these statements under `lean/Peluang/`. The proofs have
+Release `v0.5.26` proves these statements under `lean/Peluang/`. The proofs have
 no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
 `Quot.sound`.
 
@@ -351,11 +351,55 @@ no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
   condition on, or are about, one scalar coordinate. The first two give the
   law of the whole vector, with the coordinate that is read in it. The matrix
   `S` of the third can be singular. They are statements about measures: none
-  defines a category of Gaussian maps, and none is about `IsConditional`.
+  defines a category of Gaussian maps.
+- A full monoidal subcategory of a copy-discard category is a copy-discard
+  category, and one of a Markov category is a Markov category. Conditionals,
+  almost-sure equality and Bayesian inverses in it are those of the ambient
+  category. No theorem of this item or of the next five has a
+  `THEOREM_MAP.md` row: each has an opt-out in place of a Rust witness.
+- In Mathlib's `Stoch`, the category of measurable spaces and Markov kernels,
+  `g : X ⊗ A ⟶ Y` is a conditional of `f : A ⟶ X ⊗ Y` iff the kernel of `f` is
+  the composition-product of its first marginal and the kernel of `g` with its
+  inputs swapped (`Stoch.isConditional_iff`; Def. 11.5). For a standard Borel
+  `Y`, with `A` countable or `X` countably generated, each `f` has a
+  conditional (`Stoch.exists_isConditional`). For a probability measure `μ` on
+  `X × Y` and a Markov kernel `κ` from `X` to `Y`, `(ρ_ X).hom ≫ κ` is a
+  conditional of the state of `μ` iff `μ (S ×ˢ T)` is the integral over `S` of
+  `κ x T` with respect to the first marginal, for all measurable `S` and `T`
+  (`Stoch.isConditional_ofMeasure_iff_setLIntegral`; Example 11.3, where the
+  conditional has the domain `X`).
+- In `Stoch`, `f` and `g` are almost surely equal with respect to `p : A ⟶ X`
+  iff the integrals over `S` of `f x T` and of `g x T` with respect to `p a` are
+  equal for each `a` and all measurable `S` and `T`
+  (`Stoch.almostSurelyEq_iff_setLIntegral`; Example 13.3), and iff
+  `f x T = g x T` for `p a`-almost every `x`, for each `a` and each measurable
+  `T`. If `X` is countable or `Y` is countably generated, this holds iff the
+  measures `f x` and `g x` are equal for `p a`-almost every `x`, for each `a`
+  (`Stoch.almostSurelyEq_iff`).
+- In `Stoch`, Mathlib's posterior kernel of a morphism `f : X ⟶ Y` and a state
+  on a nonempty standard Borel `X` is a Bayesian inverse of `f`
+  (`Stoch.isBayesianInverse_posterior`).
+- `BorelStoch` is the full subcategory of `Stoch` on the standard Borel spaces,
+  the empty space included. `instance : HasConditionals BorelStoch`
+  (Example 11.7) and `instance : CausalCategory BorelStoch`. Almost-sure
+  equality in it is almost-everywhere equality of the kernels.
+- Let `S` be a positive semidefinite real matrix over a finite index type, and
+  `s` a coordinate. In `Stoch`, the kernel `condKernel μ S s` gives a
+  conditional of the state of the pair of the coordinate `s` and the vector,
+  under the Gaussian law with the mean `μ` and the covariance `S`
+  (`ProbabilityTheory.Gaussian.isConditional_condKernel`), and its image under
+  the restriction gives one for the pair of `s` and the other coordinates. For
+  a measurable `m` on a measurable space `A` and a positive semidefinite `C`,
+  the morphism from `A` that takes `a` to the law of that pair under the
+  Gaussian law with the mean `m a` and the covariance `C` has the conditional
+  that takes `(y, a)` to the Gaussian law with the mean `condMean (m a) C s y`
+  and the covariance `condCov C s` (`isConditional_gaussianKernel`; Example
+  11.8, which has an affine mean and conditions on an output of any finite
+  dimension). None defines a category of Gaussian maps.
 
 ## The model of the Rust source
 
-Release `v0.5.25` proves these statements under `model/lean/PeluangModel/`,
+Release `v0.5.26` proves these statements under `model/lean/PeluangModel/`,
 with no `sorry` and with the same three axioms. The library
 `PeluangModelGen` holds the Lean definitions that
 [Aeneas](https://github.com/AeneasVerif/aeneas) generates from `prob::sum`,

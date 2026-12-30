@@ -116,6 +116,13 @@ example (hm : Measurable m) (C : Matrix ι ι ℝ) (s : ι) :
     Measurable fun p : 𝓧 × ℝ ↦ condMean (m p.1) C s p.2 :=
   measurable_condMean hm C s
 
+example (hm : Measurable m) {C : Matrix ι ι ℝ} (hC : C.PosSemidef) (s : ι) :
+    (gaussianKernel m hm C).map (fun ω : EuclideanSpace ℝ ι ↦ (ω s, ω)) =
+      (gaussianKernel m hm C).map (fun ω : EuclideanSpace ℝ ι ↦ ω s) ⊗ₖ
+        gaussianKernel (fun p : 𝓧 × ℝ ↦ condMean (m p.1) C s p.2) (measurable_condMean hm C s)
+          (condCov C s) :=
+  map_gaussianKernel_eq_compProd hm hC s
+
 example {P : Measure (EuclideanSpace ℝ ι)} [IsProbabilityMeasure P]
     {X : EuclideanSpace ℝ ι → 𝓧} (hm : Measurable m) {C : Matrix ι ι ℝ} (hC : C.PosSemidef)
     (s : ι) (h : HasCondDistrib id X (gaussianKernel m hm C) P) :
