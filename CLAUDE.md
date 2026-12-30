@@ -23,8 +23,8 @@ states what the two libraries prove.
   `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features`,
   ``rg -n '^\s*(///|//!).*`{3}' src/ crates/`` (must print nothing),
   `cargo tree --duplicates --all-features` (prints nothing).
-- Rust gates of `crates/sensors`: a command at the root without `-p` runs
-  no test, bench or example of it. `cargo clippy -p peluang-sensors
+- Rust gates of `crates/sensors`: the root gates above run no test, bench or
+  example of it. `cargo clippy -p peluang-sensors
   --all-targets -- -D warnings`, `cargo nextest run -p peluang-sensors`,
   `cargo test --locked -p peluang-sensors --bench sensor_rows` (each case of
   the bench once), `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps -p

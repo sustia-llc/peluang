@@ -44,7 +44,8 @@ git tag is the authoritative pin.
 - The model is generated again: `Types.lean` has the four new constructors
   of `Error`, and the source lines and hashes move. No theorem of the model
   changes.
-- `rust.yml` uses `actions/checkout@v7`.
+- `rust.yml` uses `actions/checkout@v7`. It installs `ripgrep`, and the
+  docstring guard fails when `rg` is missing or returns an error.
 - `scripts/lean-bridge.sha256` names lean-bridge `0.15.0`. Two listed files
   change: `scripts/check_theorem_map.py` and
   `scripts/test_check_theorem_map.py`.
