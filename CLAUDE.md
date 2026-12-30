@@ -2,8 +2,11 @@
 
 `peluang` is a library-first crate (`src/lib.rs`) implementing finite
 categorical probability — Markov-category structure on finite stochastic
-kernels — beside a Lean 4 library under `lean/` that proves the statements
-the crate's witness tests pin. `THEOREM_MAP.md` is the bridge. `model/`
+kernels — and a Gaussian vector on exact rationals conditioned on one
+coordinate, beside a Lean 4 library under `lean/` that proves the statements
+the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
+`crates/sensors` is the workspace member `peluang-sensors`, an experiment on
+`gaussian::Gaussian` with two benches. `model/`
 holds a second Lake project, `model/lean/`: the Lean definitions that Aeneas
 generates from seven functions of `src/`, and theorems about them.
 `model/MODEL_MAP.md` has a row for eleven of the theorems, and `RESULTS.md`
@@ -18,8 +21,17 @@ states what the two libraries prove.
   `--features parallel`, `--features async`, `--all-features`;
   `cargo run --example weather_sprinkler` (exits 0);
   `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features`,
-  ``rg -n '^\s*(///|//!).*`{3}' src/`` (must print nothing),
+  ``rg -n '^\s*(///|//!).*`{3}' src/ crates/`` (must print nothing),
   `cargo tree --duplicates --all-features` (prints nothing).
+- Rust gates of `crates/sensors`: a command at the root without `-p` runs
+  no test, bench or example of it. `cargo clippy -p peluang-sensors
+  --all-targets -- -D warnings`, `cargo nextest run -p peluang-sensors`,
+  `cargo test --locked -p peluang-sensors --bench sensor_rows` (each case of
+  the bench once), `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps -p
+  peluang-sensors`. No gate and no workflow runs the bench `gaussian_calls`:
+  it needs `valgrind` and a `gungraun-runner` of the version in
+  `Cargo.lock`. Both harnesses write to `target/` of the checkout, also
+  with `--target-dir`.
 - `examples/u1_model_choice.rs` is built by the `--all-targets` clippy
   lanes. No gate and no workflow runs it. `cargo run --release --example
   u1_model_choice` runs it: it exits 0 when its assertions P0 to P7 hold,
@@ -222,8 +234,12 @@ states what the two libraries prove.
 ## Conventions
 
 - Library code returns `crate::error::Error` (`thiserror`); `anyhow` only in
-  examples and tests. No `unwrap()` in `src/`; `expect("invariant: …")` only
-  where a precondition makes the other branch unreachable.
+  examples and tests. `crates/sensors` returns its own `SensorsError`. No
+  `unwrap()` in `src/` or `crates/sensors/src/`: `[workspace.lints.clippy]`
+  denies `unwrap_used`, and `clippy.toml` allows it in tests.
+  `expect("invariant: …")` only where a precondition makes the other branch
+  unreachable.
+- `[workspace.package]` holds the version of both packages.
 - No code blocks in docstrings (`[lib] doctest = false`). Usage lives in
   `examples/` and `tests/`.
 - Lean/Mathlib move together as a pair, pinned in `lean/lean-toolchain`,
@@ -231,7 +247,7 @@ states what the two libraries prove.
   in `lean/` or in `model/lean/`.
 - Anchors cite Fritz 2020 (arXiv:1908.07021) by definition/theorem number
   with its PDF page (`Lemma 12.5 (a) (p. 59)`, `Remark 13.10 (pp. 77–78)`),
-  and Fritz–Klingler 2022 (arXiv:2207.05740 v3) by definition/lemma/
+  or by section number for a statement with no number (`§6 (p. 25)`), and Fritz–Klingler 2022 (arXiv:2207.05740 v3) by definition/lemma/
   proposition/remark/example/corollary number with its PDF page
   (`Def. 20, Remark 21 (p. 24)`); the number can carry "proof", a case or
   an equation number of the proof, or a footnote number

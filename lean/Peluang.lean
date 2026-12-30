@@ -65,5 +65,6 @@ public import Peluang.Rollout
 # Peluang
 
 Root of the `Peluang` library: finite categorical probability over Mathlib's
-`MarkovCategory`.
+`MarkovCategory`, and the conditional law of a Gaussian vector given one
+coordinate.
 -/

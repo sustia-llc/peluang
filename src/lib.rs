@@ -1,6 +1,7 @@
-//! Finite categorical probability: Markov-category structure on finite
-//! stochastic kernels over a probability-weight type `prob::Prob`, bridged to
-//! the Lean theorems under `lean/` by `THEOREM_MAP.md`, whose rows pair each
+//! Categorical probability: Markov-category structure on finite stochastic
+//! kernels over a probability-weight type `prob::Prob`, and a Gaussian vector
+//! on exact rationals conditioned on one coordinate. `THEOREM_MAP.md` bridges
+//! the crate to the Lean theorems under `lean/`: each of its rows pairs a
 //! theorem with a witness test under `tests/`.
 
 pub mod almost_sure;

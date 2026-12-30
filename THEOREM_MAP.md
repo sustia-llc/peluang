@@ -31,7 +31,8 @@ prefixed `mathlib:` and are optional.
 Anchor format: `Fritz 2020 Def./Prop./Thm./Lemma/Remark/Notation/Example N.M`
 (arXiv:1908.07021), which can carry a part letter, a footnote number or "the
 sentence after it", with its PDF page (`Lemma 12.5 (a) (p. 59)`,
-`Remark 13.10 (pp. 77–78)`), `Cho–Jacobs Example N.M (p. N)`
+`Remark 13.10 (pp. 77–78)`), or `Fritz 2020 §N (p. N)` for a statement of a
+section with no number, `Cho–Jacobs Example N.M (p. N)`
 (arXiv:1709.00322),
 `arXiv:2211.02507 Remark N.M (p. N)`,
 `arXiv:2401.14669v3 Def./Prop. N.M`, which can carry a part number in
@@ -265,6 +266,9 @@ of the environment of its probe, which imports `Peluang` and `PeluangLint`.
 | FinStoch.isGreatest_expect_comp_best | tests/formalization_lean/credal_tests.rs::witness_is_greatest_expect_comp_best | arXiv:1807.03705 v1, §3.1 (p. 5) |
 | FinStoch.isGreatest_regret_expect_comp | tests/formalization_lean/credal_tests.rs::witness_is_greatest_regret_expect_comp | no paper anchor |
 | FinStoch.credalTable_expectAt | tests/formalization_lean/credal_tests.rs::witness_credal_table_expect_at | no paper anchor |
+| ProbabilityTheory.Gaussian.hasCondDistrib_multivariateGaussian | tests/formalization_lean/gaussian_tests.rs::witness_has_cond_distrib_multivariate_gaussian | Fritz 2020 Example 11.8 (p. 43) |
+| ProbabilityTheory.Gaussian.hasCondDistrib_read | tests/formalization_lean/gaussian_tests.rs::witness_has_cond_distrib_read | Fritz 2020 Example 11.8 (p. 43) |
+| ProbabilityTheory.Gaussian.map_eval_multivariateGaussian_eq_withDensity | tests/formalization_lean/gaussian_tests.rs::witness_map_eval_multivariate_gaussian_eq_with_density | Fritz 2020 §6 (p. 25) |
 | Decision.hurwicz_zero | tests/formalization_lean/decision_tests.rs::witness_hurwicz_zero | Milnor 1954, §1 (p. 2) |
 | Decision.hurwicz_one | tests/formalization_lean/decision_tests.rs::witness_hurwicz_one | no paper anchor |
 | Decision.worst_le_hurwicz | tests/formalization_lean/decision_tests.rs::witness_worst_le_hurwicz | no paper anchor |
