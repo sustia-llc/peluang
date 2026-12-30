@@ -6,6 +6,46 @@ git tag is the authoritative pin.
 
 ## [Unreleased]
 
+## [0.5.25] - 2026-12-29
+
+### Added
+
+- `lean/Peluang/Diagram/PureBloom.lean`: `restrict`, the diagram with given
+  boxes, wires and global outputs and the ports and global inputs of another,
+  and `marginal_eq_restrict`; `IsGsDiagram.isPureBloom_outs`;
+  `dSeparates_marginal_iff` and `DSeparates.mono`;
+  `IsCausalModel.exists_tripartition` (arXiv:2207.05740v3, Lemma 31), with the
+  form for a normalized diagram and any list of global outputs.
+- `lean/Peluang/Diagram/InterpMarginal.lean`: `interp_restrict`, in a Markov
+  category, and `interp_outs_comp_posSel`, in a copy-discard category (Corollary
+  32, proof); `Labeling.marginal` and `Compatible.marginal`.
+- `lean/Peluang/Diagram/CausalSoundness.lean`, in a Markov category with
+  conditionals: `IsCausalModel.displaysCondIndepAsym_interp` and
+  `Compatible.displaysCondIndepAt_of_isCausalModel` (Corollary 32), for a
+  generalized causal model and three pairwise disjoint sets of its global
+  outputs with the global inputs in `Y ∪ Z`;
+  `ClassicalDSeparates.displaysCondIndepState_interp`, for a DAG model (the text
+  after Corollary 32). The form of Corollary 32 in a copy-discard category with
+  conditionals asks that the morphism of each box outside the marginal commutes
+  with discard.
+- `lean/Peluang/Instances/FinStoch/CausalSoundness.lean`: `forkPair`, and
+  `FinStoch.exists_dSeparates_not_displaysCondIndepAsym_interp`, a countermodel
+  to Corollary 32 for a `Z` that is not in the global outputs.
+- `lean/Peluang/Monoidal/WireList.lean` and
+  `lean/Peluang/Independence/WireSets.lean`: five lemmas on selections and
+  steps, and `DisplaysCondIndepAsym.comp_copyPair_posSel`.
+- `tests/formalization_lean/soundness_tests.rs`: seven witnesses on `Exact`
+  weights, over 80 causal models of at most 6 wires, their DAG models, or one
+  of them, each with a control.
+- `THEOREM_MAP.md`: seven rows, 239 in all. The header admits the anchor form
+  `Corollary N, the text after it (p. N)` for arXiv:2207.05740v3.
+
+### Changed
+
+- `witness_d_separates_of_ports_subset` reads a diagram that is no pure bloom,
+  and `witness_displays_cond_indep_asym_interp_one_box_iff` compares the
+  marginal of the interpretation on the outputs of the box with its kernel.
+
 ## [0.5.24] - 2026-12-29
 
 ### Added

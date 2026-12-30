@@ -250,8 +250,9 @@ states what the two libraries prove.
   or by section number for a statement with no number (`§6 (p. 25)`), and Fritz–Klingler 2022 (arXiv:2207.05740 v3) by definition/lemma/
   proposition/remark/example/corollary number with its PDF page
   (`Def. 20, Remark 21 (p. 24)`); the number can carry "proof", a case or
-  an equation number of the proof, or a footnote number
-  (`Lemma 30, proof, (20) (p. 32)`).
+  an equation number of the proof, a footnote number or "the text after it"
+  (`Lemma 30, proof, (20) (p. 32)`,
+  `Corollary 32, the text after it (p. 35)`).
   Milnor, "Games against Nature", and Radner–Marschak, "Note on Some
   Proposed Decision Criteria", two chapters of one volume, are cited by
   section or equation number with the page of a file of the two chapters,
