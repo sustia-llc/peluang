@@ -16,20 +16,25 @@ git tag is the authoritative pin.
   `dSeparates_marginal_iff` and `DSeparates.mono`;
   `IsCausalModel.exists_tripartition` (arXiv:2207.05740v3, Lemma 31), for a
   generalized causal model whose set of global outputs is `X ∪ Y ∪ Z`, with `Z`
-  disjoint from `X` and from `Y` and `Z` d-separating `X` and `Y`. The form
-  `DSeparates.exists_superset` is for a normalized diagram whose global outputs
-  are in `X ∪ Y ∪ Z`, with the same two disjointness hypotheses.
-- `lean/Peluang/Diagram/InterpMarginal.lean`: `interp_restrict`, in a Markov
-  category, and `interp_outs_comp_posSel`, in a copy-discard category (Corollary
-  32, proof); `Labeling.marginal` and `Compatible.marginal`.
+  disjoint from `X` and from `Y` and `Z` d-separating `X` and `Y`, and a list
+  whose members are its wires. The form `DSeparates.exists_superset` is for a
+  normalized diagram whose global outputs are in `X ∪ Y ∪ Z`, with the same
+  hypotheses on disjointness and d-separation, and any list.
+- `lean/Peluang/Diagram/InterpMarginal.lean`, for gs-monoidal string diagrams:
+  `interp_restrict`, in a Markov category, for a restriction to some of the
+  boxes and of the global outputs, and `interp_outs_comp_posSel`, in a
+  copy-discard category, for a list of wires that holds the global outputs
+  (Corollary 32, proof); `Labeling.marginal` and `Compatible.marginal`.
 - `lean/Peluang/Diagram/CausalSoundness.lean`, in a Markov category with
-  conditionals: `IsCausalModel.displaysCondIndepAsym_interp` and
-  `Compatible.displaysCondIndepAt_of_isCausalModel` (Corollary 32), for a
-  generalized causal model and three pairwise disjoint sets of its global
-  outputs with the global inputs in `Y ∪ Z`, where `Z` d-separates `X` and `Y`;
-  `ClassicalDSeparates.displaysCondIndepState_interp`, for a DAG model and three
-  sets of its global outputs with `Z` disjoint from `X` and from `Y`, where `Z`
-  classically d-separates `X` and `Y` (the text after Corollary 32). The form
+  conditionals: `IsCausalModel.displaysCondIndepAsym_interp`, for `interp`, and
+  `Compatible.displaysCondIndepAt_of_isCausalModel`, for a morphism that is
+  compatible with the model (Corollary 32), each for a generalized causal model
+  and three pairwise disjoint sets of its global outputs with the global inputs
+  in `Y ∪ Z`, where `Z` d-separates `X` and `Y`;
+  `ClassicalDSeparates.displaysCondIndepState_interp`, for a DAG model over a
+  finite type of wires and three sets of its global outputs with `Z` disjoint
+  from `X` and from `Y`, where `Z` classically d-separates `X` and `Y` (the text
+  after Corollary 32). The form
   `DSeparates.displaysCondIndepAsym_interp_of_discard` is in a copy-discard
   category with conditionals, for a gs-monoidal string diagram with `Z` in its
   global outputs and the global inputs in `Y ∪ Z`, where `Z` d-separates `X` and

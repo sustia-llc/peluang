@@ -322,12 +322,13 @@ no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
   in the three sets, displays `X ⊥ Y | Z` in the sense of Def. 20, with the
   factors in the order `X`, `Z`, `Y`. Each morphism that is `Compatible` with
   `φ` displays it at the positions of those outputs (arXiv:2207.05740v3,
-  Corollary 32). For a DAG model and sets `X`, `Y`, `Z` of its global outputs,
-  with `Z` disjoint from `X` and from `Y`, in a Markov category with
-  conditionals: if `ClassicalDSeparates φ X Y Z`, then the interpretation
-  displays `X ⊥ Y | Z` in the sense of Fritz 2020, Def. 12.1 (the text after
-  Corollary 32). In FinStoch, Corollary 32 without the hypothesis that `Z` is in
-  the global outputs is false: `forkPair` with a fair coin is a countermodel.
+  Corollary 32). For a DAG model over a finite type of wires and sets `X`, `Y`,
+  `Z` of its global outputs, with `Z` disjoint from `X` and from `Y`, in a
+  Markov category with conditionals: if `ClassicalDSeparates φ X Y Z`, then the
+  interpretation displays `X ⊥ Y | Z` in the sense of Fritz 2020, Def. 12.1
+  (the text after Corollary 32). In FinStoch, Corollary 32 without the
+  hypothesis that `Z` is in the global outputs is false: `forkPair` with a fair
+  coin is a countermodel.
 - `ProbabilityTheory.Gaussian.condMean μ S s x` and `condCov S s` are the
   vector with the entries `μ i + S i s * (S s s)⁻¹ * (x - μ s)` and the matrix
   with the entries `S i j - S i s * (S s s)⁻¹ * S s j`, over a field, with

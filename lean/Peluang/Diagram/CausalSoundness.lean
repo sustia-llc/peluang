@@ -191,10 +191,11 @@ for a morphism from the unit, and the interpretation has the `eqToHom` of `φ.in
 domain; the page has Def. 17 (p. 23), for a joint distribution of discrete random variables. The
 three `Finset`s need not hold every global output. The statement has no hypothesis that `X` and `Y`
 are disjoint, which follows from the other hypotheses; Corollary 32 has three disjoint sets. The
-type `W` is finite; the page has no such hypothesis. The statement is on `φ.interp ob mor`, at any
-object for each wire and any morphism for each box; the page has the joint distribution of the
-random variables of a Bayesian network. The statement fixes one order of the tensor factors: the
-global outputs in `X`, then those in `Z`, then those in `Y`, each in the order of `φ.outs`. -/
+type `W`, which can hold wires that are not wires of `φ`, is finite; the paper has a finite set of
+wires (p. 15). The statement is on `φ.interp ob mor`, at any object for each wire and any morphism
+for each box; the page has the joint distribution of the random variables of a Bayesian network. The
+statement fixes one order of the tensor factors: the global outputs in `X`, then those in `Z`, then
+those in `Y`, each in the order of `φ.outs`. -/
 theorem ClassicalDSeparates.displaysCondIndepState_interp [Fintype W] [MarkovCategory C]
     [HasConditionals C] (ob : W → C)
     (mor : ∀ b ∈ φ.boxes, (wireTensor ob (φ.inp b) ⟶ wireTensor ob (φ.out b)))
