@@ -17,7 +17,7 @@ section number of a statement with no number of its own. A row of
 
 ## Results
 
-[`RESULTS.md`](RESULTS.md) lists the results of release `v0.5.23`, each
+[`RESULTS.md`](RESULTS.md) lists the results of release `v0.5.24`, each
 with its hypotheses and, where it has one, its anchor. In short:
 
 - Under `lean/Peluang/`, general statements: deterministic morphisms,
@@ -43,8 +43,8 @@ with its hypotheses and, where it has one, its anchor. In short:
 The proofs of both libraries have no `sorry`, and they use only the axioms
 `propext`, `Classical.choice` and `Quot.sound`.
 
-At `v0.5.23`, `THEOREM_MAP.md` has 229 rows that pair a Lean id with a Rust test.
-The crate has 500 tests with all features on.
+At `v0.5.24`, `THEOREM_MAP.md` has 232 rows that pair a Lean id with a Rust test.
+The crate has 516 tests with all features on, and `crates/sensors` has 55.
 
 [![Mathlib classes and the main peluang declarations](docs/diagrams/lean-1-classes.svg)](docs/diagrams/lean-1-classes.svg)
 

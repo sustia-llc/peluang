@@ -1,11 +1,11 @@
 # Results
 
-The results of release `v0.5.23`. [`README.md`](README.md) describes the
+The results of release `v0.5.24`. [`README.md`](README.md) describes the
 repository and names the anchor of record.
 
 ## The Lean library
 
-Release `v0.5.23` proves these statements under `lean/Peluang/`. The proofs have
+Release `v0.5.24` proves these statements under `lean/Peluang/`. The proofs have
 no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
 `Quot.sound`.
 
@@ -326,7 +326,7 @@ no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
 
 ## The model of the Rust source
 
-Release `v0.5.23` proves these statements under `model/lean/PeluangModel/`,
+Release `v0.5.24` proves these statements under `model/lean/PeluangModel/`,
 with no `sorry` and with the same three axioms. The library
 `PeluangModelGen` holds the Lean definitions that
 [Aeneas](https://github.com/AeneasVerif/aeneas) generates from `prob::sum`,

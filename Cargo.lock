@@ -477,7 +477,7 @@ checksum = "7a28d003a040eac4d70a6c40185593e79451f27a6e870dcdfb90b53fa7b2083b"
 
 [[package]]
 name = "peluang"
-version = "0.5.23"
+version = "0.5.24"
 dependencies = [
  "anyhow",
  "num-bigint",
@@ -493,7 +493,7 @@ dependencies = [
 
 [[package]]
 name = "peluang-sensors"
-version = "0.5.23"
+version = "0.5.24"
 dependencies = [
  "anyhow",
  "criterion",

@@ -41,7 +41,7 @@ opt-level = 3
 members = ["crates/sensors"]
 
 [workspace.package]
-version = "0.5.23"
+version = "0.5.24"
 edition = "2024"
 rust-version = "1.100.0"
 license = "MIT"

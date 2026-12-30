@@ -6,6 +6,51 @@ git tag is the authoritative pin.
 
 ## [Unreleased]
 
+## [0.5.24] - 2026-12-29
+
+### Added
+
+- `lean/Peluang/Gaussian.lean`, from `sustia-llc/tendrel` `v0.6.15`: the
+  definitions `condMean`, `condCov`, `residualMatrix`, `condKernel` and
+  `gaussianKernel`, two instances of `IsMarkovKernel` and 15 theorems. The
+  namespace is `ProbabilityTheory.Gaussian`, and two theorems on a positive
+  semidefinite matrix are in `Matrix.PosSemidef`.
+  `lean/PeluangTest/Gaussian.lean` applies each theorem at variables.
+- `THEOREM_MAP.md`: three rows, 232 in all, for
+  `hasCondDistrib_multivariateGaussian`, `hasCondDistrib_read` and
+  `map_eval_multivariateGaussian_eq_withDensity`. The header admits the
+  anchor form `Fritz 2020 §N (p. N)`. `THEOREM_MAP.lock` has eight more
+  lines.
+- `gaussian::Gaussian` and `gaussian::Reading`: a mean and a covariance on
+  `Exact`, with `new`, `with_mean`, `read` and `variance_after`.
+- `Error::NoSuchCoordinate`, `Error::NotSymmetric`,
+  `Error::NotPositiveSemidefinite` and `Error::ZeroVariance`.
+- `crates/sensors`, the workspace member `peluang-sensors`: the crate
+  `tendrel-sensors` of the same release, with other names and imports, and
+  the variant `SensorsError::Peluang` in place of `SensorsError::Gaussian`.
+  Its benches `sensor_rows` (criterion) and `gaussian_calls` (gungraun) are
+  new.
+- `rust.yml`: clippy, the tests, the docs and the bench `sensor_rows` of
+  `peluang-sensors`. The docstring guard also reads `crates/`.
+- `clippy.toml`, with `allow-unwrap-in-tests = true`.
+
+### Changed
+
+- `Cargo.toml` is a workspace root. `[workspace.lints.clippy]` denies
+  `unwrap_used` in both packages. `num-bigint` is built with `opt-level = 3`
+  in the `dev` profile, and the `bench` profile has debug information.
+- The docstring of `Exact` states the input space of the crate: a value
+  whose denominator is not 0.
+- The model is generated again: `Types.lean` has the four new constructors
+  of `Error`, and the source lines and hashes move. No theorem of the model
+  changes.
+- `rust.yml` uses `actions/checkout@v7`.
+- `scripts/lean-bridge.sha256` names lean-bridge `0.15.0`. Two listed files
+  change: `scripts/check_theorem_map.py` and
+  `scripts/test_check_theorem_map.py`.
+- `THIRD-PARTY.md` names the origin of the Gaussian files and of
+  `crates/sensors`, and counts seven functions in the row on Aeneas.
+
 ## [0.5.23] - 2026-12-26
 
 ### Added
