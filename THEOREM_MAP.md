@@ -38,8 +38,8 @@ section with no number, `Cho–Jacobs Example N.M (p. N)`
 `arXiv:2401.14669v3 Def./Prop. N.M`, which can carry a part number in
 parentheses, or `eq. (N.M)`,
 `arXiv:2207.05740v3 Def./Lemma/Prop./Remark/Example/Corollary N`, which can
-carry "proof", a case or an equation number of the proof, or a footnote
-number,
+carry "proof", a case or an equation number of the proof, a footnote
+number or "the text after it",
 `arXiv:1002.4546 v1, Def. N.M`, which can carry a part number in
 parentheses,
 `arXiv:1807.03705 v1, eq. (N)` or `§N.M`, or the name of an item with no
@@ -292,3 +292,10 @@ of the environment of its probe, which imports `Peluang` and `PeluangLint`.
 | CategoryTheory.GsDiagram.IsPureBloom.displaysCondIndepAsym_interp | tests/formalization_lean/soundness_tests.rs::witness_is_pure_bloom_displays_cond_indep_asym_interp | arXiv:2207.05740v3 Lemma 30 (p. 31) |
 | CategoryTheory.GsDiagram.Compatible.displaysCondIndepAt_of_dSeparates | tests/formalization_lean/soundness_tests.rs::witness_compatible_displays_cond_indep_at_of_d_separates | arXiv:2207.05740v3 Lemma 30 (p. 31) |
 | CategoryTheory.MarkovCategory.displaysCondIndepAsym_interp_oneBox_iff | tests/formalization_lean/soundness_tests.rs::witness_displays_cond_indep_asym_interp_one_box_iff | no paper anchor |
+| CategoryTheory.GsDiagram.interp_restrict | tests/formalization_lean/soundness_tests.rs::witness_interp_restrict | arXiv:2207.05740v3 Corollary 32, proof (p. 34) |
+| CategoryTheory.GsDiagram.interp_outs_comp_posSel | tests/formalization_lean/soundness_tests.rs::witness_interp_outs_comp_pos_sel | arXiv:2207.05740v3 Corollary 32, proof (p. 34) |
+| CategoryTheory.GsDiagram.IsCausalModel.exists_tripartition | tests/formalization_lean/soundness_tests.rs::witness_is_causal_model_exists_tripartition | arXiv:2207.05740v3 Lemma 31 (p. 34) |
+| CategoryTheory.GsDiagram.IsCausalModel.displaysCondIndepAsym_interp | tests/formalization_lean/soundness_tests.rs::witness_is_causal_model_displays_cond_indep_asym_interp | arXiv:2207.05740v3 Corollary 32 (p. 34) |
+| CategoryTheory.GsDiagram.Compatible.displaysCondIndepAt_of_isCausalModel | tests/formalization_lean/soundness_tests.rs::witness_compatible_displays_cond_indep_at_of_is_causal_model | arXiv:2207.05740v3 Corollary 32 (p. 34) |
+| CategoryTheory.GsDiagram.ClassicalDSeparates.displaysCondIndepState_interp | tests/formalization_lean/soundness_tests.rs::witness_classical_d_separates_displays_cond_indep_state_interp | arXiv:2207.05740v3 Corollary 32, the text after it (p. 35) |
+| FinStoch.exists_dSeparates_not_displaysCondIndepAsym_interp | tests/formalization_lean/soundness_tests.rs::witness_exists_d_separates_not_displays_cond_indep_asym_interp | no paper anchor |
