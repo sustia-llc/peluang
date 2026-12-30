@@ -10,13 +10,16 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: "1.100.0"
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
       - uses: taiki-e/install-action@nextest
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: ripgrep
       - run: cargo metadata --locked --format-version 1 > /dev/null
       - run: cargo fmt --all --check
       - run: cargo clippy --all-targets -- -D warnings
@@ -24,10 +27,14 @@ jobs:
       - run: cargo clippy --all-targets --features parallel -- -D warnings
       - run: cargo clippy --all-targets --features async -- -D warnings
       - run: cargo clippy --all-targets --all-features -- -D warnings
+      - run: cargo clippy -p peluang-sensors --all-targets -- -D warnings
       - run: RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features
+      - run: RUSTDOCFLAGS="-D warnings" cargo doc --no-deps -p peluang-sensors
       - name: docstring code-block guard
         run: |
-          matches=$(rg -n '^\s*(///|//!).*`{3}' src/ || true)
+          rc=0
+          matches=$(rg -n '^\s*(///|//!).*`{3}' src/ crates/) || rc=$?
+          [ "$rc" -le 1 ] || exit "$rc"
           if [ -n "$matches" ]; then
             echo "::error::code block in a docstring:"
             echo "$matches"
@@ -46,12 +53,14 @@ jobs:
       - run: cargo nextest run --features parallel
       - run: cargo nextest run --features async
       - run: cargo nextest run --all-features
+      - run: cargo nextest run -p peluang-sensors
+      - run: cargo test --locked -p peluang-sensors --bench sensor_rows
       - run: cargo run --example weather_sprinkler
 
   wasm-check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: "1.100.0"

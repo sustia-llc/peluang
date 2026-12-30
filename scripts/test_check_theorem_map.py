@@ -39,6 +39,7 @@ WITNESS = TAG + "#[test]\nfn w() {}\n"
 NEITHER = "no `[package]` table (root mode) and no `[workspace]` table (workspace mode)"
 ROOT_STRAY = "holds a THEOREM_MAP tag outside the tests/formalization_lean/ folder of the repo root"
 ROOT_CARGO = '[package]\nname = "r"\n'
+MIXED_CARGO = ROOT_CARGO + "\n" + LINTS + '[workspace]\nmembers = ["crates/x"]\n'
 ROOT_ROW = "| Sample.Scope.unique_as | tests/formalization_lean/sample_tests.rs::unique_as | — |\n"
 NO_ROW = "`/// THEOREM_MAP: Sample.Scope.unique_as` has no row in THEOREM_MAP.md"
 OTHER_FILE = "`/// THEOREM_MAP: Sample.Scope.unique_as` is in a file that its row, THEOREM_MAP.md:5, does not name"
@@ -1333,10 +1334,10 @@ class CheckTheoremMap(unittest.TestCase):
             expected_members = ([], [f"{root / 'Cargo.toml'}: no `[workspace]` table"])
         self.assertEqual(got, expected_members, f"expected {expected_members}, observed {got}")
 
-    def test_root_cargo_toml_with_a_package_table_fails(self) -> None:
-        failures = self.tree_failures({}, workspace=WORKSPACE + '\n[package]\nname = "r"\n')
-        expected = ["Cargo.toml: has a `[package]` table beside `[workspace]`"]
-        self.assertEqual(failures, expected, f"root package: expected {expected}, observed {failures}")
+    def test_package_key_that_is_no_table_beside_the_workspace_table_fails(self) -> None:
+        failures = self.tree_failures({}, workspace='package = "r"\n' + WORKSPACE)
+        expected = ["Cargo.toml: `package` beside `[workspace]` is not a table"]
+        self.assertEqual(failures, expected, f"package = \"r\": expected {expected}, observed {failures}")
 
     def test_empty_members_list_fails(self) -> None:
         failures = self.tree_failures({}, workspace="[workspace]\nmembers = []\n")
@@ -2390,31 +2391,194 @@ class RootMode(unittest.TestCase):
         self.assertEqual(failures, expected, f"expected {expected}, observed {failures}")
 
 
+class MixedMode(unittest.TestCase):
+    def failures(self, files: dict[str, str] | None = None, *, cargo: str = MIXED_CARGO, row: str = ROOT_ROW) -> list[str]:
+        """The failures of the tree of `root_tree` with the root Cargo.toml `cargo`, the map row `row`, the
+        member `crates/x` with the Cargo.toml `CARGO`, and then each text of `files` at its path under the
+        root. The path of the root and a `/` are cut from each failure."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            root_tree(root, {"crates/x/Cargo.toml": CARGO} | (files or {}), cargo=cargo, row=row)
+            return [f.replace(f"{root}/", "") for f in ctm.check(root)]
+
+    def test_green_mixed_tree_passes(self) -> None:
+        for entry in ("crates/x", "crates/*"):
+            with self.subTest(entry=entry):
+                failures = self.failures(cargo=MIXED_CARGO.replace("crates/x", entry))
+                self.assertEqual(failures, [], f"expected [], observed {failures}")
+
+    def test_tag_rules_and_target_rules_run_in_the_witness_folder_of_the_root(self) -> None:
+        where = "tests/formalization_lean/sample_tests.rs"
+        ignored = TEST_FILE.replace("#[test]\n", "#[test]\n#[ignore]\n")
+        for name, files, cargo, expected in (
+            (
+                "ignored witness",
+                {where: ignored},
+                MIXED_CARGO,
+                [
+                    f"{where}:1: `/// THEOREM_MAP: Sample.Scope.unique_as` sits on a test that does not run or does not "
+                    "assert: `#[ignore]`",
+                    f"THEOREM_MAP.md:5: `{where}` carries 0 `/// THEOREM_MAP: Sample.Scope.unique_as` tags; expected exactly 1",
+                ],
+            ),
+            ("forbidden text", {where: "// cfg\n" + TEST_FILE}, MIXED_CARGO, [f"{where}:1: contains the text `cfg`"]),
+            (
+                "autotests = false",
+                {},
+                MIXED_CARGO.replace('name = "r"\n', 'name = "r"\nautotests = false\n'),
+                [
+                    "Cargo.toml: autotests = false and no [[test]] table holds the THEOREM_MAP witnesses",
+                    f"{where}: {UNREACHED}",
+                ],
+            ),
+        ):
+            with self.subTest(defect=name):
+                failures = self.failures(files, cargo=cargo)
+                self.assertEqual(failures, expected, f"expected {expected}, observed {failures}")
+
+    def test_tag_outside_the_witness_folder_of_the_root_fails_also_in_that_of_a_member(self) -> None:
+        for where in (
+            "crates/x/tests/formalization_lean/main.rs",
+            "crates/x/src/lib.rs",
+            "crates/y/tests/formalization_lean/main.rs",
+            "src/lib.rs",
+        ):
+            with self.subTest(where=where):
+                failures = self.failures({where: WITNESS})
+                expected = [f"{where}: {ROOT_STRAY}"]
+                self.assertEqual(failures, expected, f"tag at {where}: expected {expected}, observed {failures}")
+
+    def test_row_of_the_workspace_form_fails_and_the_line_names_the_root_form(self) -> None:
+        where = "crates/x/tests/formalization_lean/sample_tests.rs"
+        failures = self.failures({where: TEST_FILE}, row=ROW)
+        expected = [
+            f"{where}: {ROOT_STRAY}",
+            f"THEOREM_MAP.md:5: test column `{where}::unique_as` is not `tests/formalization_lean/<file>.rs::<fn>`",
+        ]
+        self.assertEqual(failures, expected, f"expected {expected}, observed {failures}")
+
+    def test_lints_rule_runs_for_the_root_and_for_each_other_member(self) -> None:
+        package = '[package]\nname = "x"\n'
+        for lints in ("", "\n[lints]\nworkspace = false\n", '\n[lints.clippy]\nunwrap_used = "deny"\n'):
+            with self.subTest(lints=lints):
+                root = MIXED_CARGO.replace("\n" + LINTS, lints + "\n")
+                got = (self.failures(cargo=root), self.failures({"crates/x/Cargo.toml": package + lints}))
+                expected = ([NO_LINTS], [f"crates/x/{NO_LINTS}"])
+                self.assertEqual(got, expected, f"{lints!r}: expected {expected}, observed {got}")
+
+    def test_cargo_toml_of_a_member_that_is_missing_or_is_not_valid_fails(self) -> None:
+        failures = self.failures(cargo=MIXED_CARGO.replace('"crates/x"', '"crates/x", "crates/q"'))
+        expected = ["crates/q/Cargo.toml: missing"]
+        self.assertEqual(failures, expected, f"no crates/q: expected {expected}, observed {failures}")
+        failures = self.failures({"crates/x/Cargo.toml": "[package\n"})
+        self.assertEqual(len(failures), 1, f"failures: {failures}")
+        self.assertTrue(failures[0].startswith("crates/x/Cargo.toml: not valid TOML: "), f"failures: {failures}")
+
+    def test_default_members_list_that_leaves_out_the_root_fails_when_the_root_holds_a_tag(self) -> None:
+        line = "Cargo.toml: `default-members` does not list `.`, and the repo root holds THEOREM_MAP witnesses"
+        bare = {"tests/formalization_lean/sample_tests.rs": "", "lean/Demo/Sample.lean": ""}
+        for value, expected in (('["."]', []), ('[".", "crates/x"]', []), ('["crates/x"]', [line]), ("[]", [line])):
+            with self.subTest(value=value):
+                cargo = MIXED_CARGO + f"default-members = {value}\n"
+                got = (self.failures(cargo=cargo), self.failures(bare, cargo=cargo, row=""))
+                self.assertEqual(got, (expected, []), f"{value}: expected {(expected, [])}, observed {got}")
+
+    def test_default_members_of_another_form_fails(self) -> None:
+        for entry in ("crates/y", "crates/*", "./", "crates/x/", 3):
+            with self.subTest(entry=entry):
+                shown = entry if entry == 3 else f'"{entry}"'
+                failures = self.failures(cargo=MIXED_CARGO + f'default-members = [".", {shown}]\n')
+                expected = [f"Cargo.toml: `default-members` entry {entry!r} is not `.` or a member `crates/<dir>`"]
+                self.assertEqual(failures, expected, f"{entry!r}: expected {expected}, observed {failures}")
+        failures = self.failures(cargo=MIXED_CARGO + 'exclude = []\ndefault-members = [".", "crates/y"]\n')
+        expected = [
+            "Cargo.toml: `[workspace]` has an `exclude` key, which this script does not handle",
+            "Cargo.toml: `default-members` entry 'crates/y' is not `.` or a member `crates/<dir>`",
+        ]
+        self.assertEqual(failures, expected, f"beside `exclude`: expected {expected}, observed {failures}")
+        failures = self.failures(cargo=MIXED_CARGO + 'default-members = "."\n')
+        expected = ["Cargo.toml: `default-members` is not a list"]
+        self.assertEqual(failures, expected, f"a string: expected {expected}, observed {failures}")
+
+    def test_misplaced_tag_of_the_root_starts_the_default_members_rule(self) -> None:
+        where = "tests/formalization_lean/sample_tests.rs"
+        failures = self.failures({where: TAG + "fn unique_as() {}\n"}, cargo=MIXED_CARGO + 'default-members = ["crates/x"]\n')
+        line = "Cargo.toml: `default-members` does not list `.`, and the repo root holds THEOREM_MAP witnesses"
+        self.assertEqual(failures.count(line), 1, f"expected one line {line!r}, observed {failures}")
+
+    def test_default_members_entries_are_not_checked_when_the_members_list_has_a_failure(self) -> None:
+        cargo = MIXED_CARGO.replace("crates/x", "crates/*") + 'default-members = [".", "crates/x"]\n'
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            root_tree(root, cargo=cargo)
+            (root / "crates").write_text("", encoding="utf-8")
+            failures = [f.replace(f"{root}/", "") for f in ctm.check(root)]
+        expected = ["Cargo.toml: `members` entry 'crates/*': `crates` is not a folder"]
+        self.assertEqual(failures, expected, f"expected {expected}, observed {failures}")
+
+    def test_forbidden_texts_of_lean_bridge_toml_fail_in_the_root_witness_folder_and_not_in_that_of_a_member(self) -> None:
+        text = "// cfg lane-y\n"
+        member = {"crates/x/tests/formalization_lean/main.rs": text, FACTS: FACTS_ONE}
+        got = (self.failures(member), self.failures({"tests/formalization_lean/sample_tests.rs": text + TEST_FILE, FACTS: FACTS_ONE}))
+        expected = ([], ["tests/formalization_lean/sample_tests.rs:1: contains the text `cfg`, `lane-y`"])
+        self.assertEqual(got, expected, f"expected {expected}, observed {got}")
+
+    def test_rules_of_workspace_mode_on_members_and_exclude_run(self) -> None:
+        head = MIXED_CARGO.partition("members")[0]
+        for tail, line in (
+            ("", "`[workspace]` has no `members` list"),
+            ("members = []\n", "`members` is empty"),
+            ('members = ["."]\n', "`members` entry '.' is not `crates/<dir>` or `crates/*`"),
+            ('members = ["crates/x"]\nexclude = []\n', "`[workspace]` has an `exclude` key, which this script does not handle"),
+        ):
+            with self.subTest(tail=tail):
+                failures = self.failures(cargo=head + tail)
+                expected = [f"Cargo.toml: {line}"]
+                self.assertEqual(failures, expected, f"{tail!r}: expected {expected}, observed {failures}")
+
+
 class CargoLayout(unittest.TestCase):
+    def test_project_key_fails_in_the_root_cargo_toml_and_in_that_of_a_member(self) -> None:
+        line = "Cargo.toml: has a `project` key, the old name of `[package]`, which this script does not handle"
+        project = '[project]\nname = "p"\n'
+        member = {"crates/x/Cargo.toml": LINTS + project + "autotests = false\n"}
+        for name, cargo, files, expected in (
+            ("root alone", project, {}, line),
+            ("root beside [workspace]", project + WORKSPACE, {"crates/x/Cargo.toml": CARGO}, line),
+            ("member in workspace mode", WORKSPACE, member, f"crates/x/{line}"),
+            ("member in mixed mode", MIXED_CARGO, member, f"crates/x/{line}"),
+        ):
+            with self.subTest(case=name), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                root_tree(root, files, cargo=cargo)
+                got = [f.replace(f"{root}/", "") for f in ctm.check(root)]
+                self.assertEqual(got.count(expected), 1, f"expected one line {expected!r}, observed {got}")
+
     def test_root_cargo_toml_gives_the_mode_the_members_and_the_failures(self) -> None:
-        both = "Cargo.toml: has a `[package]` table beside `[workspace]`"
-        for cargo, single, members, failures in (
-            (ROOT_CARGO, True, ["."], []),
-            (ROOT_CARGO + 'workspace = "../ws"\n', True, ["."], []),
-            ('workspace = "x"\n' + ROOT_CARGO, True, ["."], []),
-            (WORKSPACE, False, ["crates/x"], []),
-            (WORKSPACE + "\n" + ROOT_CARGO, False, ["crates/x"], [both]),
-            ("", False, [], [f"Cargo.toml: {NEITHER}"]),
-            (LINTS, False, [], [f"Cargo.toml: {NEITHER}"]),
-            ('package = "x"\n', False, [], [f"Cargo.toml: {NEITHER}"]),
-            (None, False, [], ["Cargo.toml: missing"]),
+        no_table = "Cargo.toml: `package` beside `[workspace]` is not a table"
+        for cargo, mode, members, failures in (
+            (ROOT_CARGO, "root", ["."], []),
+            (ROOT_CARGO + 'workspace = "../ws"\n', "root", ["."], []),
+            ('workspace = "x"\n' + ROOT_CARGO, "root", ["."], []),
+            (WORKSPACE, "workspace", ["crates/x"], []),
+            (WORKSPACE + "\n" + ROOT_CARGO, "mixed", [".", "crates/x"], []),
+            ('package = "x"\n' + WORKSPACE, "workspace", ["crates/x"], [no_table]),
+            ("", "workspace", [], [f"Cargo.toml: {NEITHER}"]),
+            (LINTS, "workspace", [], [f"Cargo.toml: {NEITHER}"]),
+            ('package = "x"\n', "workspace", [], [f"Cargo.toml: {NEITHER}"]),
+            (None, "workspace", [], ["Cargo.toml: missing"]),
         ):
             with self.subTest(cargo=cargo), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
                 if cargo is not None:
                     (root / "Cargo.toml").write_text(cargo, encoding="utf-8")
-                got_single, got_members, got_failures = ctm.cargo_layout(root)
+                got_mode, got_members, got_failures = ctm.cargo_layout(root)
                 got = (
-                    got_single,
+                    got_mode,
                     [m.relative_to(root).as_posix() for m in got_members],
                     [f.replace(f"{root}/", "") for f in got_failures],
                 )
-                expected = (single, members, failures)
+                expected = (mode, members, failures)
                 self.assertEqual(got, expected, f"{cargo!r}: expected {expected!r}, observed {got!r}")
 
 

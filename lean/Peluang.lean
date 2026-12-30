@@ -25,6 +25,7 @@ public import Peluang.Diagram.Interp
 public import Peluang.Diagram.OneBox
 public import Peluang.Diagram.Reach
 public import Peluang.Diagram.Soundness
+public import Peluang.Gaussian
 public import Peluang.Independence
 public import Peluang.Independence.Composition
 public import Peluang.Independence.Semigraphoid
@@ -64,5 +65,6 @@ public import Peluang.Rollout
 # Peluang
 
 Root of the `Peluang` library: finite categorical probability over Mathlib's
-`MarkovCategory`.
+`MarkovCategory`, and the conditional law of a Gaussian vector given one
+coordinate.
 -/

@@ -13,6 +13,8 @@ mod expectation_tests;
 mod filter_tests;
 mod finstoch_tests;
 mod fixtures;
+mod gaussian_fixtures;
+mod gaussian_tests;
 mod independence_tests;
 mod information_flow_tests;
 mod interp_tests;

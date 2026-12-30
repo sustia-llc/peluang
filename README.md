@@ -2,19 +2,22 @@
 
 Categorical probability with proofs: a Lean 4 library over Mathlib's
 `MarkovCategory` and a Rust crate that computes the same structures on finite
-stochastic kernels. `THEOREM_MAP.md` is the bridge: each theorem of the Lean
+stochastic kernels. The library also proves the conditional law of a Gaussian
+vector given one coordinate, and the crate computes its mean and covariance on
+exact rationals. `THEOREM_MAP.md` is the bridge: each theorem of the Lean
 library `Peluang` has a Rust witness test or a stated opt-out. A second Lean
 library, `PeluangModel`, proves statements about a Lean translation of seven
 functions of the crate.
 
 Anchor of record: T. Fritz, *A synthetic approach to Markov kernels,
 conditional independence and theorems on sufficient statistics*,
-arXiv:1908.07021. Citations use definition and theorem numbers. A row of
+arXiv:1908.07021. Citations use definition and theorem numbers, or the
+section number of a statement with no number of its own. A row of
 `THEOREM_MAP.md` that cites no paper has the anchor `no paper anchor`.
 
 ## Results
 
-[`RESULTS.md`](RESULTS.md) lists the results of release `v0.5.23`, each
+[`RESULTS.md`](RESULTS.md) lists the results of release `v0.5.24`, each
 with its hypotheses and, where it has one, its anchor. In short:
 
 - Under `lean/Peluang/`, general statements: deterministic morphisms,
@@ -30,14 +33,18 @@ with its hypotheses and, where it has one, its anchor. In short:
   expectations, and lower and upper expectations over a set of states
   given by finitely many states. For a table of values: the Wald, Hurwicz
   and Savage decision criteria.
+- Under `lean/Peluang/`, three statements about Gaussian measures on a
+  finite-dimensional real space: the law of a Gaussian vector given one
+  scalar coordinate, the same after earlier readings, and the density of one
+  coordinate. They are about measures, and none is about a category.
 - Under `model/lean/PeluangModel/`: statements about the Lean definitions
   that Aeneas generates from seven functions of `src/`.
 
 The proofs of both libraries have no `sorry`, and they use only the axioms
 `propext`, `Classical.choice` and `Quot.sound`.
 
-At `v0.5.23`, `THEOREM_MAP.md` has 229 rows that pair a Lean id with a Rust test.
-The crate has 500 tests with all features on.
+At `v0.5.24`, `THEOREM_MAP.md` has 232 rows that pair a Lean id with a Rust test.
+The crate has 516 tests with all features on, and `crates/sensors` has 55.
 
 [![Mathlib classes and the main peluang declarations](docs/diagrams/lean-1-classes.svg)](docs/diagrams/lean-1-classes.svg)
 
@@ -174,7 +181,21 @@ each of the eleven with every hypothesis.
     `descendants`, `classical_d_separates`, `bayes_ball_d_separates`,
     `box_order`, and `interp` and `interp_in_order`, the joint kernel of a
     diagram from an object for each wire and a kernel for each box.
+  - `gaussian.rs`: `Gaussian`, a mean and a covariance on `Exact`, with
+    `new`, `with_mean`, `read` and `variance_after`, and `Reading`, the
+    residual and the variance of one reading.
   - `exec.rs` (behind `async`) and `error.rs`.
+- `crates/sensors/`: the workspace member `peluang-sensors`, the experiment of
+  the section "An experiment on sensors".
+  - `folds`, `export` and `run`: the three stages.
+  - `Ensemble`, `Request` and `Belief`: the models, the rules, and the
+    weights and predictions after the readings of a row.
+  - `distance_models`, `presence`, `values`, `accuracy` and `verdict`: the
+    fit, the reads of the data file, the scores and the bars.
+  - The error type `SensorsError`.
+  - `examples/run.rs`: the stages on the files of the data.
+  - `benches/sensor_rows.rs` and `benches/gaussian_calls.rs`: the two
+    benches of the section "Benches".
 - `lean/`: the Lake project (`Peluang`), pinned by `lean/lean-toolchain`,
   `lean/lakefile.lean` and `lean/lake-manifest.json`; `lean/Peluang.lean` is
   the library root and imports every file under `lean/Peluang/`.
@@ -304,6 +325,75 @@ each of the eleven with every hypothesis.
   that adds a constant. The audit allows the constants and entries of the
   plants.
 
+## A Gaussian on exact rationals
+
+`gaussian::Gaussian` holds a mean and a covariance on `Exact`.
+`Gaussian::new` checks the length of the covariance, its symmetry and that it
+is positive semidefinite. A singular covariance is accepted. `with_mean` gives
+a Gaussian with another mean and the same covariance.
+
+`read` conditions the vector on the value of one coordinate. It replaces the
+mean and the covariance by those of `condMean` and `condCov` in
+`lean/Peluang/Gaussian.lean`, and returns a `Reading`: the residual and the
+variance of the coordinate before the reading. They are the two rational parts
+of the log-density of the value. The crate computes no logarithm. At a
+variance of 0, `read` returns `Error::ZeroVariance` and leaves the state as it
+was.
+
+`variance_after` gives the variance of one coordinate after a reading of
+another one. That variance is the same for each value read. The three witness
+tests compare `read` with hand values and with the formulas of one and of two
+readings, on `Exact` with `==`. They compute no measure and no density.
+
+## An experiment on sensors
+
+`crates/sensors` holds the package `peluang-sensors`. Its data are the
+temperatures of the
+[Intel Berkeley Research Lab data](http://db.csail.mit.edu/labdata/labdata.html),
+in bins of 10 minutes. They are not in this repository. The kept sensors are
+12 targets, which no rule reads, and 25 readable ones. In each bin where each
+kept sensor has a value, a rule names 5 readable sensors, one after the other,
+and a mixture of six Gaussian models predicts the targets.
+
+A model has a covariance `σ² exp(-d / ℓ)` of the distance `d`, plus noise, for
+one of six lengths `ℓ` from 2 m to 64 m. The first part of the days fits the
+models. The rule `adapt` names the next sensor at the current weights of the
+models. The plans `fixed`, `pooled`, `spread` and `worst` are chosen before the
+readings. The rule `bound` names the sensor with the least upper bound, over
+all weights, of the variance of the mixture at the targets.
+
+The example `run` has three stages. `folds` leaves out one day of the first
+part in turn. `export` writes the input of a second implementation of the
+conditioning. `run` compares the values of that implementation with its own,
+and reads the accuracy on the second part of the days. When R² is below 0.8,
+or the coverage of the 90 % interval is not from 0.85 to 0.95, it ends there.
+Otherwise it reads the last days and compares the squared errors of the rules
+day by day. No row of `THEOREM_MAP.md` is on a test of this crate.
+
+```sh
+cargo run --release -p peluang-sensors --example run -- folds <data> <locs>
+```
+
+## Benches
+
+Both are in `crates/sensors/benches/`, on synthetic inputs.
+
+- `sensor_rows`, with criterion: one row of 5 readings by
+  `Ensemble::read_row`, for `adapt`, `bound` and a fixed plan, over six models
+  of 12 sensors. Before a case is measured, its belief is compared with linear
+  solves on `f64`, and a difference ends the bench. The check of the scores of
+  `bound` calls the crate's own `greatest_mixture_variance`. CI runs each case
+  once, as a test.
+- `gaussian_calls`, with gungraun: the instruction counts of one call of
+  `Gaussian::new`, `read` and `variance_after` at 6, 12 and 24 coordinates. It
+  needs `valgrind` and the binary `gungraun-runner` of the version of
+  `gungraun` in `Cargo.lock`. CI checks it with clippy and does not run it.
+
+```sh
+cargo bench -p peluang-sensors --bench sensor_rows
+cargo bench -p peluang-sensors --bench gaussian_calls
+```
+
 ## Features
 
 All off by default.
@@ -344,6 +434,9 @@ cargo nextest run --features f64-prob
 cargo nextest run --features parallel
 cargo nextest run --features async
 cargo nextest run --all-features
+# the member crates/sensors, which no command above tests
+cargo nextest run -p peluang-sensors
+cargo test --locked -p peluang-sensors --bench sensor_rows
 # scripts and bridge (no Lean needed)
 python3 -I scripts/check_copies.py
 sha256sum --check --strict scripts/lean-bridge.sha256
@@ -427,12 +520,15 @@ specification; `THEOREM_MAP.md` says which test pins which theorem.
 
 [`sustia-llc/tendrel`](https://github.com/sustia-llc/tendrel), a
 message-passing inference engine with a Lean 4 library, takes peluang at the
-tag `v0.5.8`, for Lake and for Cargo, at its release `v0.4.1`.
+tag `v0.5.16`, for Lake and for Cargo, at its release `v0.6.15`.
 
 ## Acknowledgments
 
 Trait shapes adapted from [`sustia-llc/catgraph`](https://github.com/sustia-llc/catgraph)
-(MIT); see `THIRD-PARTY.md`. The generated files of `model/lean/` are the
+(MIT); see `THIRD-PARTY.md`. `lean/Peluang/Gaussian.lean`, `src/gaussian.rs`
+and `crates/sensors` come from
+[`sustia-llc/tendrel`](https://github.com/sustia-llc/tendrel) at `v0.6.15`
+(MIT). The generated files of `model/lean/` are the
 output of [Aeneas](https://github.com/AeneasVerif/aeneas) (Apache-2.0).
 Mathlib's `CopyDiscardCategory`,
 `MarkovCategory`, `PositiveCategory` and `Stoch` are the foundation the Lean

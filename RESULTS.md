@@ -1,11 +1,11 @@
 # Results
 
-The results of release `v0.5.23`. [`README.md`](README.md) describes the
+The results of release `v0.5.24`. [`README.md`](README.md) describes the
 repository and names the anchor of record.
 
 ## The Lean library
 
-Release `v0.5.23` proves these statements under `lean/Peluang/`. The proofs have
+Release `v0.5.24` proves these statements under `lean/Peluang/`. The proofs have
 no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
 `Quot.sound`.
 
@@ -300,10 +300,33 @@ no `sorry`, and they use only the axioms `propext`, `Classical.choice` and
   from `[A]` to `[Z, X]`, in a Markov category, the interpretation displays
   `X ⊥ ∅ | A, Z` if and only if the morphism of the box has a conditional
   on `Z`.
+- `ProbabilityTheory.Gaussian.condMean μ S s x` and `condCov S s` are the
+  vector with the entries `μ i + S i s * (S s s)⁻¹ * (x - μ s)` and the matrix
+  with the entries `S i j - S i s * (S s s)⁻¹ * S s j`, over a field, with
+  `0⁻¹ = 0`. For a finite index type, a mean `μ`, a positive semidefinite real
+  matrix `S` and a coordinate `s`, the law of a Gaussian vector with the mean
+  `μ` and the covariance `S`, given its coordinate `s`, is Gaussian with the
+  mean `condMean μ S s x` at the value `x` and the covariance `condCov S s`
+  (`hasCondDistrib_multivariateGaussian`; Example 11.8). Let `P` be a
+  probability measure on the vectors and `X` a function of the vector whose
+  values are in a measurable space. If the law of the vector given `X` under
+  `P` is Gaussian with a mean `m X`, for a measurable `m`, and a constant
+  positive semidefinite covariance `C`, then its law given `X` and the
+  coordinate `s` is Gaussian with the mean `condMean (m X) C s y` at the value
+  `y` of the coordinate and the covariance `condCov C s`
+  (`hasCondDistrib_read`; Example 11.8). For a positive semidefinite `S` with
+  `0 < S s s`, the law of the coordinate `s` has the density
+  `exp (-(1/2) * ((x - μ s)² / S s s + log (S s s) + log (2π)))` with respect
+  to the Lebesgue measure
+  (`map_eval_multivariateGaussian_eq_withDensity`; Section 6). The three
+  condition on, or are about, one scalar coordinate. The first two give the
+  law of the whole vector, with the coordinate that is read in it. The matrix
+  `S` of the third can be singular. They are statements about measures: none
+  defines a category of Gaussian maps, and none is about `IsConditional`.
 
 ## The model of the Rust source
 
-Release `v0.5.23` proves these statements under `model/lean/PeluangModel/`,
+Release `v0.5.24` proves these statements under `model/lean/PeluangModel/`,
 with no `sorry` and with the same three axioms. The library
 `PeluangModelGen` holds the Lean definitions that
 [Aeneas](https://github.com/AeneasVerif/aeneas) generates from `prob::sum`,
