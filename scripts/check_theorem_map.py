@@ -6,13 +6,29 @@ lean/lakefile.lean; its failure line is a failure, and then no library file
 is read. That line is left out when an earlier failure line starts with the
 path of its subject and `: `; its subject is lean/ when the line starts with
 the path of lean/ and `: `, and lean/lakefile.lean otherwise. The root
-Cargo.toml gives the mode. With a `[workspace]` table the
-mode is workspace mode. With a `[package]` table and no `[workspace]` table
+Cargo.toml gives the mode. With a `[workspace]` table and no `[package]`
+table the mode is workspace mode. With a `[package]` table and no
+`[workspace]` table
 the mode is root mode: the one member is the repo root, the witness folder is
 tests/formalization_lean/, the test column of every non-`mathlib:` row is
 `tests/formalization_lean/<file>.rs::<fn>`, the `[lints]` rule does not run,
-and the other rules run with the repo root as the member. With neither table
-the run fails with one line and has no member. The file lean-bridge.toml of
+and the other rules run with the repo root as the member. With both tables the
+mode is mixed mode: the members are the repo root and the folders that the
+`members` list names, by the rules of workspace mode on that list and on
+`exclude`. The witness folder and the test column are those of root mode, and
+the rules on tags, test targets and forbidden text run with the repo root as
+the one member, so a tag under another member fails as a tag outside the
+witness folder. The Cargo.toml of each member, the root one included, exists,
+can be read, is UTF-8 and valid TOML and holds `workspace = true` in its
+`[lints]` table. The `[workspace]` table can hold a `default-members` list:
+each entry is `.` or a member `crates/<dir>`, and `.` is one of them when a
+file of the witness folder holds a tag. When the `members` list has a failure,
+the form of the entries and of the list is not checked, and the rule on `.`
+runs. With neither table
+the run fails with one line and has no member. A `package` key that is no
+table, beside a `[workspace]` table, is one failure. In each mode a Cargo.toml
+of a member or of the repo root that has a `project` key, the old name of
+`[package]`, is one failure, and it is read as no manifest. The file lean-bridge.toml of
 the repo root is optional. Its keys are `witness_forbidden_text` and
 `stack_libraries`, each a list of strings that are not empty, and
 `model_root`, a string of one or more segments joined by `/`. A segment is a
@@ -81,7 +97,7 @@ start of a word (which covers `cfg_attr`) or a string of
 `| Lean id` header line and every line of its table (the lines after the
 header up to the first line not starting with `|`) is a separator or a row of
 three cells; and when the root Cargo.toml exists, can be read, is UTF-8 and
-valid TOML, has no `[package]` table and has a
+valid TOML, has no `package` key and has a
 `[workspace]` table with no `exclude` key, no `default-members` key and a
 `members` list that is not empty and whose entries
 each have one of the two forms above; and when, under the entry `crates/*`,
@@ -236,6 +252,9 @@ ROOT_TEST_REF_FORM = "tests/formalization_lean/<file>.rs::<fn>"
 ROOT_TEST_REF_RE = re.compile(r"^tests/formalization_lean/(?P<file>[\w/]+\.rs)::(?P<fn>\w+)$")
 MEMBER_RE = re.compile(r"^crates/(?P<dir>[\w-]+|\*)$")
 DIR_RE = re.compile(r"[\w-]+")
+ROOT_MODE = "root"
+WORKSPACE_MODE = "workspace"
+MIXED_MODE = "mixed"
 WITNESS_DIR = ("tests", "formalization_lean")
 SYMLINKED = "is a symlink to a folder, which the tag search does not follow"
 LINK_TO_FILE = "is a symlink to a file, and a witness folder is a folder"
@@ -555,13 +574,16 @@ def read_rust(path: Path, reported: set[Path] | None = None) -> tuple[str | None
 def read_manifest(cargo: Path) -> tuple[dict[str, object] | None, str | None]:
     """The parsed TOML of the file `cargo` and no failure; or `None` and one failure that names `cargo`, when it
     cannot be examined (`examine`, `cannot be read (<class>)`), is not a file (`missing`), cannot be read, is
-    not UTF-8 or is not valid TOML."""
+    not UTF-8, is not valid TOML or has a `project` key, the old name of `[package]`."""
     is_file, error = examine(cargo)
     if error is not None:
         return None, f"{cargo}: cannot be read ({error})"
     if not is_file:
         return None, f"{cargo}: missing"
-    return read_toml(cargo)
+    manifest, failure = read_toml(cargo)
+    if manifest is not None and "project" in manifest:
+        return None, f"{cargo}: has a `project` key, the old name of `[package]`, which this script does not handle"
+    return manifest, failure
 
 
 def read_toml(path: Path) -> tuple[dict[str, object] | None, str | None]:
@@ -828,9 +850,12 @@ def workspace_members(root: Path) -> tuple[list[Path], list[str]]:
     """The member folders that the `members` list of the `[workspace]` table of `root / "Cargo.toml"` names, and
     the failures. An entry `crates/<dir>` gives `root / "crates" / <dir>`, where `<dir>` is a name of word
     characters and `-`. The entry `crates/*` gives each folder directly under `root / "crates"` whose name is
-    such a name or which holds no Cargo.toml. The failures: the failure of `read_manifest` on the root
-    Cargo.toml, no `[workspace]` table, a `[package]` table
-    beside it, an `exclude` key in it, a `default-members` key in it, no `members` list in it, an empty
+    such a name or which holds no Cargo.toml. A `[package]` table beside the `[workspace]` table gives no
+    member and no failure. The failures: the failure of `read_manifest` on the root
+    Cargo.toml, no `[workspace]` table, a `package` key beside it that is no table, an `exclude` key in it, a
+    `default-members` key in it when there is no `[package]` table, and with a `[package]` table and no
+    failure of the `members` list, a `default-members` that is no list and each entry of it that is
+    neither `.` nor a `crates/<dir>` that `members` gives, no `members` list in it, an empty
     `members` list, each entry of another form, the entry `crates/*` when `root / "crates"` is not a folder
     or cannot be listed,
     each folder directly under `root / "crates"` that holds a Cargo.toml and has another name, under that
@@ -847,10 +872,11 @@ def workspace_members(root: Path) -> tuple[list[Path], list[str]]:
     if not isinstance(workspace, dict):
         return [], [f"{cargo}: no `[workspace]` table"]
     failures: list[str] = []
-    if "package" in manifest:
-        failures.append(f"{cargo}: has a `[package]` table beside `[workspace]`")
+    mixed = isinstance(manifest.get("package"), dict)
+    if "package" in manifest and not mixed:
+        failures.append(f"{cargo}: `package` beside `[workspace]` is not a table")
     for article, key in (("an", "exclude"), ("a", "default-members")):
-        if key in workspace:
+        if key in workspace and not (mixed and key == "default-members"):
             failures.append(f"{cargo}: `[workspace]` has {article} `{key}` key, which this script does not handle")
     entries = workspace.get("members")
     if not isinstance(entries, list):
@@ -900,25 +926,50 @@ def workspace_members(root: Path) -> tuple[list[Path], list[str]]:
                     members.append(d)
     if not members and len(failures) == before:
         failures.append(f"{cargo}: `members` gives no member folder")
+    defaults = workspace.get("default-members", []) if mixed and len(failures) == before else []
+    if not isinstance(defaults, list):
+        failures.append(f"{cargo}: `default-members` is not a list")
+    else:
+        for entry in defaults:
+            m = MEMBER_RE.fullmatch(entry) if isinstance(entry, str) else None
+            if entry != "." and (m is None or root / "crates" / m.group("dir") not in members):
+                failures.append(f"{cargo}: `default-members` entry {entry!r} is not `.` or a member `crates/<dir>`")
     return list(dict.fromkeys(members)), failures
 
 
-def cargo_layout(root: Path) -> tuple[bool, list[Path], list[str]]:
-    """Whether the repo at `root` is in root mode, its member folders and the failures, from
-    `root / "Cargo.toml"`. With a `[workspace]` table: not root mode, and the members and the failures of
-    `workspace_members`. With a `[package]` table and no `[workspace]` table: root mode, the one member `root`
-    and no failure. With neither table: not root mode, no member and one failure. For a file that
-    `read_manifest` does not read: not root mode, no member and its failure. A table is a key whose value is
-    a TOML table."""
+def cargo_layout(root: Path) -> tuple[str, list[Path], list[str]]:
+    """The mode of the repo at `root`, one of `ROOT_MODE`, `WORKSPACE_MODE` and `MIXED_MODE`, its member folders
+    and the failures, from `root / "Cargo.toml"`. With a `[workspace]` table and no `[package]` table:
+    workspace mode, and the members and the failures of `workspace_members`. With both tables: mixed mode, the
+    member `root` and then those members, and those failures. With a `[package]` table and no `[workspace]`
+    table: root mode, the one member `root` and no failure. With neither table: workspace mode, no member and
+    one failure. For a file that `read_manifest` does not read: workspace mode, no member and its failure. A
+    table is a key whose value is a TOML table."""
     cargo = root / "Cargo.toml"
     manifest, unread = read_manifest(cargo)
     if manifest is None:
-        return False, [], [unread]
+        return WORKSPACE_MODE, [], [unread]
+    package = isinstance(manifest.get("package"), dict)
     if isinstance(manifest.get("workspace"), dict):
-        return False, *workspace_members(root)
-    if isinstance(manifest.get("package"), dict):
-        return True, [root], []
-    return False, [], [f"{cargo}: no `[package]` table (root mode) and no `[workspace]` table (workspace mode)"]
+        members, failures = workspace_members(root)
+        return (MIXED_MODE, [root, *members], failures) if package else (WORKSPACE_MODE, members, failures)
+    if package:
+        return ROOT_MODE, [root], []
+    no_table = f"{cargo}: no `[package]` table (root mode) and no `[workspace]` table (workspace mode)"
+    return WORKSPACE_MODE, [], [no_table]
+
+
+def default_members_failures(root: Path) -> list[str]:
+    """One failure when the `[workspace]` table of `root / "Cargo.toml"` has a `default-members` list that does
+    not hold `.`: `cargo test` at `root` does not run the tests of the package `root` then. No failure for a
+    file that `read_manifest` does not read, with no such table or key, and with a value that is no list."""
+    cargo = root / "Cargo.toml"
+    manifest, _ = read_manifest(cargo)
+    workspace = manifest.get("workspace") if manifest is not None else None
+    defaults = workspace.get("default-members") if isinstance(workspace, dict) else None
+    if not isinstance(defaults, list) or "." in defaults:
+        return []
+    return [f"{cargo}: `default-members` does not list `.`, and the repo root holds THEOREM_MAP witnesses"]
 
 
 def lints_failures(root: Path) -> list[str]:
@@ -1287,8 +1338,12 @@ def report(root: Path) -> tuple[list[str], int, int, int]:
     is then `<path>: missing` or `<path>: cannot be read (<class>)`. The mode and the members are those of
     `cargo_layout`,
     the library name is that of `lakefile_names.library_names`, and the forbidden texts are those of
-    `forbidden_texts`. In root mode the test column has the form `ROOT_TEST_REF_FORM` and `lints_failures`
-    does not run. A failure of `stray_tag_failures` that is a failure of a member is not added a second time.
+    `forbidden_texts`. In root mode and in mixed mode the test column has the form `ROOT_TEST_REF_FORM`, and
+    the member that `tagged_tests` and `witness_target_failures` read is `root` alone. `lints_failures` runs
+    for each member in workspace mode and in mixed mode, and not in root mode. In mixed mode the failure of
+    `read_manifest` on the Cargo.toml of each other member is added, and that of `default_members_failures`
+    when a file of the witness folder of `root` holds a tag. A failure of `stray_tag_failures` that is a
+    failure of a member is not added a second time.
     The library files are those of `library_files`; a failure of its walk whose path a failure
     of `stray_tag_failures` names is not added a second time, and the line of a library with no file is added
     when the walk has no failure. A failure of `library_names` is not added when an earlier failure starts
@@ -1315,20 +1370,28 @@ def report(root: Path) -> tuple[list[str], int, int, int]:
     failures.extend(row_failures)
     forbidden, facts_failure = forbidden_texts(root)
     failures.extend([facts_failure] if facts_failure else [])
-    single, members, member_failures = cargo_layout(root)
+    mode, members, member_failures = cargo_layout(root)
     failures.extend(member_failures)
+    single = mode != WORKSPACE_MODE
+    holders = [root] if single else members
     tags: dict[str, list[tuple[Path, str, int]]] = {}
     reported: set[Path] = set()
-    for member in members:
+    for member in holders:
         member_tags, tagged, test_failures = tagged_tests(member.joinpath(*WITNESS_DIR), reported, forbidden)
         for lean_id, found in member_tags.items():
             tags.setdefault(lean_id, []).extend(found)
         failures.extend(test_failures)
         failures.extend(witness_target_failures(member, tagged, reported))
-        if not single:
+        if mode != ROOT_MODE:
             failures.extend(lints_failures(member))
+        if mode == MIXED_MODE and tagged:
+            failures.extend(default_members_failures(root))
+    for member in members:
+        if member not in holders:
+            _, unread = read_manifest(member / "Cargo.toml")
+            failures.extend([unread] if unread else lints_failures(member))
     owner = "the repo root" if single else "a workspace member"
-    stray = stray_tag_failures(root, members, reported, owner)
+    stray = stray_tag_failures(root, holders, reported, owner)
     failures.extend(failure for failure in stray if failure not in failures)
 
     lean_dir = root / "lean"
