@@ -5,6 +5,8 @@ categorical probability — Markov-category structure on finite stochastic
 kernels — and a Gaussian vector on exact rationals conditioned on one
 coordinate, beside a Lean 4 library under `lean/` that proves the statements
 the crate's witness tests pin. `THEOREM_MAP.md` is the bridge.
+`lean/Peluang/Instances/Stoch/` is about Mathlib's `Stoch` and its full
+subcategory `BorelStoch`: its theorems have opt-outs and no row.
 `crates/sensors` is the workspace member `peluang-sensors`, an experiment on
 `gaussian::Gaussian` with two benches. `model/`
 holds a second Lake project, `model/lean/`: the Lean definitions that Aeneas

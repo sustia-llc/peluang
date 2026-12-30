@@ -2,9 +2,10 @@
 
 Categorical probability with proofs: a Lean 4 library over Mathlib's
 `MarkovCategory` and a Rust crate that computes the same structures on finite
-stochastic kernels. The library also proves the conditional law of a Gaussian
-vector given one coordinate, and the crate computes its mean and covariance on
-exact rationals. `THEOREM_MAP.md` is the bridge: each theorem of the Lean
+stochastic kernels. The library also proves that standard Borel spaces with
+Markov kernels form a Markov category with conditionals, and it proves the
+conditional law of a Gaussian vector given one coordinate, whose mean and
+covariance the crate computes on exact rationals. `THEOREM_MAP.md` is the bridge: each theorem of the Lean
 library `Peluang` has a Rust witness test or a stated opt-out. A second Lean
 library, `PeluangModel`, proves statements about a Lean translation of seven
 functions of the crate.
@@ -17,7 +18,7 @@ section number of a statement with no number of its own. A row of
 
 ## Results
 
-[`RESULTS.md`](RESULTS.md) lists the results of release `v0.5.25`, each
+[`RESULTS.md`](RESULTS.md) lists the results of release `v0.5.26`, each
 with its hypotheses and, where it has one, its anchor. In short:
 
 - Under `lean/Peluang/`, general statements: deterministic morphisms,
@@ -38,14 +39,21 @@ with its hypotheses and, where it has one, its anchor. In short:
 - Under `lean/Peluang/`, three statements about Gaussian measures on a
   finite-dimensional real space: the law of a Gaussian vector given one
   scalar coordinate, the same after earlier readings, and the density of one
-  coordinate. They are about measures, and none is about a category.
+  coordinate. They are about measures.
+- Under `lean/Peluang/`, statements about Mathlib's `Stoch`, the category of
+  measurable spaces and Markov kernels: conditionals, almost-sure equality
+  and Bayesian inverses as equations of measures. Its full subcategory
+  `BorelStoch` of standard Borel spaces is a Markov category with
+  conditionals. The conditional law of a Gaussian vector given one scalar
+  coordinate is a conditional in `Stoch`. Each theorem of this item has an
+  opt-out in place of a Rust witness.
 - Under `model/lean/PeluangModel/`: statements about the Lean definitions
   that Aeneas generates from seven functions of `src/`.
 
 The proofs of both libraries have no `sorry`, and they use only the axioms
 `propext`, `Classical.choice` and `Quot.sound`.
 
-At `v0.5.25`, `THEOREM_MAP.md` has 239 rows that pair a Lean id with a Rust test.
+At `v0.5.26`, `THEOREM_MAP.md` has 239 rows that pair a Lean id with a Rust test.
 The crate has 523 tests with all features on, and `crates/sensors` has 55.
 
 [![Mathlib classes and the main peluang declarations](docs/diagrams/lean-1-classes.svg)](docs/diagrams/lean-1-classes.svg)
@@ -535,6 +543,10 @@ output of [Aeneas](https://github.com/AeneasVerif/aeneas) (Apache-2.0).
 Mathlib's `CopyDiscardCategory`,
 `MarkovCategory`, `PositiveCategory` and `Stoch` are the foundation the Lean
 library builds on.
+
+Related work: [`google-deepmind/formal-papers`](https://github.com/google-deepmind/formal-papers)
+(Apache-2.0) also has `BorelStoch` in Lean 4, with its representability, which
+this library does not have. No code is taken from it.
 
 ## License
 
