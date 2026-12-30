@@ -13,8 +13,9 @@ For a generalized causal model `φ` with objects and morphisms in a Markov categ
 conditionals, and pairwise disjoint `Finset`s `X`, `Y`, `Z` of global outputs of `φ` with the global
 inputs in `Y ∪ Z`: if `Z` d-separates `X` and `Y`, then the interpretation of `φ`, followed by the
 selection of the global outputs in the three sets, displays `X ⊥ Y | Z` (Fritz–Klingler,
-arXiv:2207.05740 v3, Corollary 32 (p. 34)). For a DAG model, classical d-separation gives the
-conditional independence of Fritz 2020, Def. 12.1. The statements fix one order of the tensor
+arXiv:2207.05740 v3, Corollary 32 (p. 34)). For a DAG model in such a category and `Finset`s `X`,
+`Y`, `Z` of its global outputs with `Z` disjoint from `X` and from `Y`, classical d-separation gives
+the conditional independence of Fritz 2020, Def. 12.1. The statements fix one order of the tensor
 factors: the global outputs in `X`, then those in `Z`, then those in `Y`, each in the order of the
 list of global outputs.
 
@@ -189,9 +190,11 @@ category with `HasConditionals`; the page has FinStoch. The conclusion is `Displ
 for a morphism from the unit, and the interpretation has the `eqToHom` of `φ.ins = []` on its
 domain; the page has Def. 17 (p. 23), for a joint distribution of discrete random variables. The
 three `Finset`s need not hold every global output. The statement has no hypothesis that `X` and `Y`
-are disjoint. The statement is on `φ.interp ob mor`, at any object for each wire and any morphism
-for each box. The statement fixes one order of the tensor factors: the global outputs in `X`, then
-those in `Z`, then those in `Y`, each in the order of `φ.outs`. -/
+are disjoint, which follows from the other hypotheses; Corollary 32 has three disjoint sets. The
+type `W` is finite; the page has no such hypothesis. The statement is on `φ.interp ob mor`, at any
+object for each wire and any morphism for each box; the page has the joint distribution of the
+random variables of a Bayesian network. The statement fixes one order of the tensor factors: the
+global outputs in `X`, then those in `Z`, then those in `Y`, each in the order of `φ.outs`. -/
 theorem ClassicalDSeparates.displaysCondIndepState_interp [Fintype W] [MarkovCategory C]
     [HasConditionals C] (ob : W → C)
     (mor : ∀ b ∈ φ.boxes, (wireTensor ob (φ.inp b) ⟶ wireTensor ob (φ.out b)))

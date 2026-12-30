@@ -12,10 +12,11 @@ public import Peluang.Diagram.BoxSides
 # Restrictions of a diagram, its pure-bloom version and d-separation
 
 For a diagram `φ`, `φ.restrict s t vs` has the boxes `s`, the wires `t` and the global outputs `vs`,
-with the ports and global inputs of `φ`. A marginal of `φ` is a restriction of `φ`. For a list `l`
-of the wires of `φ`, `{ φ with outs := l }` is the pure-bloom version of `φ`. For a generalized
-causal model `φ` whose global outputs are the union of `X`, `Y` and `Z`, with `Z` disjoint from `X`
-and from `Y`: if `Z` d-separates `X` and `Y`, then `Z` d-separates some `X' ⊇ X` and `Y' ⊇ Y` in the
+with the ports and global inputs of `φ`. A marginal of `φ` is a restriction of `φ`. For a normalized
+gs-monoidal string diagram `φ` and a list `l` with no repeats whose members are the wires of `φ`,
+`{ φ with outs := l }` is a pure bloom, the pure-bloom version of `φ`. For a generalized causal
+model `φ` whose global outputs are the union of `X`, `Y` and `Z`, with `Z` disjoint from `X` and
+from `Y`: if `Z` d-separates `X` and `Y`, then `Z` d-separates some `X' ⊇ X` and `Y' ⊇ Y` in the
 pure-bloom version, where `X'`, `Y'` and `Z` are pairwise disjoint and hold every wire
 (Fritz–Klingler, arXiv:2207.05740 v3, Lemma 31 (p. 34)).
 
@@ -228,10 +229,11 @@ theorem DSeparates.exists_superset (hd : φ.DSeparates X Y Z) (hn : φ.IsNormali
 `Finset`s `X`, `Y`, `Z` of wires whose union is the set of the global outputs of `φ`, with `Z`
 disjoint from `X` and from `Y`, and a list `l` whose members are the wires of `φ`: if `Z`
 d-separates `X` and `Y`, then there are pairwise disjoint `X' ⊇ X`, `Y' ⊇ Y` and `Z` whose union is
-the set of the global outputs of `{ φ with outs := l }`, where `Z` d-separates `X'` and `Y'`. The
-pure-bloom version is `{ φ with outs := l }`, for every such list `l`; the page copies each wire
-that is not an output (footnote 11), and names no order of the wires. `l` can repeat a wire. The
-page has the hypothesis `in(φ) ⊆ Y ∪ Z`, which the statement does not have. The statement has no
+the set of the global outputs of `{ φ with outs := l }`, where `Z` d-separates `X'` and `Y'`. For an
+`l` with no repeats, `{ φ with outs := l }` is a pure bloom (`IsGsDiagram.isPureBloom_outs`), the
+pure-bloom version of the page, which copies each wire that is not an output (footnote 11) and names
+no order of the wires; the statement also holds for an `l` that repeats a wire. The page has the
+hypothesis `in(φ) ⊆ Y ∪ Z`, which the statement does not have. The statement has no
 hypothesis that `X` and `Y` are disjoint, which follows from the d-separation; the page has a
 tripartition. The conclusion says that `X'` and `Y'` exist; the proof on the page defines them by
 the undirected paths of `Cut_Z(φ_pure-bloom)`. The d-separation is `DSeparates`, which is defined

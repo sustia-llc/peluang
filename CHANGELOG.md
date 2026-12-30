@@ -14,8 +14,11 @@ git tag is the authoritative pin.
   boxes, wires and global outputs and the ports and global inputs of another,
   and `marginal_eq_restrict`; `IsGsDiagram.isPureBloom_outs`;
   `dSeparates_marginal_iff` and `DSeparates.mono`;
-  `IsCausalModel.exists_tripartition` (arXiv:2207.05740v3, Lemma 31), with the
-  form for a normalized diagram and any list of global outputs.
+  `IsCausalModel.exists_tripartition` (arXiv:2207.05740v3, Lemma 31), for a
+  generalized causal model whose set of global outputs is `X ∪ Y ∪ Z`, with `Z`
+  disjoint from `X` and from `Y` and `Z` d-separating `X` and `Y`. The form
+  `DSeparates.exists_superset` is for a normalized diagram whose global outputs
+  are in `X ∪ Y ∪ Z`, with the same two disjointness hypotheses.
 - `lean/Peluang/Diagram/InterpMarginal.lean`: `interp_restrict`, in a Markov
   category, and `interp_outs_comp_posSel`, in a copy-discard category (Corollary
   32, proof); `Labeling.marginal` and `Compatible.marginal`.
@@ -23,10 +26,14 @@ git tag is the authoritative pin.
   conditionals: `IsCausalModel.displaysCondIndepAsym_interp` and
   `Compatible.displaysCondIndepAt_of_isCausalModel` (Corollary 32), for a
   generalized causal model and three pairwise disjoint sets of its global
-  outputs with the global inputs in `Y ∪ Z`;
-  `ClassicalDSeparates.displaysCondIndepState_interp`, for a DAG model (the text
-  after Corollary 32). The form of Corollary 32 in a copy-discard category with
-  conditionals asks that the morphism of each box outside the marginal commutes
+  outputs with the global inputs in `Y ∪ Z`, where `Z` d-separates `X` and `Y`;
+  `ClassicalDSeparates.displaysCondIndepState_interp`, for a DAG model and three
+  sets of its global outputs with `Z` disjoint from `X` and from `Y`, where `Z`
+  classically d-separates `X` and `Y` (the text after Corollary 32). The form
+  `DSeparates.displaysCondIndepAsym_interp_of_discard` is in a copy-discard
+  category with conditionals, for a gs-monoidal string diagram with `Z` in its
+  global outputs and the global inputs in `Y ∪ Z`, where `Z` d-separates `X` and
+  `Y` and the morphism of each box outside the marginal at `X ∪ Y ∪ Z` commutes
   with discard.
 - `lean/Peluang/Instances/FinStoch/CausalSoundness.lean`: `forkPair`, and
   `FinStoch.exists_dSeparates_not_displaysCondIndepAsym_interp`, a countermodel
@@ -35,8 +42,10 @@ git tag is the authoritative pin.
   `lean/Peluang/Independence/WireSets.lean`: five lemmas on selections and
   steps, and `DisplaysCondIndepAsym.comp_copyPair_posSel`.
 - `tests/formalization_lean/soundness_tests.rs`: seven witnesses on `Exact`
-  weights, over 80 causal models of at most 6 wires, their DAG models, or one
-  of them, each with a control.
+  weights, each with a control. Six read 80 causal models of at most 6 wires,
+  the DAG models among them, or one of them; the two of Corollary 32 also read a
+  causal model with a wire that is not a global output. The witness of the
+  countermodel reads a fork with the global outputs `[0, 2]`.
 - `THEOREM_MAP.md`: seven rows, 239 in all. The header admits the anchor form
   `Corollary N, the text after it (p. N)` for arXiv:2207.05740v3.
 

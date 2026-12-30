@@ -26,8 +26,9 @@ with its hypotheses and, where it has one, its anchor. In short:
   semigraphoid and composition properties, causal and relatively positive
   categories, the category `ProbStoch` of states up to almost-sure
   equality, rollouts, one step of the Bayes filter, and string diagrams
-  with d-separation and its soundness on a pure bloom and, in a Markov
-  category with conditionals, on a generalized causal model.
+  with d-separation and its soundness: on a pure bloom in a copy-discard
+  category with conditionals, and on a generalized causal model in a Markov
+  category with conditionals.
 - Under `lean/Peluang/`, statements about `FinStoch`, the category of
   finite sets and stochastic matrices with entries in `ℚ≥0`: its
   Markov-category structure, a computable conditional and Bayesian inverse,

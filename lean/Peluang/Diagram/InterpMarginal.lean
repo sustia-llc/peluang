@@ -14,8 +14,9 @@ public import Peluang.Diagram.Soundness
 For a gs-monoidal string diagram `φ` with objects and morphisms in a Markov category, and a
 gs-monoidal string diagram `φ.restrict s t vs` with some of the boxes and of the global outputs of
 `φ`, the interpretation of `φ.restrict s t vs` is that of `φ` followed by the selection of `vs`. In
-a copy-discard category, the interpretation of `φ` with a list `l` of global outputs that holds
-those of `φ`, followed by the selection of the global outputs of `φ`, is the interpretation of `φ`.
+a copy-discard category, the interpretation of `φ` with a list `l` of its wires as global outputs,
+where `l` holds the global outputs of `φ`, followed by the selection of the global outputs of `φ`,
+is the interpretation of `φ`.
 Both are steps of the proof of Fritz–Klingler, arXiv:2207.05740 v3, Corollary 32 (p. 34).
 
 ## Main definitions
@@ -185,10 +186,12 @@ global outputs of `φ`, with objects and morphisms in a Markov category: the int
 `φ.restrict s t vs` is that of `φ` followed by the selection of `vs`. The statement is for every
 restriction of `φ` that is a gs-monoidal string diagram; `φ.marginal Wk` is a restriction of `φ`
 (`marginal_eq_restrict`) and a gs-monoidal string diagram (`isGsDiagram_marginal`). The page has the
-marginal `ψ = φ_{X,Y,Z}` of a generalized causal model. The category is any Markov category; the
-page has a strict Markov category with conditionals. The statement is on `φ.interp ob mor`, at any
-object for each wire and any morphism for each box, and no functoriality is stated; the page has a
-morphism `f` that is compatible with `φ`, and a Markov functor `F`. -/
+marginal `ψ = φ_{X,Y,Z}` of a generalized causal model, for three disjoint sets of its outputs with
+`in(φ) ⊆ Y ∪ Z` and `Z` d-separating `X` and `Y`; the statement has none of these hypotheses. `vs`
+can have the outputs in any order and can repeat one. The category is any Markov category, with no
+conditionals; the page has a strict Markov category with conditionals. The statement is on
+`φ.interp ob mor`, at any object for each wire and any morphism for each box, and no functoriality
+is stated; the page has a morphism `f` that is compatible with `φ`, and a Markov functor `F`. -/
 theorem interp_restrict {s : Finset B} {t : Finset W} {vs : List W} (h : φ.IsGsDiagram)
     (hs : s ⊆ φ.boxes) (hvs : ∀ v ∈ vs, v ∈ φ.outs) (h' : (φ.restrict s t vs).IsGsDiagram) :
     (φ.restrict s t vs).interp ob (fun b hb => mor b (hs hb)) h' =
