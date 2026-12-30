@@ -23,6 +23,7 @@ public import PeluangTest.Diagram.Interp
 public import PeluangTest.Diagram.OneBox
 public import PeluangTest.Diagram.Reach
 public import PeluangTest.Diagram.Soundness
+public import PeluangTest.Gaussian
 public import PeluangTest.Independence
 public import PeluangTest.Independence.Composition
 public import PeluangTest.Independence.Semigraphoid

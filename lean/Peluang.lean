@@ -25,6 +25,7 @@ public import Peluang.Diagram.Interp
 public import Peluang.Diagram.OneBox
 public import Peluang.Diagram.Reach
 public import Peluang.Diagram.Soundness
+public import Peluang.Gaussian
 public import Peluang.Independence
 public import Peluang.Independence.Composition
 public import Peluang.Independence.Semigraphoid
