@@ -348,6 +348,19 @@ example {A : C} {ws vs : List W} {X Z Y : Finset W} (hn : ws.Nodup) (hn' : vs.No
     DisplaysCondIndepAsym ((f ≫ posSel ob h) ≫ sel3W ob vs X Z Y) :=
   hf.comp_posSel ob hn hn' h h'
 
+/-! ### A selection of some of the wires -/
+
+example {A : C} {l lx lz ly xs zs ys : List W} (hn : l.Nodup) (hnx : (lx ++ lz).Nodup)
+    (hny : (lz ++ ly).Nodup) (hlx : ∀ v ∈ lx, v ∈ l) (hlz : ∀ v ∈ lz, v ∈ l)
+    (hly : ∀ v ∈ ly, v ∈ l) (hx : ∀ v ∈ xs, v ∈ lx ++ lz) (hz : ∀ v ∈ zs, v ∈ lz)
+    (hzz : ∀ v ∈ lz, v ∈ zs) (hy : ∀ v ∈ ys, v ∈ lz ++ ly) (hx' : ∀ v ∈ xs, v ∈ l)
+    (hz' : ∀ v ∈ zs, v ∈ l) (hy' : ∀ v ∈ ys, v ∈ l) {g : A ⟶ wireTensor ob l}
+    (hg : DisplaysCondIndepAsym
+      (g ≫ copyPair (posSel ob hlx) (copyPair (posSel ob hlz) (posSel ob hly)))) :
+    DisplaysCondIndepAsym
+      (g ≫ copyPair (posSel ob hx') (copyPair (posSel ob hz') (posSel ob hy'))) :=
+  hg.comp_copyPair_posSel ob hn hnx hny hlx hlz hly hx hz hzz hy hx' hz' hy'
+
 /-! ### The positions of the wires in three sets -/
 
 example {ws vs : List W} (idx : List (Fin ws.length)) (h : idx.map ws.get = vs) :
