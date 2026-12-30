@@ -9,7 +9,8 @@
 //! kernel for each number of inputs, and on a model of one box with
 //! `conditional`; these three and `GsDiagram::marginal` on 80 causal models
 //! with every sublist of their global outputs or every assignment of them to
-//! three lists or none; `GsDiagram::classical_d_separates` and
+//! three lists or none, and on a causal model of 6 wires with one wire outside
+//! its global outputs; `GsDiagram::classical_d_separates` and
 //! `is_cond_independent_state` on the DAG models of at most 4 wires; and a
 //! fork with a wire outside its global outputs; each with a control. Also
 //! `d_separates` on a diagram that is no pure bloom.
@@ -765,6 +766,69 @@ fn split_model() -> Result<Model> {
     Ok((d, objects, kernels))
 }
 
+/// `split` with the global outputs `[5, 3, 0, 2, 4]`; panics when it is no
+/// causal model or a pure bloom.
+fn hidden_split() -> GsDiagram {
+    let d = GsDiagram {
+        outs: vec![5, 3, 0, 2, 4],
+        ..split()
+    };
+    assert_eq!(
+        (d.is_causal_model(), d.is_pure_bloom()),
+        (true, false),
+        "split with outs [5, 3, 0, 2, 4]: (is_causal_model, is_pure_bloom) observed on the left, \
+         expected on the right"
+    );
+    d
+}
+
+/// Asserts that `interp` of `hidden_split` with `objects` and `kernels`
+/// displays the independence of the wires of `x` and of `y` given those of
+/// `z`, at their positions in `outs`, at each of the 78 assignments of the
+/// global outputs to `x`, `y`, `z` or none with `x` nonempty, `0` in `y ∪ z`
+/// and `d_separates` `true`, of 350 with `x` nonempty and `0` in `y ∪ z`; that
+/// `y` is nonempty in 13 of the 78; and that `marginal(x ∪ y ∪ z)` has fewer
+/// boxes than the model in 5 of those.
+#[track_caller]
+fn assert_hidden_split(objects: &[FinObj], kernels: &[Kernel<Exact>]) -> Result<()> {
+    let d = hidden_split();
+    let joint = d.interp(objects, kernels)?;
+    let (mut asked, mut separated) = (0_usize, 0_usize);
+    let (mut nonempty, mut eliminated) = (0_usize, 0_usize);
+    for parts in assignments(&d.outs) {
+        let [x, y, z] = &parts;
+        if !is_asked(&d, &parts) {
+            continue;
+        }
+        asked += 1;
+        if !d.d_separates(x, y, z)? {
+            continue;
+        }
+        separated += 1;
+        if !y.is_empty() {
+            nonempty += 1;
+            let left = d.marginal(&parts.concat()).boxes.len();
+            eliminated += usize::from(left < d.boxes.len());
+        }
+        let shown = displays(&joint, &d.outs, &parts)?;
+        assert!(
+            shown,
+            "split with outs [5, 3, 0, 2, 4] at {}, where d_separates is true: expected \
+             is_cond_independent_asym true at the positions in outs, observed {shown} on {}",
+            named(&parts),
+            show(&joint)
+        );
+    }
+    assert_eq!(
+        (asked, separated, nonempty, eliminated),
+        (350, 78, 13, 5),
+        "split with outs [5, 3, 0, 2, 4]: (assignments with x nonempty and ins in y ∪ z, those \
+         with d_separates true, those of them with y nonempty, those of them with a box \
+         eliminated) observed on the left, expected on the right"
+    );
+    Ok(())
+}
+
 /// The 80 models: those of `blooms` other than `one_box`, `fork_input` on
 /// wires of 2, 3, 2, 2, 3 states with `graded_kernels`, and `split_model`;
 /// panics when one of them is no causal model.
@@ -1056,12 +1120,17 @@ fn witness_is_causal_model_exists_tripartition() -> Result<()> {
 /// in `y ∪ z`: at each of the 6727 where `d_separates` is `true`, `interp`
 /// displays the independence of the wires of `x` and of `y` given those of
 /// `z`, at their positions in `outs`; `y` is nonempty in 2109 of them, and
-/// `marginal(x ∪ y ∪ z)` has fewer boxes than the model in 850 of those. The
-/// controls are the collider at `x = [0]`, `y = [1]`, where `d_separates` and
-/// the independence are both `true` at `z = []` and both `false` at `z = [3]`,
-/// and `fork_input` at `x = [4]`, `y = [0]`, `z = [1]`, where the wire `3` of
-/// `ins` is not in `y ∪ z`, `d_separates` is `true` and the independence is
-/// not displayed.
+/// `marginal(x ∪ y ∪ z)` has fewer boxes than the model in 850 of those. On
+/// `hidden_split`, where the wire `1` is no global output, with
+/// `graded_kernels` on wires of 2 states, the same holds at each of the 78 of
+/// 350 such assignments where `d_separates` is `true`; `y` is nonempty in 13
+/// of them, with a box eliminated in 5 of those. The controls are the collider
+/// at `x = [0]`, `y = [1]`, where `d_separates` and the independence are both
+/// `true` at `z = []` and both `false` at `z = [3]`; `fork_input` at
+/// `x = [4]`, `y = [0]`, `z = [1]`, where the wire `3` of `ins` is not in
+/// `y ∪ z`, `d_separates` is `true` and the independence is not displayed; and
+/// the fork with `outs = [0, 2]` at `x = [0]`, `y = [2]`, `z = []`, where both
+/// are `false`.
 /// THEOREM_MAP: CategoryTheory.GsDiagram.IsCausalModel.displaysCondIndepAsym_interp
 #[test]
 fn witness_is_causal_model_displays_cond_indep_asym_interp() -> Result<()> {
@@ -1103,6 +1172,9 @@ fn witness_is_causal_model_displays_cond_indep_asym_interp() -> Result<()> {
          the left, expected on the right"
     );
 
+    let two_states = objects(&[2; 6]);
+    assert_hidden_split(&two_states, &graded_kernels(&hidden_split(), &two_states)?)?;
+
     let controls = [
         (
             "collider",
@@ -1124,6 +1196,16 @@ fn witness_is_causal_model_displays_cond_indep_asym_interp() -> Result<()> {
             objects(&[2, 3, 2, 2, 3]),
             [vec![4], vec![0], vec![1]],
             (false, true, false),
+        ),
+        (
+            "fork with outs [0, 2]",
+            GsDiagram {
+                outs: vec![0, 2],
+                ..fork()
+            },
+            objects(&[2, 3, 2]),
+            [vec![0], vec![2], vec![]],
+            (true, false, false),
         ),
     ];
     for (name, d, objects, parts, expected) in &controls {
@@ -1154,7 +1236,10 @@ fn witness_is_causal_model_displays_cond_indep_asym_interp() -> Result<()> {
 /// them, and `marginal(x ∪ y ∪ z)` is without the box `3` in 37 of those. At
 /// `x = [3]`, `y = [0, 4]`, `d_separates` and the independence are both `true`
 /// at `z = [1, 2]`, and in the controls `z = [1, 2, 5]` and `z = [2]` both are
-/// `false`.
+/// `false`. On `hidden_split`, where the wire `1` is no global output, with the
+/// objects and kernels of `one_type`, the independence is displayed at each of
+/// the 78 of 350 such assignments where `d_separates` is `true`; `y` is
+/// nonempty in 13 of them, with a box eliminated in 5 of those.
 /// THEOREM_MAP: CategoryTheory.GsDiagram.Compatible.displaysCondIndepAt_of_isCausalModel
 #[test]
 fn witness_compatible_displays_cond_indep_at_of_is_causal_model() -> Result<()> {
@@ -1214,6 +1299,9 @@ fn witness_compatible_displays_cond_indep_at_of_is_causal_model() -> Result<()> 
             named(&parts)
         );
     }
+
+    let (objects, kernels) = one_type(&hidden_split())?;
+    assert_hidden_split(&objects, &kernels)?;
     Ok(())
 }
 
