@@ -50,10 +50,16 @@ public import Peluang.Instances.FinStoch.Markov
 public import Peluang.Instances.FinStoch.Monoidal
 public import Peluang.Instances.FinStoch.ProbStoch
 public import Peluang.Instances.FinStoch.Table
+public import Peluang.Instances.Stoch.AlmostSure
+public import Peluang.Instances.Stoch.BayesianInverse
+public import Peluang.Instances.Stoch.Borel
+public import Peluang.Instances.Stoch.Conditional
+public import Peluang.Instances.Stoch.Gaussian
 public import Peluang.Markov.Cartesian
 public import Peluang.Markov.CopyPair
 public import Peluang.Markov.Derived
 public import Peluang.Markov.Fox
+public import Peluang.Markov.FullSubcategory
 public import Peluang.Monoidal.Quotient
 public import Peluang.Monoidal.Reorder
 public import Peluang.Monoidal.TensorList
@@ -69,6 +75,7 @@ public import Peluang.Rollout
 # Peluang
 
 Root of the `Peluang` library: finite categorical probability over Mathlib's
-`MarkovCategory`, and the conditional law of a Gaussian vector given one
+`MarkovCategory`, the Markov category of standard Borel spaces with its
+conditionals, and the conditional law of a Gaussian vector given one
 coordinate.
 -/
